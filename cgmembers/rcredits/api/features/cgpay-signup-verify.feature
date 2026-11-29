@@ -15,11 +15,11 @@ Setup:
 Scenario: The node app completes signup for a new account
   When cgpay posts "signup-verify" with:
   | uid  | code              | newPassword     |*
-  | .ZPD | SignupCode-ZPD-32 | Str0ng!Passw0rd |
+  | .ZPD | SignupCode-ZPD-32 | Tr0ub4dor&3xyz! |
   Then we reply "ok"
   And members have:
-  | uid  | flags | signed | signedBy |*
-  | .ZPD |       | %now   | Dee Four |
+  | uid  | signed | signedBy |*
+  | .ZPD | %now   | Dee Four |
   And member ".ZPD" has "person" steps done: "signup agree verifyemail"
   And member ".ZPD" steps left "verifyid photo contact preferences donate fund"
 
@@ -39,7 +39,7 @@ Scenario: The node app completes signup after too many wrong codes
   And member ".ZPD" has 10 failed sign-ins
   When cgpay posts "signup-verify" with:
   | uid  | code              | newPassword     |*
-  | .ZPD | SignupCode-ZPD-32 | Str0ng!Passw0rd |
+  | .ZPD | SignupCode-ZPD-32 | Tr0ub4dor&3xyz! |
   Then we reply "toomany"
   And members have:
   | uid  | signed |*

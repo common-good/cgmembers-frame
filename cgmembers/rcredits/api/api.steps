@@ -349,6 +349,8 @@ function memberHasPhoto($id, $photo) {return t\hasPic($id, $photo);}
  * members have: (ARG)
  *
  * in: MAKE appsignin ANewPasswordSignsTheAppOutOnEveryDeviceAndEndsItsTrust
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
  *     TEST test TheAppAsksToDeleteTheAccountsMadeBySigningUp
  *     MAKE identity TheAppAsksToIdentifyACustomerWithAnIdForAnInactiveAccount
  */
@@ -371,6 +373,8 @@ function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs)
  *     TEST cgpay TheNodeAppCompletesAResetForTheWrongAccount
  *     TEST cgpay TheNodeAppCompletesAResetTooLate
  *     TEST cgpay TheNodeAppCompletesAVerifiedResetWithAShortPassword
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
  *     TEST info TheAppAsksForRecentTransactionsWithABadActorId
  *     TEST test TheAppAsksToDeleteTheAccountsMadeBySigningUp
  *     TEST comments TheAppAsksToSubmitAComment
@@ -387,7 +391,7 @@ function weReply($wantStatus) {
 /**
  * member (ARG) steps left (ARG)
  *
- * in: 
+ * in: TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
  */
 function memberStepsLeft($id, $left0) { return t\stepsLeft($id, $left0); }
 
@@ -398,6 +402,8 @@ function memberStepsLeft($id, $left0) { return t\stepsLeft($id, $left0); }
  *     MAKE accounts ALegacyAgentSignsInToTheApp
  *     MAKE appcard Setup
  *     MAKE appsignin Setup
+ *     MAKE cgpaysignupverify Setup
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
  *     TEST test TheAppAsksToInitializeTheTestData
  *     MAKE appregister Setup
  */
@@ -691,7 +697,9 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appsignin AMemberWhoIsNotAnAdminCannotTypeAnAccountOutsideTheirList
  *     MAKE appsignin TheRightPasswordUnlocks
  *     MAKE appsignin AWrongPasswordDoesNotUnlock
+ *     MAKE cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
  *     MAKE cgpaysignupverify TheNodeAppCompletesSignupWithAWeakPassword
+ *     MAKE cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
  *     MAKE appdemo AVisitorGetsAFreshDemoAccount
  *     MAKE appdemo ASecondVisitorGetsATokenOfTheirOwn
  *     MAKE appdemo ARealServerRefuses
@@ -996,7 +1004,8 @@ function thisAddressMadeDemoAccountsThisHour($n) {
 /**
  * member (ARG) one-time password is (ARG)
  *
- * in: BOTH cgpaysignupverify TheNodeAppCompletesSignupWithAWeakPassword
+ * in: MAKE cgpaysignupverify Setup
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupWithAWeakPassword
  */
 function memberOnetimePasswordIs($id, $pass) {
   global $testOnly;
@@ -1054,6 +1063,7 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  * in: MAKE appsignin TooManyFailedSigninsBlockTheAccountInTheAppToo
  *     MAKE appsignin AnAddressWithTooManyFailedSigninsGetsTheSameAnswerForAnUnknownAccount
  *     MAKE appsignin TooManyWrongPasscodesBlockTheSecondSigninStep
+ *     MAKE cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
  */
 function floodControlIsOn() {return t\floodOn();}
 
@@ -1063,5 +1073,6 @@ function floodControlIsOn() {return t\floodOn();}
  * in: MAKE appsignin TooManyFailedSigninsBlockTheAccountInTheAppToo
  *     MAKE appsignin AnAddressWithTooManyFailedSigninsGetsTheSameAnswerForAnUnknownAccount
  *     MAKE appsignin TooManyWrongPasscodesBlockTheSecondSigninStep
+ *     MAKE cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
  */
 function memberHasFailedSignins($id, $n) {return t\failedSignins($id, $n);}
