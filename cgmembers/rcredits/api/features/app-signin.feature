@@ -192,9 +192,7 @@ Scenario: A trusted device signs in without a passcode
   | mfa  | code     | trust |*
   | %mfa | 12345678 | 1     |
   And reply "token" is kept as var "token"
-  And cgpay posts "revoke" with:
-  | token  |*
-  | %token |
+  And the token in var "token" is signed out
   When cgpay posts "signin" with:
   | identifier | password | label | deviceKey |*
   | .ZPB       | Bb2      | Pixel | key2      |
@@ -246,9 +244,7 @@ Scenario: A signed-out token no longer works
   | identifier | password | label |*
   | .ZPA       | Aa1      | Pixel |
   And reply "token" is kept as var "token"
-  And cgpay posts "revoke" with:
-  | token  |*
-  | %token |
+  And the token in var "token" is signed out
   When cgpay posts "device" with:
   | token  |*
   | %token |
@@ -297,9 +293,7 @@ Scenario: Signing out everywhere ends every device and its trust
   | mfa  | code     | trust |*
   | %mfa | 12345678 | 1     |
   And reply "token" is kept as var "token"
-  And cgpay posts "revoke" with:
-  | token  | everywhere |*
-  | %token | 1          |
+  And the token in var "token" is signed out everywhere
   When cgpay posts "signin" with:
   | identifier | password | label | deviceKey |*
   | .ZPB       | Bb2      | Pixel | key2      |

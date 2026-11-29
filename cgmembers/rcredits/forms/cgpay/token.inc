@@ -8,7 +8,7 @@ use CG\Util as u;
 
 /**
  * @file
- * Shared code of the store app's token sign-in endpoints (/cgpay/signin, mfa, device, account, enter, redeem, lock, unlock, revoke).
+ * Shared code of the store app's token sign-in endpoints (/cgpay/signin, mfa, device, account, enter, redeem, lock, unlock). Sign-out (revoke) is node's own, see web/src/lib/server/app-token.ts.
  *
  * The app signs in once and keeps a revocable token (only its sha256 is stored, in app_tokens). Every call
  * comes from the node server (X-CG-Internal-Token, like /cgpay/sso), never from the browser. Errors are JSON
