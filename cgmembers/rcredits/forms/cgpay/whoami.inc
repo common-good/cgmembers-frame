@@ -15,8 +15,10 @@ use CG\Db as db;
  *   POC POST /cgpay/whoami
  *     X-CG-Internal-Token: <shared secret>
  *     body: {"ssid": "<value of the SSESS... cookie>"}
- *   200 {"uid": <int>, "name": "<bestName>", "sponsored": <bool>,
- *        "admin": <bool>, "menu": [...]}
+ *   200 {"uid": <int>, "agent": <int>, "name": "<bestName>", "sponsored": <bool>,
+ *        "admin": <bool>, "manage": <bool>, "menu": [...]}
+ *   (uid is the account being acted on, agent the signed-in user, manage whether the agent may change
+ *   that account's settings, as for the Settings menu)
  *   401 no matching session, or bad/missing shared secret
  *   400 missing ssid
  *
@@ -56,6 +58,9 @@ function cgpayWhoami() {
   if (!$a) return exitJust(X_UNAUTH);
 
   $isAdmin = (bool) $a->can(B_ADMIN);
+  $agent = (int) ($row->uid ?? 0) ?: $uid;
+  $am = $agent == $uid ? $a : r\acct($uid, $agent);
+  $manage = $am && $am->can(B_MANAGE) && !$am->depends && !$am->closed;
 
   $menu = ['Dashboard', 'History', 'Community'];
   if ($a->co) $menu[] = 'Company';
@@ -64,6 +69,8 @@ function cgpayWhoami() {
 
   return exitJson([
     'uid'       => (int) $a->id,
+    'agent'     => $agent,
+    'manage'    => (bool) $manage,
     'qid'       => $a->mainQid,
     'name'      => $a->bestName,
     'sponsored' => (bool) $a->sponsored,

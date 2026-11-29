@@ -2486,6 +2486,16 @@ function goNextStep($step, $msg = NULL, $info = []) {
   return w\go($url, $msg);
 }
 
+/**
+ * Go on from a step the node app has already saved: to the next step, or (after the last one) finish the task and activate.
+ * Only a step that is already done counts, so this page cannot be used to skip a step.
+ */
+function goStepDone($step = '') {
+  global $mya;
+  $ok = $mya && isset(r\allSteps()[$step]) && $mya->stepIsDone($step);
+  return w\goNextStep($ok ? $step : '');
+}
+
 function backButton($size = 'xs') {
   jsx('back-button'); 
   return btn('', '<span>&laquo;</span>&nbsp;' . t('Back'), '', $size, clas('btn-back'));
