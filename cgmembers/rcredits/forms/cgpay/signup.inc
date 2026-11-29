@@ -76,7 +76,7 @@ function cgpaySignup() {
   if ($fullName === '') {
     $errors['fullName'] = t('Please enter your full name.');
   } elseif ($err = u\badName($fullName)) {
-    $errors['fullName'] = $err;
+    $errors['fullName'] = tr($err, ['field' => t('Name')]);
   } elseif (r\isCriminal($fullName, FALSE)) {
     // flagged name: tell admin, soft-fail with the FLN support code (mirrors legacy flow)
     r\tellAdmin(t('New potential member flagged as criminal'), $body);
@@ -85,14 +85,16 @@ function cgpaySignup() {
 
   if ($phone === '') {
     $errors['phone'] = t('Please enter your phone number.');
-  } elseif ($err = u\badPhone($phone)) {
-    $errors['phone'] = $err;
+  } elseif ($err = u\badPhone($phone, $country)) {
+    $errors['phone'] = tr($err);
   }
 
   if ($email === '') {
     $errors['email'] = t('Please enter your email address.');
-  } elseif (!emailOkay($email, FALSE)) {
-    $errors['email'] = t('That email address is not valid or is already in use.');
+  } elseif (!emailOkay($email, TRUE, FALSE, TRUE)) { // format only (it also lowercases $email)
+    $errors['email'] = tr('bad email');
+  } elseif (emailDup($email, 0, TRUE)) {
+    $errors['email'] = t('That email address is already in use. Sign in, or reset your password if you forgot it.');
   } elseif (emailDupCo($email)) {
     $errors['email'] = t('That email is already registered to a company account.');
   }
@@ -100,7 +102,7 @@ function cgpaySignup() {
   if ($zip === '') {
     $errors['zip'] = t('Please enter your ZIP code.');
   } elseif ($err = u\badZip($zip, $country)) {
-    $errors['zip'] = $err;
+    $errors['zip'] = tr($err);
   }
 
   if (!$accepted) $errors['agreementAccepted'] = t('You must agree to the Common Good Agreement to continue.');
@@ -128,9 +130,9 @@ function cgpaySignup() {
   if (!$a) return exitJust(X_SYNTAX);
   $uid = (int) $a->id;
 
-  // mark email + extras the legacy form marks
-  $a->update('email', u\cry('P', $email));
+  // what the legacy form marks
   $a->setRisk('rents');
+  $a->stepDone('signup');
 
   // Food Fund promo marker: 'food' anywhere in the space-separated source2 list
   // means the visitor came through the Food Fund promo at some point before
