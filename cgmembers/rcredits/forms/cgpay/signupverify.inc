@@ -4,6 +4,8 @@ use CG as r;
 use CG\Db as db;
 use CG\Util as u;
 
+require_once __DIR__ . '/token.inc';
+
 /**
  * @file
  * Companion to /cgpay/signup: the member enters the verification code they
@@ -13,30 +15,18 @@ use CG\Util as u;
  *   1. verifies the shared secret
  *   2. looks up the account by `uid` (same-tab flow) or `qid` (email-link flow)
  *   3. refuses an already-signed account so a stale code can't seize it
- *   4. checks the code against the account's oneTimePass
- *   5. verifies the account is ok (before any writes)
- *   6. stores the chosen password (Acct::update1 hashes it) and clears oneTimePass
- *   7. marks the account signed + agree + verifyemail
- *   8. creates a session for the account (same shape as /cgpay/sso)
- *   9. returns the SSO cookie values so the node app can set them on the browser
+ *   4. checks the code against the account's oneTimePass, with flood control
+ *   5. stores the chosen password (Acct::update1 hashes it) and clears oneTimePass
+ *   6. marks the account signed + agree + verifyemail
+ *   7. creates a session for the account (same shape as /cgpay/sso)
+ *   8. returns the SSO cookie values so the node app can set them on the browser
  *
  * The two-endpoint split is deliberate: node owns the verify-code UI and the
  * password-setup UI as separate pages, so each one has room to grow (e.g.
  * password strength meter, resend-code button) without widening a monster endpoint.
  */
 function cgpaySignupVerify() {
-  global $channel; $channel = TX_API;
-
-  if (nni($_SERVER, 'REQUEST_METHOD') !== 'POST') return exitJust(X_SYNTAX);
-
-  $expected = CGPAY_SSO_SECRET;
-  $provided = nni($_SERVER, 'HTTP_X_CG_INTERNAL_TOKEN');
-  if (empty($expected) || empty($provided) || !hash_equals($expected, $provided)) {
-    return exitJust(X_UNAUTH);
-  }
-
-  $body = json_decode(test() ? nni($GLOBALS, 'testBody') : file_get_contents('php://input'), TRUE);
-  if (!is_array($body)) return exitJust(X_SYNTAX);
+  if (($body = appIn()) === FALSE) return; // also takes the member's address (ip) from node, for flood control
 
   $uid         = (int) nni($body, 'uid');
   $qid         = trim((string) nni($body, 'qid'));
@@ -69,14 +59,13 @@ function cgpaySignupVerify() {
     return exitJson(['errors' => ['code' => t('That code is wrong or has expired.')]], X_SYNTAX);
   }
 
-  // Verify the code against the account's one-time pass.
-  if (!$a->passwordOkay($code, '', $err)) {
-    return exitJson(['errors' => ['code' => t('That code is wrong or has expired.')]], X_SYNTAX);
-  }
-
-  // Check ok BEFORE writing anything, so a forbidden account doesn't get left
-  // half-updated with a new password / signed flag / cleared oneTimePass.
-  if (!$a->ok) return exitJust(X_FORBIDDEN);
+  // Verify the code against the account's one-time pass, with the same flood control as the legacy verifyemail step.
+  // No check that the account is approved (ok): a new account never is yet.
+  $sta = [];
+  if (flooding($uid, $sta, $err)) return exitJson(['errors' => ['code' => $err]], X_TOOMANY);
+  $codeOk = $a->passwordOkay($code, '', $err);
+  updateFlood($sta, $codeOk);
+  if (!$codeOk) return exitJson(['errors' => ['code' => t('That code is wrong or has expired.')]], X_SYNTAX);
   if (!u\okPass($newPassword, $a->admin, u\pwAvoid($a))) return exitJson(['errors' => ['newPassword' => tr('weak pass')]], X_SYNTAX);
 
   // Store the real password and clear the one-time pass so the code can't be
