@@ -54,6 +54,8 @@ function extraSetup() {
  *     MAKE test TheAppAsksToInitializeTheTestDataWhenThereArePreviousTransactions
  *     MAKE test TheAppAsksUsForTransactionData
  *     MAKE test TheAppAsksUsForTheStoreAppsSigninTokens
+ *     MAKE test TheAppAsksForTheAccountsMadeBySigningUp
+ *     MAKE test TheAppAsksToDeleteTheAccountsMadeBySigningUp
  *     MAKE idphoto Setup
  *     MAKE comments Setup
  *     MAKE sessioncookies Setup
@@ -244,6 +246,7 @@ function appPostsWith($url, $params) {return appGetsWith($url, $params, 'post');
  *     TEST cgpay TheNodeAppAsksToSendACodeToANonexistentAccount
  *     TEST cgpay TheNodeAppCompletesAVerifiedReset
  *     TEST test TheAppAsksToInitializeTheTestData
+ *     TEST test TheAppAsksToDeleteTheAccountsMadeBySigningUp
  *     TEST identity TheAppAsksToIdentifyACustomer
  *     TEST identity TheAppAsksToIdentifyACustomerAsTheSoleLegacyAgentOfACompany
  *     TEST apptx TheAppChargesACustomerForACompany
@@ -346,6 +349,7 @@ function memberHasPhoto($id, $photo) {return t\hasPic($id, $photo);}
  * members have: (ARG)
  *
  * in: MAKE appsignin ANewPasswordSignsTheAppOutOnEveryDeviceAndEndsItsTrust
+ *     TEST test TheAppAsksToDeleteTheAccountsMadeBySigningUp
  *     MAKE identity TheAppAsksToIdentifyACustomerWithAnIdForAnInactiveAccount
  */
 function membersHave($list) {return t\membersHave($list);}
@@ -368,6 +372,7 @@ function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs)
  *     TEST cgpay TheNodeAppCompletesAResetTooLate
  *     TEST cgpay TheNodeAppCompletesAVerifiedResetWithAShortPassword
  *     TEST info TheAppAsksForRecentTransactionsWithABadActorId
+ *     TEST test TheAppAsksToDeleteTheAccountsMadeBySigningUp
  *     TEST comments TheAppAsksToSubmitAComment
  *     TEST comments TheAppAsksToSubmitACommentWithABadActorId
  */
@@ -405,6 +410,8 @@ function memberHasStepsDone($id, $task, $steps) {return t\hasStepsDone($id, $tas
  *     MAKE test TheAppAsksToInitializeTheTestDataWhenThereArePreviousTransactions
  *     MAKE test TheAppAsksUsForTransactionData
  *     MAKE test TheAppAsksUsForTheStoreAppsSigninTokens
+ *     MAKE test TheAppAsksForTheAccountsMadeBySigningUp
+ *     MAKE test TheAppAsksToDeleteTheAccountsMadeBySigningUp
  */
 function testOpWith($op, $args) {
   if (is_array($args)) $args = $args[0];
@@ -466,6 +473,7 @@ function testOpWith($op, $args) {
  *     TEST appdemo AfterDemoAccountsInADayNobodyGetsAnother
  *     TEST test TheAppAsksUsForTransactionData
  *     TEST test TheAppAsksUsForTheStoreAppsSigninTokens
+ *     TEST test TheAppAsksForTheAccountsMadeBySigningUp
  *     TEST apptx TheAppSendsAnOfflinePaymentTheTokensMemberMayNotMake
  *     TEST apptx ATokenActingAsAnotherMembersAgentIsRefused
  *     TEST apptx ATokenActingAsACompanyWithNoAgentNamedIsRefused
