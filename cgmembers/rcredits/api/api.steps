@@ -248,6 +248,7 @@ function appPostsWith($url, $params) {return appGetsWith($url, $params, 'post');
  *     TEST identity TheAppAsksToIdentifyACustomerAsTheSoleLegacyAgentOfACompany
  *     TEST apptx TheAppChargesACustomerForACompany
  *     TEST apptx TheAppPaysACustomerFromTheMembersOwnAccount
+ *     TEST apptx TheAppChargesACustomerWhoKeepsTheirBalanceSecret
  *     TEST apptx TheAppUndoesAChargeItSent
  *     TEST apptx TheAppSendsAnOfflineChargeToAnAccountClosedSince
  *     TEST apptx TheAppSendsAChargeToAClosedAccountWhileOnline
@@ -347,6 +348,7 @@ function memberHasPhoto($id, $photo) {return t\hasPic($id, $photo);}
  *
  * in: MAKE appsignin ANewPasswordSignsTheAppOutOnEveryDeviceAndEndsItsTrust
  *     MAKE identity TheAppAsksToIdentifyACustomerWithAnIdForAnInactiveAccount
+ *     MAKE apptx TheAppChargesACustomerWhoKeepsTheirBalanceSecret
  */
 function membersHave($list) {return t\membersHave($list);}
 
@@ -692,6 +694,7 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appdemo AfterDemoAccountsInADayNobodyGetsAnother
  *     MAKE apptx TheAppChargesACustomerForACompany
  *     MAKE apptx TheAppPaysACustomerFromTheMembersOwnAccount
+ *     MAKE apptx TheAppChargesACustomerWhoKeepsTheirBalanceSecret
  *     MAKE apptx TheAppUndoesAChargeItSent
  *     MAKE apptx ATransactionWithAWrongProofIsRefused
  *     MAKE apptx TheAppSendsAnOfflineChargeToAnAccountClosedSince
