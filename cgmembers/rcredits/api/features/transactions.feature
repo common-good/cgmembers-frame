@@ -27,8 +27,8 @@ Scenario: The app asks to charge a customer
   | deviceId | amount | actorId  | otherId | description | created | proof                        | offline | pending | version |*
   | devC     | 123    | L6VMDCC0 | K6VMDCB | stuff       | %now    | L6VMDCC0123.00K6VMDCBccB%now | false   |         | 4.0.0   |
   Then we reply "ok" with JSON:
-  | ok    | message                   |*
-  | true  | You charged Bea Two $123. |
+  | ok    | message                   | balance |*
+  | true  | You charged Bea Two $123. | 877     |
   And these "txs":
   | actorId | uid1 | uid2 | agt1 | agt2 | amt | for2  | created | flags |*
   | .ZPC    | .ZPB | .ZPC | .ZPB | .ZPA | 123 | stuff | %now    |       |
@@ -38,8 +38,8 @@ Scenario: The app asks to pay a customer
   | deviceId | amount | actorId | otherId | description | created | proof                        | pending | offline |*
   | devA     | -123   | K6VMDCA | K6VMDCB | stuff       | %now    | K6VMDCA-123.00K6VMDCBccB%now | false   | false   |
   Then we reply "ok" with JSON:
-  | ok    | message                |*
-  | true  | You paid Bea Two $123. |
+  | ok    | message                | balance |*
+  | true  | You paid Bea Two $123. | 1123    |
   And these "txs":
   | actorId | uid1 | uid2 | amt | for2  | created | flags |*
   | .ZPA    | .ZPA | .ZPB | 123 | stuff | %now    |       |
@@ -77,8 +77,8 @@ Scenario: The app asks to charge a customer and add a tip
   | deviceId | amount | actorId  | otherId | description | created | proof                        | pending | offline | tip  |*
   | devC     | 123    | L6VMDCC0 | K6VMDCB | stuff       | %now    | L6VMDCC0123.00K6VMDCBccB%now | false   | false   | 12.3 |
   Then we reply "ok" with JSON:
-  | ok    | message                   |*
-  | true  | You charged Bea Two $123. |
+  | ok    | message                   | balance |*
+  | true  | You charged Bea Two $123. | 864.7   |
   And these "txs":
   | eid | xid | actorId | uid1 | uid2 | agt1 | agt2 | amt  | for2        | created | flags | type  |*
   | 1   | 1   | .ZPC    | .ZPB | .ZPC | .ZPB | .ZPA | 123  | stuff       | %now    |       | prime |
@@ -89,8 +89,8 @@ Scenario: The app asks to pay a customer and add a tip
   | deviceId | amount | actorId | otherId | description | created | proof                        | pending | offline | tip  |*
   | devA     | -123   | K6VMDCA | K6VMDCB | stuff       | %now    | K6VMDCA-123.00K6VMDCBccB%now | false   | false   | 2.34 |
   Then we reply "ok" with JSON:
-  | ok    | message                |*
-  | true  | You paid Bea Two $123. |
+  | ok    | message                | balance |*
+  | true  | You paid Bea Two $123. | 1125.34 |
   And these "txs":
   | eid | xid | actorId | uid1 | uid2 | amt  | for2       | created | flags | type  |*
   | 1   | 1   | .ZPA    | .ZPA | .ZPB | 123  | stuff      | %now    |       | prime |
