@@ -120,7 +120,6 @@ All POST-only, all require `X-CG-Internal-Token: <CGPAY_SSO_SECRET>` header, all
 | `/cgpay/mfa` | store app sign-in step 2: emailed passcode -> token | `forms/cgpay/mfa.inc` |
 | `/cgpay/device` | token -> device credentials | `forms/cgpay/device.inc` |
 | `/cgpay/enter` | token -> one-time code for opening a live page | `forms/cgpay/enter.inc` |
-| `/cgpay/redeem` | one-time code -> uid and page (single use) | `forms/cgpay/redeem.inc` |
 | `/cgpay/account` | token + typed account -> that account's credentials (admins, or accounts the member may act for) | `forms/cgpay/account.inc` |
 | `/cgpay/unlock` | token + password again -> ok (before the app changes account or settings) | `forms/cgpay/unlock.inc` |
 
