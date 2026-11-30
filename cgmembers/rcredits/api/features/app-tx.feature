@@ -29,8 +29,8 @@ Scenario: The app charges a customer for a company
   | token | amount | actorId  | otherId | description | created | proof                        | offline | pending |*
   | %tokA | 123    | L6VMDCC0 | K6VMDCB | stuff       | %now    | L6VMDCC0123.00K6VMDCBccB%now | 0       | 0       |
   Then we reply "ok" with JSON:
-  | ok   | message                   |*
-  | true | You charged Bea Two $123. |
+  | ok   | message                   | balance |*
+  | true | You charged Bea Two $123. | 877     |
   And these "txs":
   | actorId | uid1 | uid2 | agt1 | agt2 | amt | for2  | created |*
   | .ZPC    | .ZPB | .ZPC | .ZPB | .ZPA | 123 | stuff | %now    |
@@ -40,11 +40,22 @@ Scenario: The app pays a customer from the member's own account
   | token | amount | actorId | otherId | description | created | proof                        | offline | pending |*
   | %tokA | -123   | K6VMDCA | K6VMDCB | stuff       | %now    | K6VMDCA-123.00K6VMDCBccB%now | 0       | 0       |
   Then we reply "ok" with JSON:
-  | ok   | message                |*
-  | true | You paid Bea Two $123. |
+  | ok   | message                | balance |*
+  | true | You paid Bea Two $123. | 1123    |
   And these "txs":
   | actorId | uid1 | uid2 | amt | for2  | created |*
   | .ZPA    | .ZPA | .ZPB | 123 | stuff | %now    |
+
+Scenario: The app charges a customer who keeps their balance secret
+  Given members have:
+  | uid  | flags     |*
+  | .ZPB | ok,secret |
+  When cgpay posts "tx" with:
+  | token | amount | actorId  | otherId | description | created | proof                        | offline | pending |*
+  | %tokA | 123    | L6VMDCC0 | K6VMDCB | stuff       | %now    | L6VMDCC0123.00K6VMDCBccB%now | 0       | 0       |
+  Then we reply "ok" with JSON:
+  | ok   | message                   |*
+  | true | You charged Bea Two $123. |
 
 Scenario: The app undoes a charge it sent
   Given these "txs":
@@ -165,8 +176,8 @@ Scenario: The app identifies a customer
   | token | actorId  | otherId    |*
   | %tokA | L6VMDCC0 | K6VMDCBccB |
   Then we reply "got" with JSON:
-  | name    | agent | location | limit | creditLine | avgBalance | trustRatio | since    | selling | isell   |*
-  | Bea Two |       | Bton, MA |  1000 |          0 |          0 |          0 | %now0-2w | []      | [stuff] |
+  | name    | agent | location | limit | cashLimit | creditLine | avgBalance | trustRatio | since    | selling | isell   |*
+  | Bea Two |       | Bton, MA |  1000 |      1000 |          0 |          0 |          0 | %now0-2w | []      | [stuff] |
 
 Scenario: The app identifies a customer for another member's account
   When cgpay posts "identity" with:

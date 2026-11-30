@@ -29,8 +29,8 @@ Scenario: The app asks to identify a customer
   | deviceId | actorId | otherId    |*
   | devC     | K6VMDCC | K6VMDCBccB |
   Then we reply "got" with JSON:
-  | name    | agent | location | limit | creditLine | avgBalance | trustRatio | since    | selling | isell   |*
-  | Bea Two |       | Bton, MA |     0 |          0 |          0 |          0 | %now0-2w | []      | [stuff] |
+  | name    | agent | location | limit | cashLimit | creditLine | avgBalance | trustRatio | since    | selling | isell   |*
+  | Bea Two |       | Bton, MA |     0 |         0 |          0 |          0 |          0 | %now0-2w | []      | [stuff] |
   
 Scenario: The app asks to identify a customer without an identifier  
   When app posts "identity" with:
@@ -90,8 +90,8 @@ Scenario: The app asks to identify a customer, as the sole legacy agent of a com
   | deviceId | actorId  | otherId    |*
   | devD     | L6VMDCD0 | K6VMDCBccB |
   Then we reply "got" with JSON:
-  | name    | agent | location | limit | creditLine | avgBalance | trustRatio | since    | selling | isell |*
-  | Bea Two |       | Bton, MA |     0 |          0 |          0 |          0 | %now0-2w | []      | []    |
+  | name    | agent | location | limit | cashLimit | creditLine | avgBalance | trustRatio | since    | selling | isell |*
+  | Bea Two |       | Bton, MA |     0 |         0 |          0 |          0 |          0 | %now0-2w | []      | []    |
 
 Scenario: The app asks to identify a customer, as one of several legacy agents of a company
   Given members:

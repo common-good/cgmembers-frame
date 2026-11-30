@@ -372,8 +372,8 @@ Scenario: A locked cash register charges
   | token  | amount | actorId  | otherId | description | created | proof                       | offline | pending |*
   | %token | 12     | L6VMDCC0 | K6VMDCD | stuff       | %now    | L6VMDCC012.00K6VMDCDccD%now | 0       | 0       |
   Then we reply "ok" with JSON:
-  | ok   | message                  |*
-  | true | You charged Dee Four $12. |
+  | ok   | message                   | balance |*
+  | true | You charged Dee Four $12. | 988     |
   And these "txs":
   | actorId | uid1 | uid2 | agt2 | amt | for2  |*
   | .ZPC    | .ZPD | .ZPC | .ZPA | 12  | stuff |
@@ -415,8 +415,8 @@ Scenario: A manager's card lets a locked cash register pay offline
   | token  | amount | actorId  | otherId | description | created | proof                        | offline | pending | manager | managerProof                 |*
   | %token | -12    | L6VMDCC0 | K6VMDCD | stuff       | %now    | L6VMDCC0-12.00K6VMDCDccD%now | 1       | 0       | K6VMDCB | L6VMDCC0-12.00K6VMDCDccB%now |
   Then we reply "ok" with JSON:
-  | ok   | message               |*
-  | true | You paid Dee Four $12. |
+  | ok   | message                | balance |*
+  | true | You paid Dee Four $12. | 1012    |
   And these "txs":
   | actorId | actorAgentId | uid1 | uid2 | amt | for2  |*
   | .ZPC    | .ZPB         | .ZPC | .ZPD | 12  | stuff |
@@ -433,8 +433,8 @@ Scenario: A payment from an unlocked cash register names the manager who unlocke
   | token  | amount | actorId  | otherId | description | created | proof                        | offline | pending |*
   | %token | -12    | L6VMDCC0 | K6VMDCD | stuff       | %now    | L6VMDCC0-12.00K6VMDCDccD%now | 0       | 0       |
   Then we reply "ok" with JSON:
-  | ok   | message               |*
-  | true | You paid Dee Four $12. |
+  | ok   | message                | balance |*
+  | true | You paid Dee Four $12. | 1012    |
   And these "txs":
   | actorId | actorAgentId | uid1 | uid2 | amt | for2  |*
   | .ZPC    | .ZPB         | .ZPC | .ZPD | 12  | stuff |
