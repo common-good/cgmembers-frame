@@ -43,6 +43,17 @@ Scenario: A member signs up
   | uid  | signed | signedBy |*
   | .AAA | %today | Al Aargh |
 
+Scenario: A member with an accented name signs up
+  # mb_chr(233) is an e with an acute accent, mb_chr(241) an n with a tilde: the short name keeps both letters
+  Given member is logged out
+  And next codes are "zot WHATEVER"
+  When member "?" completes form "signup" with values:
+  | fullName                                         | email | phone        | zip   | acctType     | cq | ca |*
+  | %("Jos" . mb_chr(233) . " Mu" . mb_chr(241) . "oz") | z@    | 413-253-0000 | 01002 | %CO_PERSONAL | 37 | 74 |
+  Then members:
+  | uid  | fullName                                            | name                                            |*
+  | .AAA | %("Jos" . mb_chr(233) . " Mu" . mb_chr(241) . "oz") | %("jos" . mb_chr(233) . "mu" . mb_chr(241) . "oz") |
+
 Scenario: A member verifies ID
   Given member ".ZZB" has "person" steps done: "signup agree"
   When member ".ZZB" completes form "settings/verifyid" with values:

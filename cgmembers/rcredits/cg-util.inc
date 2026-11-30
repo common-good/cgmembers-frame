@@ -184,8 +184,10 @@ function shortName($fullName, $filler = '') {
   $deletions = ray('Inc. LLC Co. P.C. Corp. LLP');
   foreach ($deletions as $one) $fullName = str_replace(" $one", '', $fullName);
   $fullName = str_replace('&', 'and', $fullName);
-  $fullName = asciiOnly($fullName);
-  $result = preg_replace('/\W/', $filler, $fullName);
+  ini_set('mbstring.substitute_character', 'none'); // preg with /u fails on invalid UTF-8
+  $fullName = mb_convert_encoding($fullName, 'UTF-8', 'UTF-8');
+  if (class_exists('Normalizer')) $fullName = \Normalizer::normalize($fullName) ?: $fullName; // composed letters, so \w keeps their accents
+  $result = preg_replace('/\W/u', $filler, $fullName);
   return mb_strtolower($result === '' ? u\code() : $result);
 }
 
