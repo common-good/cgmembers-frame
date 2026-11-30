@@ -755,9 +755,12 @@ function loginString($qid) {
     if ($qid = trim(mb_strtoupper($qid)) and $a = r\acct($qid)) return $a->id; // try to interpret as a qid
     if (preg_match('/^[A-Z0-9\\.\\-]{3,12}$/', $qid) and $a = f('qr.acct', $qid, TRUE)) return $a->id; // abbreviated account code
     $name = u\shortName($qid);
+    $old = u\shortName($qid, '', TRUE);
     $email = '!!!';
   }
-  return db\get('uid', 'users', 'name=:name OR email=:email ORDER BY :IS_CO', compact('email', 'name'));
+  $uid = db\get('uid', 'users', 'name=:name OR email=:email ORDER BY :IS_CO', compact('email', 'name'));
+  if ($uid or !nn($old) or $old == $name) return $uid;
+  return db\get('uid', 'users', 'name=:old ORDER BY :IS_CO', compact('old')); // accounts made before short names kept accents
 }
   
 /**
