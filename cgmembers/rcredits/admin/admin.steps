@@ -39,59 +39,61 @@ function extraSetup() {
 /**
  * members: (ARG)
  *
- * in: MAKE 1099s Setup
- *     MAKE aaOther Setup
- *     MAKE ach Setup
- *     MAKE activate Setup
- *     TEST activate AdminActivatesAnAccount
- *     TEST activate AdminActivatesAnAccountUnconfirmed
- *     TEST activate AdminDeactivatesAnAccount
- *     TEST activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
- *     MAKE cats Setup
+ * in: MAKE super Setup
  *     MAKE changes Setup
+ *     MAKE deletion Setup
+ *     MAKE cats Setup
+ *     MAKE 1099s Setup
+ *     MAKE rules Setup
+ *     MAKE ach Setup
  *     MAKE changeUid Setup
  *     TEST changeUid AdminMergesTwoPersonalAccounts
  *     TEST changeUid AdminMergesTwoCompanyAccounts
  *     TEST changeUid VotingDuplicationPreventsMergingAccounts
  *     MAKE checks Setup
- *     MAKE deletion Setup
- *     MAKE rules Setup
- *     MAKE super Setup
+ *     MAKE activate Setup
+ *     TEST activate AdminActivatesAnAccount
+ *     TEST activate AdminActivatesAnAccountUnconfirmed
+ *     TEST activate AdminDeactivatesAnAccount
+ *     TEST activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
+ *     MAKE aaOther Setup
  */
 function members($list) {return t\members($list);}
 
 /**
  * member (ARG) visits page (ARG)
  *
- * in: MAKE aaOther AdminDeletesAnAccount
- *     MAKE ach AdminVisitsTheBankTransfersPage
- *     MAKE ach AdminDownloadsBalancedACHRequests
- *     MAKE ach AdminDownloadsUnbalancedACHRequests
- *     MAKE ach AdminDownloadsUnbalancedACHRequestsAgain
+ * in: MAKE changes AMemberChangesSomeSettings
  *     MAKE cats AdminVisitsTheSetCategoriesPage
  *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
- *     MAKE changes AMemberChangesSomeSettings
- *     MAKE checks AdminPrintsChecks
  *     MAKE rules AdminVisitsTheRulesPage
  *     MAKE rules AdminChoosesARuleToEdit
  *     MAKE rules AdminVisitsTheTimedPage
  *     MAKE rules AdminChoosesATimedRecordToEdit
+ *     MAKE rules AdminSeesAndClearsAPausedCardDonation
+ *     MAKE ach AdminVisitsTheBankTransfersPage
+ *     MAKE ach AdminDownloadsBalancedACHRequests
+ *     MAKE ach AdminDownloadsUnbalancedACHRequests
+ *     MAKE ach AdminDownloadsUnbalancedACHRequestsAgain
+ *     MAKE checks AdminPrintsChecks
+ *     MAKE aaOther AdminDeletesAnAccount
  */
 function memberVisitsPage($id, $page) {return t\memberVisitsPage($id, $page);}
 
 /**
  * we show (ARG) with: (ARG)
  *
- * in: TEST ach AdminVisitsTheBankTransfersPage
+ * in: TEST changes AMemberChangesSomeSettings
  *     TEST cats AdminVisitsTheSetCategoriesPage
  *     TEST cats AdminSetsMostCategoriesAndSendsToQBO
- *     TEST changes AMemberChangesSomeSettings
- *     TEST changeUid AdminViewsTheMergePage
- *     TEST checks AdminPrintsChecks
  *     TEST rules AdminVisitsTheRulesPage
  *     TEST rules AdminChoosesARuleToEdit
  *     TEST rules AdminVisitsTheTimedPage
  *     TEST rules AdminChoosesATimedRecordToEdit
+ *     TEST rules AdminSeesAndClearsAPausedCardDonation
+ *     TEST ach AdminVisitsTheBankTransfersPage
+ *     TEST changeUid AdminViewsTheMergePage
+ *     TEST checks AdminPrintsChecks
  */
 function weShowWith($title, $content = FALSE, $showDebugs = TRUE) {
   return t\weShowWith($title, $content, $showDebugs);
@@ -100,19 +102,20 @@ function weShowWith($title, $content = FALSE, $showDebugs = TRUE) {
 /**
  * member (ARG) completes form (ARG) with values: (ARG)
  *
- * in: MAKE activate AdminActivatesAnAccount
+ * in: MAKE changes AMemberChangesSomeSettings
+ *     MAKE rules AdminSeesAndClearsAPausedCardDonation
+ *     MAKE activate AdminActivatesAnAccount
  *     MAKE activate AdminActivatesAnAccountUnconfirmed
  *     MAKE activate AdminDeactivatesAnAccount
  *     MAKE activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
- *     MAKE changes AMemberChangesSomeSettings
  */
 function memberCompletesFormWithValues($id, $page, $values) {return t\completeForm($id, $page, $values);}
 
 /**
  * we show PDF with: (ARG)
  *
- * in: TEST checks AdminPrintsChecks
- *     TEST super AnAdminPrintsChecks
+ * in: TEST super AnAdminPrintsChecks
+ *     TEST checks AdminPrintsChecks
  */
 function weShowPDFWith($list) {return t\pdfHas($list);}
 
@@ -143,41 +146,45 @@ function memberHasNoPhotoIDRecorded($id) {return t\noPhotoId($id);}
 /**
  * with: (ARG)
  *
- * in: TEST ach AdminVisitsTheBankTransfersPage
- *     TEST changes AMemberChangesSomeSettings
+ * in: TEST changes AMemberChangesSomeSettings
+ *     TEST ach AdminVisitsTheBankTransfersPage
  */
 function with($content) {return t\weShow($content);}
 
 /**
  * these (ARG): (ARG)
  *
- * in: MAKE 1099s Setup
- *     MAKE aaOther Setup
- *     TEST aaOther AdminDeletesAnAccount
- *     MAKE ach Setup
- *     TEST ach AdminDownloadsBalancedACHRequests
- *     TEST ach AdminDownloadsUnbalancedACHRequests
- *     BOTH ach AdminDownloadsUnbalancedACHRequestsAgain
- *     MAKE activate Setup
+ * in: MAKE super AnAdminPrintsChecks
+ *     MAKE super ThePHPWindowIsForLocalMachinesAndForAdminsWithTheCodePermission
+ *     MAKE changes Setup
+ *     MAKE deletion Setup
+ *     TEST deletion ADeletedbyviewRecordIsDeleted
+ *     TEST deletion ATrackdeletedRecordIsDeleted
+ *     TEST deletion AMemberRecordIsDeleted
+ *     MAKE deletion ARecordIsDeletedFromAnUntrackedTable
  *     MAKE cats Setup
  *     BOTH cats AdminSetsMostCategoriesAndSendsToQBO
  *     MAKE cats TheRegionMakesAnInvestment
  *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
- *     MAKE changes Setup
+ *     BOTH cats QBORejectsATransaction
+ *     BOTH cats QBORejectsATransactionInABankTransfer
+ *     BOTH cats QBOAlreadyHasABankTransferFromAnExportThatStoppedPartway
+ *     MAKE 1099s Setup
+ *     MAKE rules Setup
+ *     BOTH rules AdminSeesAndClearsAPausedCardDonation
+ *     MAKE ach Setup
+ *     TEST ach AdminDownloadsBalancedACHRequests
+ *     TEST ach AdminDownloadsUnbalancedACHRequests
+ *     BOTH ach AdminDownloadsUnbalancedACHRequestsAgain
  *     MAKE changeUid Setup
  *     TEST changeUid AdminMergesTwoPersonalAccounts
  *     TEST changeUid AdminMergesTwoCompanyAccounts
  *     MAKE changeUid VotingDuplicationPreventsMergingAccounts
  *     MAKE checks Setup
  *     BOTH checks AdminPrintsChecks
- *     MAKE deletion Setup
- *     TEST deletion ADeletedbyviewRecordIsDeleted
- *     TEST deletion ATrackdeletedRecordIsDeleted
- *     TEST deletion AMemberRecordIsDeleted
- *     MAKE deletion ARecordIsDeletedFromAnUntrackedTable
- *     MAKE rules Setup
- *     MAKE super AnAdminPrintsChecks
- *     MAKE super ThePHPWindowIsForLocalMachinesAndForAdminsWithTheCodePermission
+ *     MAKE activate Setup
+ *     MAKE aaOther Setup
+ *     TEST aaOther AdminDeletesAnAccount
  */
 function these($thing, $list) {return t\these($thing, $list);}
 
@@ -247,15 +254,15 @@ function weDownloadWithRecords($flnm, $fileType, $rows) {
 /**
  * count (ARG) is (ARG)
  *
- * in: TEST changeUid Setup
- *     TEST changeUid AdminMergesTwoPersonalAccounts
- *     TEST changeUid AdminMergesTwoCompanyAccounts
- *     TEST changeUid VotingDuplicationPreventsMergingAccounts
- *     TEST deletion Setup
+ * in: TEST deletion Setup
  *     TEST deletion ADeletedbyviewRecordIsDeleted
  *     TEST deletion ATrackdeletedRecordIsDeleted
  *     TEST deletion AMemberRecordIsDeleted
  *     TEST deletion ARecordIsDeletedFromAnUntrackedTable
+ *     TEST changeUid Setup
+ *     TEST changeUid AdminMergesTwoPersonalAccounts
+ *     TEST changeUid AdminMergesTwoCompanyAccounts
+ *     TEST changeUid VotingDuplicationPreventsMergingAccounts
  */
 function countIs($what, $count) {return t\count($what, $count);}
 
@@ -278,23 +285,26 @@ function weDeleteTableRecord($tnm, $record) {
 /**
  * member (ARG) is signed in
  *
- * in: MAKE 1099s AdminGeneratesAReportForThePastMonths
- *     MAKE ach Setup
+ * in: MAKE super AnAdminPrintsChecks
  *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
- *     MAKE super AnAdminPrintsChecks
+ *     MAKE 1099s AdminGeneratesAReportForThePastMonths
+ *     MAKE ach Setup
  */
 function memberIsSignedIn($id) {return t\isSignedIn($id);}
 
 /**
  * member (ARG) visits (ARG)
  *
- * in: MAKE cats AdminSetsMostCategoriesAndSendsToQBO
- *     MAKE cats TheRegionMakesAnInvestment
- *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
- *     MAKE changeUid AdminViewsTheMergePage
- *     MAKE super AnAdminPrintsChecks
+ * in: MAKE super AnAdminPrintsChecks
  *     MAKE super AMemberTriesToDoAnAdminThing
  *     MAKE super AnAdminTriesToDoAnAdminThingWithInsufficientPermissions
+ *     MAKE cats AdminSetsMostCategoriesAndSendsToQBO
+ *     MAKE cats TheRegionMakesAnInvestment
+ *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
+ *     MAKE cats QBORejectsATransaction
+ *     MAKE cats QBORejectsATransactionInABankTransfer
+ *     MAKE cats QBOAlreadyHasABankTransferFromAnExportThatStoppedPartway
+ *     MAKE changeUid AdminViewsTheMergePage
  */
 function memberVisits($id, $page) {return t\memberVisitsPage($id, $page);}
 
@@ -308,14 +318,14 @@ function weShow($what, $show = TRUE) {return t\weShow($what, $show);}
 /**
  * member (ARG) scans admin card (ARG)
  *
- * in: MAKE 1099s AdminGeneratesAReportForThePastMonths
- *     MAKE aaOther Setup
+ * in: MAKE super AnAdminPrintsChecks
+ *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
+ *     MAKE 1099s AdminGeneratesAReportForThePastMonths
  *     MAKE ach Setup
+ *     MAKE checks AdminPrintsChecks
  *     MAKE activate AdminActivatesAnAccount
  *     MAKE activate AdminActivatesAnAccountUnconfirmed
- *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
- *     MAKE checks AdminPrintsChecks
- *     MAKE super AnAdminPrintsChecks
+ *     MAKE aaOther Setup
  */
 function memberScansAdminCard($id, $vKeyPw) {return t\memberScansAdminCard($id, $vKeyPw);}
 
@@ -341,6 +351,9 @@ function weSayWith($type, $index, $subs) {return t\weSayWithSubs($type, $index, 
  * in: MAKE cats AdminSetsMostCategoriesAndSendsToQBO
  *     MAKE cats TheRegionMakesAnInvestment
  *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
+ *     MAKE cats QBORejectsATransaction
+ *     MAKE cats QBORejectsATransactionInABankTransfer
+ *     MAKE cats QBOAlreadyHasABankTransferFromAnExportThatStoppedPartway
  *     MAKE changeUid AdminMergesTwoPersonalAccounts
  *     MAKE changeUid AdminMergesTwoCompanyAccounts
  *     MAKE changeUid VotingDuplicationPreventsMergingAccounts
@@ -350,9 +363,9 @@ function memberSubmitsWith($id, $page, $values) {return t\completeForm($id, $pag
 /**
  * we say (ARG): (ARG)
  *
- * in: TEST activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
- *     TEST cats AdminSetsMostCategoriesAndSendsToQBO
+ * in: TEST cats AdminSetsMostCategoriesAndSendsToQBO
  *     TEST changeUid VotingDuplicationPreventsMergingAccounts
+ *     TEST activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
  */
 function weSay($type, $index) {return t\weSayWithSubs($type, $index, array());}
 
@@ -360,6 +373,7 @@ function weSay($type, $index) {return t\weSayWithSubs($type, $index, array());}
  * QBO gets Tx (ARG) with IN (ARG) and OUT (ARG) dated (ARG) with entries: (ARG)
  *
  * in: TEST cats AdminSetsMostCategoriesAndSendsToQBO
+ *     TEST cats QBORejectsATransactionInABankTransfer
  */
 function qBOGetsTxWithINAndOUTDatedWithEntries($id, $in, $out, $dt, $lines) {
   global $testOnly; if (!$testOnly) return FALSE;
@@ -395,6 +409,7 @@ function qBOGetsTxWithINAndOUTDatedWithEntries($id, $in, $out, $dt, $lines) {
  *
  * in: TEST cats AdminSetsMostCategoriesAndSendsToQBO
  *     TEST cats TheRegionMakesAnInvestment
+ *     TEST cats QBOAlreadyHasABankTransferFromAnExportThatStoppedPartway
  */
 function qBOGetsTxDatedWithEntries($id, $desc, $dt, $lines) {return qBOGetsTxWithINAndOUTDatedWithEntries($id, $desc, NULL, $dt, $lines);}
 
@@ -418,6 +433,9 @@ function memberIsSponsored($id) {
  * QBO gets nothing else
  *
  * in: TEST cats AdminSetsMostCategoriesAndSendsToQBO
+ *     TEST cats QBORejectsATransaction
+ *     TEST cats QBORejectsATransactionInABankTransfer
+ *     TEST cats QBOAlreadyHasABankTransferFromAnExportThatStoppedPartway
  */
 function qBOGetsNothingElse() {
   global $testOnly; if (!$testOnly) return FALSE;
@@ -455,6 +473,8 @@ function fieldsOfMatch($xtnm) {
  * we say (ARG): (ARG) with subs: (ARG)
  *
  * in: TEST cats AdminSetsMostCategoriesAndSendsToQBO
+ *     TEST cats QBORejectsATransaction
+ *     TEST cats QBORejectsATransactionInABankTransfer
  */
 function weSayWithSubs($type, $index, $subs) {return t\weSayWithSubs($type, $index, $subs);}
 

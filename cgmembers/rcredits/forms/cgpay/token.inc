@@ -141,15 +141,16 @@ function appMember($uid, $row = NULL) {
 function appLocked($row) {return ($row and $row->lockedTo and (int) $row->unlockedUntil < now()) ? (int) $row->lockedTo : 0;}
 
 /**
- * Return the one account the token reaches, or 0 if not limited to one: a token from a legacy device's move reaches only that device's account (onlyAcct);
- * a locked token reaches only its company, and so does one unlocked by another manager than the token's member (only the member's own password or card
- * opens the member's other accounts).
+ * Return the one account the token reaches, or 0 if not limited to one: a token from a legacy device's move reaches only that device's account (onlyAcct),
+ * and a cash register only its company (see appRegisterOnly()).
  */
-function appOnly($row) {
-  if (!$row) return 0;
-  if ($only = (int) ($row->onlyAcct ?? 0)) return $only;
-  return ($row->lockedTo and (appLocked($row) or $row->unlockedBy != $row->uid)) ? (int) $row->lockedTo : 0;
-}
+function appOnly($row) {return $row ? ((int) ($row->onlyAcct ?? 0) ?: appRegisterOnly($row)) : 0;}
+
+/**
+ * Return the company a cash register's token reaches, or 0: a locked token reaches only its company, and so does one unlocked by another manager
+ * than the token's member (only the member's own password or card opens the member's other accounts).
+ */
+function appRegisterOnly($row) {return ($row and $row->lockedTo and (appLocked($row) or $row->unlockedBy != $row->uid)) ? (int) $row->lockedTo : 0;}
 
 /**
  * Make a one-time code (good for APP_CODE_SECS) that opens the live page $to as the token's member, acting for $account (see /cgpay/redeem). Return the code.

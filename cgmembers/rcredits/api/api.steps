@@ -106,6 +106,7 @@ function balances($list) {return t\balances($list);}
  *     TEST appmigrate ACompanysSelfserveCashRegisterStaysSelfserve
  *     TEST appmigrate ACompanyDeviceThatCouldAlwaysPayBecomesOwneroperated
  *     TEST appmigrate TheStoreAppClaimsTheCode
+ *     TEST appmigrate AMovedCashRegisterLocksToItsCompany
  *     TEST appmigrate ABrowserClaimsTheCodeForTheLiveDashboard
  *     MAKE appsignin Setup
  *     TEST appsignin AMemberSignsInToTheApp
@@ -217,6 +218,7 @@ function appGetsWith($url, $params, $method = 'get') {
  *     MAKE appmigrate SomeoneWhoDoesNotManageTheCompanyCannotMoveItsDevice
  *     MAKE appmigrate TheStoreAppClaimsTheCode
  *     MAKE appmigrate TheStoreAppClaimsACashRegistersCode
+ *     MAKE appmigrate AMovedCashRegisterLocksToItsCompany
  *     MAKE appmigrate ACodeIsClaimedOnlyOnceAndTheDeviceMovesNoMore
  *     MAKE appmigrate ACodeExpiresAfterADay
  *     MAKE appmigrate TheClaimedTokenOpensNoOtherAccount
@@ -471,6 +473,7 @@ function testOpWith($op, $args) {
  *     TEST appmigrate SomeoneWhoDoesNotManageTheCompanyCannotMoveItsDevice
  *     TEST appmigrate TheStoreAppClaimsTheCode
  *     TEST appmigrate TheStoreAppClaimsACashRegistersCode
+ *     TEST appmigrate AMovedCashRegisterLocksToItsCompany
  *     TEST appmigrate ACodeIsClaimedOnlyOnceAndTheDeviceMovesNoMore
  *     TEST appmigrate ACodeExpiresAfterADay
  *     TEST appmigrate TheClaimedTokenOpensNoOtherAccount
@@ -705,6 +708,7 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appmigrate AskingAgainReplacesTheCode
  *     MAKE appmigrate TheStoreAppClaimsTheCode
  *     MAKE appmigrate TheStoreAppClaimsACashRegistersCode
+ *     MAKE appmigrate AMovedCashRegisterLocksToItsCompany
  *     MAKE appmigrate ACodeIsClaimedOnlyOnceAndTheDeviceMovesNoMore
  *     MAKE appmigrate ACodeExpiresAfterADay
  *     MAKE appmigrate TheClaimedTokenOpensNoOtherAccount
@@ -851,6 +855,7 @@ function weEmailToMemberWithSubs($key, $email, $subs) {return t\findEmail($key, 
  *     MAKE appmigrate AskingAgainReplacesTheCode
  *     MAKE appmigrate TheStoreAppClaimsTheCode
  *     MAKE appmigrate TheStoreAppClaimsACashRegistersCode
+ *     MAKE appmigrate AMovedCashRegisterLocksToItsCompany
  *     MAKE appmigrate ACodeIsClaimedOnlyOnceAndTheDeviceMovesNoMore
  *     MAKE appmigrate ACodeExpiresAfterADay
  *     MAKE appmigrate TheClaimedTokenOpensNoOtherAccount

@@ -122,6 +122,25 @@ Scenario: The store app claims a cash register's code
   | uid  | name    |*
   | .ZPC | Coco Co |
 
+Scenario: A moved cash register locks to its company
+  Given app posts "migrate" with:
+  | version | deviceId | actorId  | cardCode | payOk |*
+  | 40206   | devC     | L6VMDCC0 | ccA2     | scan  |
+  And reply "code" is kept as var "code"
+  And cgpay posts "claim" with:
+  | code  | label |*
+  | %code | Pixel |
+  And reply "token" is kept as var "token"
+  When cgpay posts "lock" with:
+  | token  | account |*
+  | %token | .ZPC    |
+  Then we reply "ok" with JSON values:
+  | lockedTo |*1
+  | .ZPC     |
+  And these "app_tokens":
+  | uid  | onlyAcct | lockedTo |*
+  | .ZPA | .ZPC     | .ZPC     |
+
 Scenario: A code is claimed only once, and the device moves no more
   Given app posts "migrate" with:
   | version | deviceId | actorId | cardCode |*
