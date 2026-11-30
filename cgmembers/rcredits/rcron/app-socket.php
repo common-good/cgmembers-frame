@@ -104,7 +104,8 @@ try {
   ]), $loop);
   restore_error_handler();
 
-  $pf = DRUPAL_ROOT . '/../cgLogs/Socket/switchboard.pid'; @mkdir(dirname($pf), 0775, TRUE); // flog needs the dir
+  $pf = DRUPAL_ROOT . '/../cgLogs/Socket/switchboard.pid';
+  if (!is_dir($d = dirname($pf))) mkdir($d, 0775, TRUE); // flog needs the dir (@ does not keep a warning from cg's error handler)
 /**/ flog($startMsg);
   file_put_contents($pf, getmypid()); // lets a deploy restart us
   $loop->run();
