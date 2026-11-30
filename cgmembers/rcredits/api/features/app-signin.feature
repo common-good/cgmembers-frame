@@ -324,7 +324,7 @@ Scenario: A new password signs the app out on every device and ends its trust
   | uid  | trusted |*
   | .ZPB | 0       |
 
-# Rule: A token opens a live page once, through a one-time code.
+# Rule: A token opens a live page through a one-time code (node redeems it, once and within a minute).
 
 Scenario: A one-time code opens a live page once
   Given cgpay posts "signin" with:
@@ -334,50 +334,10 @@ Scenario: A one-time code opens a live page once
   And cgpay posts "enter" with:
   | token  | to      |*
   | %token | history |
-  And reply "code" is kept as var "code"
-  When cgpay posts "redeem" with:
-  | code  |*
-  | %code |
-  Then we reply "ok" with JSON values:
-  | uid | to      |*1
-  | ?   | history |
+  Then these "app_codes":
+  | uid  | account | dest    | usedAt |*
+  | .ZPA | .ZPA    | history | %NUL   |
   
-Scenario: A one-time code works only once
-  Given cgpay posts "signin" with:
-  | identifier | password | label |*
-  | .ZPA       | Aa1      | Pixel |
-  And reply "token" is kept as var "token"
-  And cgpay posts "enter" with:
-  | token  |*
-  | %token |
-  And reply "code" is kept as var "code"
-  And cgpay posts "redeem" with:
-  | code  |*
-  | %code |
-  When cgpay posts "redeem" with:
-  | code  |*
-  | %code |
-  Then we reply "unauth" with JSON values:
-  | error    |*1
-  | bad-code |
-
-Scenario: A one-time code expires after a minute
-  Given cgpay posts "signin" with:
-  | identifier | password | label |*
-  | .ZPA       | Aa1      | Pixel |
-  And reply "token" is kept as var "token"
-  And cgpay posts "enter" with:
-  | token  |*
-  | %token |
-  And reply "code" is kept as var "code"
-  And the time now is "%now+2n"
-  When cgpay posts "redeem" with:
-  | code  |*
-  | %code |
-  Then we reply "unauth" with JSON values:
-  | error    |*1
-  | bad-code |
-
 Scenario: A page on another site cannot be asked for
   Given cgpay posts "signin" with:
   | identifier | password | label |*
@@ -386,13 +346,9 @@ Scenario: A page on another site cannot be asked for
   And cgpay posts "enter" with:
   | token  | to                     |*
   | %token | https://evil.example/x |
-  And reply "code" is kept as var "code"
-  When cgpay posts "redeem" with:
-  | code  |*
-  | %code |
-  Then we reply "ok" with JSON values:
-  | to        |*1
-  | dashboard |
+  Then these "app_codes":
+  | uid  | dest      |*
+  | .ZPA | dashboard |
 
 Scenario: A protocol-relative page cannot be asked for either
   Given cgpay posts "signin" with:
@@ -402,13 +358,9 @@ Scenario: A protocol-relative page cannot be asked for either
   And cgpay posts "enter" with:
   | token  | to               |*
   | %token | //evil.example/x |
-  And reply "code" is kept as var "code"
-  When cgpay posts "redeem" with:
-  | code  |*
-  | %code |
-  Then we reply "ok" with JSON values:
-  | to        |*1
-  | dashboard |
+  Then these "app_codes":
+  | uid  | dest      |*
+  | .ZPA | dashboard |
 
 # Rule: The app gets every account the member may act for, and opens the live site acting for the one chosen.
 
@@ -429,14 +381,7 @@ Scenario: The app opens the live site acting for another account
   And cgpay posts "enter" with:
   | account | token  |*
   | .ZPC    | %token |
-  And reply "code" is kept as var "code"
-  When cgpay posts "redeem" with:
-  | code  |*
-  | %code |
-  Then we reply "ok" with JSON values:
-  | to        |*1
-  | dashboard |
-  And these "app_codes":
+  Then these "app_codes":
   | uid  | account | dest      |*
   | .ZPA | .ZPC    | dashboard |
 

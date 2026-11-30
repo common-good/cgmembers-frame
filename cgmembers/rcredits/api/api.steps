@@ -106,6 +106,9 @@ function balances($list) {return t\balances($list);}
  *     TEST appsignin AMemberSignsInToTheApp
  *     TEST appsignin TheRightPasscodeSignsTheAppIn
  *     TEST appsignin ANewPasswordSignsTheAppOutOnEveryDeviceAndEndsItsTrust
+ *     TEST appsignin AOnetimeCodeOpensALivePageOnce
+ *     TEST appsignin APageOnAnotherSiteCannotBeAskedFor
+ *     TEST appsignin AProtocolrelativePageCannotBeAskedForEither
  *     TEST appsignin TheAppOpensTheLiveSiteActingForAnotherAccount
  *     MAKE info Setup
  *     BOTH appdemo UnusedDemoAccountsArePurged
@@ -468,12 +471,6 @@ function testOpWith($op, $args) {
  *     TEST appsignin ATokenInUseKeepsWorkingPastDays
  *     TEST appsignin SigningOutEverywhereEndsEveryDeviceAndItsTrust
  *     TEST appsignin ANewPasswordSignsTheAppOutOnEveryDeviceAndEndsItsTrust
- *     TEST appsignin AOnetimeCodeOpensALivePageOnce
- *     TEST appsignin AOnetimeCodeWorksOnlyOnce
- *     TEST appsignin AOnetimeCodeExpiresAfterAMinute
- *     TEST appsignin APageOnAnotherSiteCannotBeAskedFor
- *     TEST appsignin AProtocolrelativePageCannotBeAskedForEither
- *     TEST appsignin TheAppOpensTheLiveSiteActingForAnotherAccount
  *     TEST appsignin TheAppCannotOpenTheLiveSiteForAnAccountTheMemberDoesNotManage
  *     TEST appsignin AMemberWhoIsNotAnAdminCannotTypeAnAccountOutsideTheirList
  *     TEST appsignin TheRightPasswordUnlocks
@@ -694,8 +691,6 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appsignin SigningOutEverywhereEndsEveryDeviceAndItsTrust
  *     MAKE appsignin ANewPasswordSignsTheAppOutOnEveryDeviceAndEndsItsTrust
  *     MAKE appsignin AOnetimeCodeOpensALivePageOnce
- *     MAKE appsignin AOnetimeCodeWorksOnlyOnce
- *     MAKE appsignin AOnetimeCodeExpiresAfterAMinute
  *     MAKE appsignin APageOnAnotherSiteCannotBeAskedFor
  *     MAKE appsignin AProtocolrelativePageCannotBeAskedForEither
  *     MAKE appsignin SigningInListsTheAccountsTheMemberMayActFor
@@ -824,8 +819,6 @@ function weEmailToMemberWithSubs($key, $email, $subs) {return t\findEmail($key, 
  *     MAKE appsignin SigningOutEverywhereEndsEveryDeviceAndItsTrust
  *     MAKE appsignin ANewPasswordSignsTheAppOutOnEveryDeviceAndEndsItsTrust
  *     MAKE appsignin AOnetimeCodeOpensALivePageOnce
- *     MAKE appsignin AOnetimeCodeWorksOnlyOnce
- *     MAKE appsignin AOnetimeCodeExpiresAfterAMinute
  *     MAKE appsignin APageOnAnotherSiteCannotBeAskedFor
  *     MAKE appsignin AProtocolrelativePageCannotBeAskedForEither
  *     MAKE appsignin TheAppOpensTheLiveSiteActingForAnotherAccount
@@ -1037,7 +1030,6 @@ function memberOnetimePasswordIs($id, $pass) {
  * in: MAKE appsignin APasscodeHandleExpiresAfterTenMinutes
  *     MAKE appsignin ATokenNotUsedForDaysStopsWorking
  *     MAKE appsignin ATokenInUseKeepsWorkingPastDays
- *     MAKE appsignin AOnetimeCodeExpiresAfterAMinute
  *     MAKE appregister AnUnlockEndsAfterTwoMinutesWithoutUse
  *     MAKE appregister AnUnlockInUseLasts
  *     MAKE appregister AnUnlockInUseEndsFiveMinutesAfterItBegan
