@@ -104,6 +104,32 @@ function accounts($params) {
 }
 
 /**
+ * POST /migrate
+ * Move a legacy app's device to the store app: return a one-time code, good for a day, that the store app trades for a token (/cgpay/claim)
+ * reaching only this device's account, in the same mode. Each call replaces the code; once one is claimed, the device moves no more.
+ * @param string $cardCode: the card code the device keeps for the account (with deviceId and actorId, proof that this is the device)
+ * @param string $selfServe, $payOk: the device's settings (a company's self-serve or owner-operated cash register)
+ * @return JSON {code, link (the address that opens the store app with the code)}, or 403 {error: migrated | not-allowed}
+ *   not-allowed: the agent does not manage the company, and only a manager can use a company's account in the store app.
+ */
+function migrate($params) {
+  global $mya;
+  require_once R_ROOT . '/forms/cgpay/token.inc';
+  if (!hash_equals((string) $mya->cardCode(), (string) nni($params, 'cardCode'))) return exitJust(X_UNAUTH);
+  if (!appMayAct($uid = $mya->agentId, $account = $mya->id)) return exitJson(['error' => 'not-allowed'], X_FORBIDDEN);
+  $deviceHash = appHash($params['deviceId']);
+  if (db\exists('app_migrations', 'deviceHash=:deviceHash AND claimed IS NOT NULL', compact('deviceHash'))) return exitJson(['error' => 'migrated'], X_FORBIDDEN);
+  $yes = fn($k) => in((string) nni($params, $k), 'true 1');
+  $selfServe = $mya->co && $yes('selfServe');
+  $mode = json_encode(['lockAccount' => TRUE, 'lockSettings' => TRUE, 'selfServe' => $selfServe, 'ownerOperated' => $mya->co && !$selfServe && nni($params, 'payOk') == 'always']);
+  $code = bin2hex(random_bytes(16)); $codeHash = appHash($code);
+  $now = now(); $expires = $now + DAY_SECS;
+  db\q('INSERT INTO app_migrations (uid, account, deviceHash, codeHash, mode, created, expires) VALUES (:uid, :account, :deviceHash, :codeHash, :mode, :now, :expires)
+    ON DUPLICATE KEY UPDATE uid=VALUES(uid), account=VALUES(account), codeHash=VALUES(codeHash), mode=VALUES(mode), expires=VALUES(expires)', compact(ray('uid account deviceHash codeHash mode now expires')));
+  return exitJson(['code' => $code, 'link' => CGPAY_URL . "/moved?c=$code"], X_OK);
+}
+
+/**
  * Build the description of one account for a device (shared by /accounts and /handoff).
  * @param acct $a: the account (with the signed-in agent already set)
  * @param string $name: the name to show for the account
@@ -438,7 +464,7 @@ function resetTestAccts($uidMin, $uidMax) {
   $in = "BETWEEN $uidMin AND $uidMax";
   $ours = "uid $in OR uid=" . DEMO_CTTY; // the accounts and the community account they belong to
   $own = ['users' => $ours, 'u_photo' => $ours, 'u_company' => $ours, 'admins' => $ours, 'u_relations' => "main $in OR other $in"]; // what makeTestAccounts() makes
-  $more = ['r_boxes', 'sessions', 'r_ips', 'grants', 'reset_codes', 'app_tokens', 'app_codes']; // what scenarios add (all keyed by uid)
+  $more = ['r_boxes', 'sessions', 'r_ips', 'grants', 'reset_codes', 'app_tokens', 'app_codes', 'app_migrations']; // what scenarios add (all keyed by uid)
   $db = db\q('SELECT DATABASE()')->fetchField();
   $f = sys_get_temp_dir() . '/cg-test-accts-' . md5(R_ROOT . $db) . '.ser';
   $v = md5(join(array_map(fn($k) => md5_file(R_ROOT . "/$k"), ray('admin/admin.inc classes/acct.class cg.inc'))) . serialize([$own, $more])); // the copy is stale when the accounts' code or the list of tables changes
@@ -515,7 +541,7 @@ function testops($params) {
       
     case 'rows':
       foreach (ray('fieldList table') as $k) if (!$$k = nni($params, $k)) return exitJust(X_SYNTAX);
-      $wheres = ['txs' => "uid1 $uidCrit AND uid2 $uidCrit ORDER BY xid", 'grants' => "uid $uidCrit ORDER BY id", 'tx_requests' => "payer $uidCrit AND payee $uidCrit ORDER BY nvid", 'app_tokens' => "uid $uidCrit ORDER BY id", 'users' => "uid $uidCrit ORDER BY uid"];
+      $wheres = ['txs' => "uid1 $uidCrit AND uid2 $uidCrit ORDER BY xid", 'grants' => "uid $uidCrit ORDER BY id", 'tx_requests' => "payer $uidCrit AND payee $uidCrit ORDER BY nvid", 'app_tokens' => "uid $uidCrit ORDER BY id", 'app_migrations' => "uid $uidCrit ORDER BY id", 'users' => "uid $uidCrit ORDER BY uid"];
       if (!$where = nni($wheres, $table)) return exitJust(X_SYNTAX);
       try {
         $rows = db\rows('*', $table, $where);
@@ -587,7 +613,7 @@ function testops($params) {
 
     case 'clearSignups': // delete the accounts a scenario made by signing up
       foreach (db\col('uid', 'users', $signups) as $uid) {
-        foreach (ray('sessions r_boxes app_tokens app_codes users') as $t) db\q("DELETE FROM $t WHERE uid=:uid", compact('uid'));
+        foreach (ray('sessions r_boxes app_tokens app_codes app_migrations users') as $t) db\q("DELETE FROM $t WHERE uid=:uid", compact('uid'));
         db\q('DELETE FROM u_relations WHERE main=:uid OR other=:uid2', ['uid' => $uid, 'uid2' => $uid]);
       }
       break;
