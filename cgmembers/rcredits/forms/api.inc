@@ -499,6 +499,7 @@ function testops($params) {
 
   $uidMin = r\qo('NEWZPA')->id; $uidMax = r\qo('NEWZPI')->id;
   $uidCrit = "BETWEEN $uidMin AND $uidMax";
+  $signups = 'uid BETWEEN ' . -r\uidRegion($uidMin) . ' AND ' . ($uidMin - 1) . ' AND NOT :IS_CO'; // new personal accounts get the first free uids of the test accounts' region
 
   switch ($op) {
     case 'initialize': 
@@ -566,6 +567,27 @@ function testops($params) {
         if (($perm = array_search($permission, ray(B_PERMISSIONS))) === FALSE) return exitJust(X_SYNTAX);
         $otherNum = db\max('otherNum', 'u_relations', 'main=:main', compact('main')) + 1;
         r\acct($main)->newRelation(ray('other permission otherNum', $other, $perm, $otherNum));
+      }
+      break;
+
+    case 'signups': // the accounts a scenario made by signing up, decoded (cgpay's tests check them)
+      $names = function ($bits, $list, $sep = ',') { // names of the bits set, from a list like B_LIST or S_ALL (name:info, ...)
+        $ks = ray($list); if (!is_int(key($ks))) $ks = array_keys($ks);
+        return join($sep, array_filter($ks, fn($i) => u\getBit($bits, $i), ARRAY_FILTER_USE_KEY));
+      };
+      $rows = [];
+      foreach (db\col('uid', 'users', $signups) as $uid) {
+        $a = r\acct($uid);
+        $rows[] = ['uid' => $uid, 'qid' => $a->mainQid] + (array) $a->account('fullName zip signed signedBy helper source')
+        + ['email' => $a->email, 'phone' => $a->phone, 'task' => $a->task, 'flags' => $names($a->flags, B_LIST), 'risks' => $names($a->risks, K_ACCT_RISKS),
+           'steps' => $names($a->steps, S_ALL, ' '), 'stepsLeft' => join(' ', $a->stepsLeft ?: []), 'code' => nni($a->oneTimePass ?: [], 'pass')];
+      }
+      return exitJson($rows, X_OK);
+
+    case 'clearSignups': // delete the accounts a scenario made by signing up
+      foreach (db\col('uid', 'users', $signups) as $uid) {
+        foreach (ray('sessions r_boxes app_tokens app_codes users') as $t) db\q("DELETE FROM $t WHERE uid=:uid", compact('uid'));
+        db\q('DELETE FROM u_relations WHERE main=:uid OR other=:uid2', ['uid' => $uid, 'uid2' => $uid]);
       }
       break;
 
