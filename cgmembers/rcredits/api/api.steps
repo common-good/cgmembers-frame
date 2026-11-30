@@ -50,6 +50,8 @@ function extraSetup() {
  *     MAKE info Setup
  *     MAKE appdemo Setup
  *     MAKE appdemo UnusedDemoAccountsArePurged
+ *     MAKE appdemo APurgedDemoAccountsTransactionsGoToo
+ *     MAKE appdemo NothingIsPurgedAnywhereButDemo
  *     TEST test TheAppAsksToInitializeTheTestData
  *     MAKE test TheAppAsksToInitializeTheTestDataWhenThereArePreviousTransactions
  *     MAKE test TheAppAsksUsForTransactionData
@@ -73,6 +75,7 @@ function members($list) {return t\members($list);}
  * in: TEST confirms TheAppConfirmsAPaymentRequest
  *     TEST confirms TheAppConfirmsTheSamePaymentRequestAgain
  *     TEST info Setup
+ *     TEST appdemo APurgedDemoAccountsTransactionsGoToo
  */
 function balances($list) {return t\balances($list);}
 
@@ -106,6 +109,8 @@ function balances($list) {return t\balances($list);}
  *     TEST appsignin TheAppOpensTheLiveSiteActingForAnotherAccount
  *     MAKE info Setup
  *     BOTH appdemo UnusedDemoAccountsArePurged
+ *     MAKE appdemo APurgedDemoAccountsTransactionsGoToo
+ *     TEST appdemo NothingIsPurgedAnywhereButDemo
  *     TEST test TheAppAsksToInitializeTheTestData
  *     BOTH test TheAppAsksToInitializeTheTestDataWhenThereArePreviousTransactions
  *     MAKE test TheAppAsksUsForTransactionData
@@ -560,6 +565,7 @@ function weReplyWithJSONValues($wantStatus, $want) {
  *     TEST appdemo ARealServerRefuses
  *     TEST appdemo AnAddressThatMadeDemoAccountsThisHourGetsNoMore
  *     TEST appdemo UnusedDemoAccountsArePurged
+ *     TEST appdemo APurgedDemoAccountsTransactionsGoToo
  *     TEST test TheAppAsksToInitializeTheTestData
  *     TEST test TheAppAsksToInitializeTheTestDataWhenThereArePreviousTransactions
  *     TEST apptx ATransactionWithAWrongProofIsRefused
@@ -887,6 +893,7 @@ function weReplyWithFieldError($wantStatus, $field, $index) {return weReplyWith(
  *     MAKE appdemo AnAddressThatMadeDemoAccountsThisHourGetsNoMore
  *     MAKE appdemo AfterDemoAccountsInADayNobodyGetsAnother
  *     MAKE appdemo UnusedDemoAccountsArePurged
+ *     MAKE appdemo APurgedDemoAccountsTransactionsGoToo
  */
 function thisServerIsDemo() {
   global $testOnly, $testDemo; if ($testOnly) return FALSE;
@@ -965,6 +972,8 @@ function demoAccountsWereMadeToday($n) {
  * demo accounts are purged
  *
  * in: MAKE appdemo UnusedDemoAccountsArePurged
+ *     MAKE appdemo APurgedDemoAccountsTransactionsGoToo
+ *     MAKE appdemo NothingIsPurgedAnywhereButDemo
  */
 function demoAccountsArePurged() {
   global $testOnly; if ($testOnly) return FALSE;
@@ -977,6 +986,7 @@ function demoAccountsArePurged() {
  * member (ARG) is gone
  *
  * in: TEST appdemo UnusedDemoAccountsArePurged
+ *     TEST appdemo APurgedDemoAccountsTransactionsGoToo
  */
 function memberIsGone($who) {
   global $testOnly; if (!$testOnly) return FALSE;
