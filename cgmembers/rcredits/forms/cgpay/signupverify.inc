@@ -16,10 +16,11 @@ require_once __DIR__ . '/token.inc';
  *   2. looks up the account by `uid` (same-tab flow) or `qid` (email-link flow)
  *   3. refuses an already-signed account so a stale code can't seize it
  *   4. checks the code against the account's oneTimePass, with flood control
- *   5. stores the chosen password (Acct::update1 hashes it) and clears oneTimePass
- *   6. marks the account signed + agree + verifyemail
- *   7. creates a session for the account (same shape as /cgpay/sso)
- *   8. returns the SSO cookie values so the node app can set them on the browser
+ *   5. requires a strong password and the Agreement (unless the member accepted it at signup)
+ *   6. stores the chosen password (Acct::update1 hashes it) and clears oneTimePass
+ *   7. marks the account signed + agree + verifyemail
+ *   8. creates a session for the account (same shape as /cgpay/sso)
+ *   9. returns the SSO cookie values so the node app can set them on the browser
  *
  * The two-endpoint split is deliberate: node owns the verify-code UI and the
  * password-setup UI as separate pages, so each one has room to grow (e.g.
@@ -32,6 +33,7 @@ function cgpaySignupVerify() {
   $qid         = trim((string) nni($body, 'qid'));
   $code        = trim((string) nni($body, 'code'));
   $newPassword = (string) nni($body, 'newPassword');
+  $accepted    = (bool) nni($body, 'agreementAccepted');
 
   if ($code === '' || $newPassword === '') return exitJust(X_SYNTAX);
   if (!$uid && $qid === '') return exitJust(X_SYNTAX);
@@ -67,6 +69,7 @@ function cgpaySignupVerify() {
   updateFlood($sta, $codeOk);
   if (!$codeOk) return exitJson(['errors' => ['code' => t('That code is wrong or has expired.')]], X_SYNTAX);
   if (!u\okPass($newPassword, $a->admin, u\pwAvoid($a))) return exitJson(['errors' => ['newPassword' => tr('weak pass')]], X_SYNTAX);
+  if (!$accepted and !$a->stepIsDone('agree')) return exitJson(['errors' => ['agreementAccepted' => t('You must agree to the Common Good Agreement to continue.')]], X_SYNTAX);
 
   // Store the real password and clear the one-time pass so the code can't be
   // reused. Acct::update1() hashes `pass` for us via r\passHash (see acct.class);
