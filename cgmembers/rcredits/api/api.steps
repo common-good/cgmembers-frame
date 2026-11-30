@@ -354,6 +354,7 @@ function memberHasPhoto($id, $photo) {return t\hasPic($id, $photo);}
  *
  * in: MAKE appsignin ANewPasswordSignsTheAppOutOnEveryDeviceAndEndsItsTrust
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForAMemberWhoAcceptedTheAgreementAtSignup
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
  *     TEST test TheAppAsksToDeleteTheAccountsMadeBySigningUp
  *     MAKE identity TheAppAsksToIdentifyACustomerWithAnIdForAnInactiveAccount
@@ -379,6 +380,7 @@ function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs)
  *     TEST cgpay TheNodeAppCompletesAResetTooLate
  *     TEST cgpay TheNodeAppCompletesAVerifiedResetWithAShortPassword
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForAMemberWhoAcceptedTheAgreementAtSignup
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
  *     TEST info TheAppAsksForRecentTransactionsWithABadActorId
  *     TEST test TheAppAsksToDeleteTheAccountsMadeBySigningUp
@@ -409,6 +411,7 @@ function memberStepsLeft($id, $left0) { return t\stepsLeft($id, $left0); }
  *     MAKE appsignin Setup
  *     MAKE cgpaysignupverify Setup
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
+ *     MAKE cgpaysignupverify TheNodeAppCompletesSignupForAMemberWhoAcceptedTheAgreementAtSignup
  *     TEST test TheAppAsksToInitializeTheTestData
  *     MAKE appregister Setup
  */
@@ -695,6 +698,8 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appsignin TheRightPasswordUnlocks
  *     MAKE appsignin AWrongPasswordDoesNotUnlock
  *     MAKE cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
+ *     MAKE cgpaysignupverify TheNodeAppCompletesSignupWithoutTheAgreement
+ *     MAKE cgpaysignupverify TheNodeAppCompletesSignupForAMemberWhoAcceptedTheAgreementAtSignup
  *     MAKE cgpaysignupverify TheNodeAppCompletesSignupWithAWeakPassword
  *     MAKE cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
  *     MAKE appdemo AVisitorGetsAFreshDemoAccount
@@ -860,6 +865,7 @@ function replyListIncludes($field, $want) {
  * we reply (ARG) with field error (ARG): (ARG)
  *
  * in: TEST cgpay TheNodeAppCompletesAVerifiedResetWithAWeakPassword
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupWithoutTheAgreement
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupWithAWeakPassword
  */
 function weReplyWithFieldError($wantStatus, $field, $index) {return weReplyWith($wantStatus, json_encode(['errors' => [$field => tr($index)]]));}
@@ -1001,6 +1007,7 @@ function thisAddressMadeDemoAccountsThisHour($n) {
  * member (ARG) one-time password is (ARG)
  *
  * in: MAKE cgpaysignupverify Setup
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupWithoutTheAgreement
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupWithAWeakPassword
  */
 function memberOnetimePasswordIs($id, $pass) {
