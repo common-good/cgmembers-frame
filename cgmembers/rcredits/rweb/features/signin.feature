@@ -32,6 +32,29 @@ Scenario: A member signs in with email on the member site
   And we redirect to "%CGPAY_URL"
   #And we show "You: Abe One"
 
+Scenario: A member with an accented name signs in by full name, typed without the accents
+  # mb_chr(233) is an e with an acute accent, mb_chr(241) an n with a tilde
+  Given members:
+  | uid  | fullName                                            | pass | email | flags  |*
+  | .ZZB | %("Jos" . mb_chr(233) . " Mu" . mb_chr(241) . "oz") | b1   | b@    | member |
+  When member "?" confirms form "signin" with values:
+  | qid        | pass |*
+  | Jose Munoz | b1   |
+  Then member ".ZZB" is logged in
+
+Scenario: A member whose short name dropped its accented letters signs in by full name
+  # accounts made before short names kept accents have names like this
+  Given members:
+  | uid  | fullName                                            | pass | email | flags  |*
+  | .ZZB | %("Jos" . mb_chr(233) . " Mu" . mb_chr(241) . "oz") | b1   | b@    | member |
+  And members have:
+  | uid  | name    |*
+  | .ZZB | josmuoz |
+  When member "?" confirms form "signin" with values:
+  | qid                                                 | pass |*
+  | %("Jos" . mb_chr(233) . " Mu" . mb_chr(241) . "oz") | b1   |
+  Then member ".ZZB" is logged in
+
 Scenario: A member types the wrong password
   When member "?" confirms form "signin" with values:
   | qid    | pass |*

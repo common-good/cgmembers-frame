@@ -179,13 +179,18 @@ function validName($name, $individual = TRUE, $picky = TRUE) {
 
 /**
  * Calculate a short_name from the given fullName.
+ * @param bool $ascii: make the short name the old way, dropping accented letters (as for accounts created before short names kept them)
  */
-function shortName($fullName, $filler = '') {
+function shortName($fullName, $filler = '', $ascii = FALSE) {
   $deletions = ray('Inc. LLC Co. P.C. Corp. LLP');
   foreach ($deletions as $one) $fullName = str_replace(" $one", '', $fullName);
   $fullName = str_replace('&', 'and', $fullName);
-  $fullName = asciiOnly($fullName);
-  $result = preg_replace('/\W/', $filler, $fullName);
+  if ($ascii) $result = preg_replace('/\W/', $filler, asciiOnly($fullName)); else {
+    ini_set('mbstring.substitute_character', 'none'); // preg with /u fails on invalid UTF-8
+    $fullName = mb_convert_encoding($fullName, 'UTF-8', 'UTF-8');
+    if (class_exists('Normalizer')) $fullName = \Normalizer::normalize($fullName) ?: $fullName; // one spelling for each accented letter
+    $result = preg_replace('/[^\p{L}\p{M}\p{N}_]/u', $filler, $fullName); // like \W, but marks stay (Hindi and Thai names need them)
+  }
   return mb_strtolower($result === '' ? u\code() : $result);
 }
 
