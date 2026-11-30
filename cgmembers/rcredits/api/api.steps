@@ -1076,3 +1076,27 @@ function floodControlIsOn() {return t\floodOn();}
  *     MAKE cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
  */
 function memberHasFailedSignins($id, $n) {return t\failedSignins($id, $n);}
+
+/**
+ * the token in var (ARG) is signed out
+ *
+ * in: MAKE appsignin ATrustedDeviceSignsInWithoutAPasscode
+ *     MAKE appsignin ASignedoutTokenNoLongerWorks
+ */
+function theTokenInVarIsSignedOut($var) {
+  global $testOnly, $testVars; if ($testOnly) return FALSE;
+  return (bool) db\q('UPDATE app_tokens SET revoked=:now WHERE tokenHash=:h', ['now' => now(), 'h' => hash('sha256', $testVars[$var])])->rowCount(); // as node does on sign-out
+}
+
+/**
+ * the token in var (ARG) is signed out everywhere
+ *
+ * in: MAKE appsignin SigningOutEverywhereEndsEveryDeviceAndItsTrust
+ */
+function theTokenInVarIsSignedOutEverywhere($var) {
+  global $testOnly, $testVars; if ($testOnly) return FALSE;
+  $uid = db\get('uid', 'app_tokens', 'tokenHash=:h', ['h' => hash('sha256', $testVars[$var])]);
+  db\q('UPDATE app_tokens SET revoked=:now, trusted=0 WHERE uid=:uid AND revoked IS NULL', ['now' => now(), 'uid' => $uid]);
+  db\q('UPDATE app_tokens SET trusted=0 WHERE uid=:uid', compact('uid'));
+  return TRUE;
+}
