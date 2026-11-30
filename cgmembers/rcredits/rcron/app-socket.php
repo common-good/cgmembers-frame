@@ -13,8 +13,10 @@ use React\Socket\SecureServer;
  * @file
  * Switchboard to route messages from one instance of the CGPay app to another.
  * Most obviously: "I request that you pay me $x for whatever." (and the yes/no response)
- * OLD: Run in crontab with: <star>/5 * * * * php /home/new/cgmembers-frame/current/cgmembers/rcredits/rcron/app-socket.php  > /dev/null 2>&1 &
- * Run in crontab with: <star>/5 * * * * php /home/main/cg/current/cgmembers/rcredits/rcron/app-socket.php  > /dev/null 2>&1 &
+ * Run from each environment's own crontab (never beta's: it shares main's config), every minute; a second copy exits at once:
+ *   <star> * * * * flock -n /tmp/<env>-app-socket.lock php /home/<env>/cg/current/cgmembers/rcredits/rcron/app-socket.php > /dev/null 2>&1
+ * It listens on config appSocketLocalPort (plain, 127.0.0.1, behind nginx's wss://<host>/app-socket)
+ * and on appSocketPort (TLS, all addresses, for installed legacy apps that connect to the port directly); 0 turns either off.
  *
  * Parameters for messaging:
  *   op deviceId actorId otherId action amount description created note
@@ -90,23 +92,22 @@ class MyWSSServer implements MessageComponentInterface {
 /**/ echo $startMsg = fmtDt() . ' ' . fmtTime() . t(" Restarting app websocket switchboard...\n"); // in case we run this from the command line
 
 try {
-  set_error_handler('alreadyRunning', E_WARNING); // handle warning about "Address already in use"
+  if (!SOCKET_LOCAL_PORT and !SOCKET_PORT) exit(t("No switchboard port is configured.\n"));
   $loop = \React\EventLoop\Factory::create();
-  $websockets = new Server('0.0.0.0:' . SOCKET_PORT, $loop);
-  restore_error_handler();
-  
-  $secure_websockets = new SecureServer($websockets, $loop, [
+  $app = new HttpServer(new WsServer(new MyWSSServer())); // one map of connections for both ports
+  set_error_handler('alreadyRunning', E_WARNING); // handle warning about "Address already in use"
+  if (SOCKET_LOCAL_PORT) new IoServer($app, new Server('127.0.0.1:' . SOCKET_LOCAL_PORT, $loop), $loop);
+  if (SOCKET_PORT) new IoServer($app, new SecureServer(new Server('0.0.0.0:' . SOCKET_PORT, $loop), $loop, [
       'local_cert' => '/etc/pki/tls/certs/commongood.earth.pem',
       'local_pk' => '/etc/pki/tls/private/commongood.earth.key',
       'verify_peer' => false,
-  ]);
+  ]), $loop);
+  restore_error_handler();
 
-  $app = new HttpServer(new WsServer(new MyWSSServer()));
-  $server = new IoServer($app, $secure_websockets, $loop);
   $pf = DRUPAL_ROOT . '/../cgLogs/Socket/switchboard.pid'; @mkdir(dirname($pf), 0775, TRUE); // flog needs the dir
 /**/ flog($startMsg);
   file_put_contents($pf, getmypid()); // lets a deploy restart us
-  $server->run();
+  $loop->run();
 } catch (\Exception $er) {
 /**/ flog("App socket overall er: " . $er->getMessage());
 }
