@@ -16,6 +16,8 @@ use CG\Web as w;
 use CG\Testing as t;
 use CG\QR as qr;
 
+const DEMO_ADMIN_EMAIL = 'wspademan@commongood.earth'; // gets the demo admin's (Abe One's) random password
+
 /**
  * Set up the basic user accounts and relations on the server.
  * called from installation and test setup
@@ -95,10 +97,25 @@ function setupBasicAccounts($withEIN = TRUE) {
 }
 
 /**
+ * Give the account a random password strong enough for an admin and return it.
+ * 10 characters from a 64-character set (capitals, lower case, digits and 8 punctuation marks, no look-alikes), all four kinds
+ * present: about 59 bits, roughly 90 years on average for an attacker who stole the hash and tries a hundred million guesses a second.
+ */
+function randomAdminPass($a) {
+  $abc = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!#$%*+=?';
+  do {
+    for ($pass = '', $i = 0; $i < 10; $i++) $pass .= $abc[random_int(0, strlen($abc) - 1)];
+  } while (!u\strongPass($pass, u\pwAvoid($a)));
+  $a->update(['pass' => $pass]);
+  return $pass;
+}
+
+/**
  * Re-setup the test cards on the DEMO server (or other dev server).
  * @param bool $print: if true show corresponding objects for mocking in the app
  * Abe is the administrator. Bea manages Citre. Flo manages Gisette, which is fiscally sponsored. Each company has just that one relation.
  * Individuals: Abe, Bea, Dee, Eli, Flo, Hal, Ida (password k). Companies: Citre, Gisette.
+ * On demo, which is public and whose test password is published, Abe gets a random password instead, emailed to DEMO_ADMIN_EMAIL.
  */
 function makeTestAccounts($print = FALSE) {
   global $mya, $channel;
@@ -183,6 +200,10 @@ function makeTestAccounts($print = FALSE) {
     if ($id == 'a') { // Abe is the test administrator, with every permission except the very secure ones
       $a->setBit('admin');
       $a->setAdminBits(array_diff(ray(A_LIST), ray(A_VLIST)));
+      if (isDEMO or (test() and nn($GLOBALS['testDemo']))) {
+        $body = t('Abe One (the demo admin) has a new password on %site: %pass', ['site' => BASE_URL, 'pass' => randomAdminPass($a)]);
+        r\rMail('', [DEMO_ADMIN_EMAIL => t('Demo admin')], ray('noFrame subject body', TRUE, t('Demo admin password'), $body));
+      }
     }
   }
   
