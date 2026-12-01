@@ -192,6 +192,33 @@ Scenario: The claimed token opens no other account
   | error  |*1
   | locked |
 
+# Rule: When the store app opened the legacy app itself (Android), it claims by the nonce it made, with no link.
+
+Scenario: The store app claims by its nonce
+  Given app posts "migrate" with:
+  | version | deviceId | actorId | cardCode | nonce                            |*
+  | 40206   | devA     | K6VMDCA | ccA      | 0123456789abcdef0123456789abcdef |
+  When cgpay posts "claim" with:
+  | nonce                            | label |*
+  | 0123456789abcdef0123456789abcdef | Pixel |
+  Then we reply "ok" with JSON values:
+  | uid  | account |*1
+  | .ZPA | .ZPA    |
+
+Scenario: A nonce claims nothing before the legacy app asks
+  When cgpay posts "claim" with:
+  | nonce                            | label |*
+  | 0123456789abcdef0123456789abcdef | Pixel |
+  Then we reply "unauth" with JSON values:
+  | error    |*1
+  | bad-code |
+
+Scenario: Asking to move does not count as using the legacy app
+  When app posts "migrate" with:
+  | version | deviceId | actorId | cardCode |*
+  | 40206   | devA     | K6VMDCA | ccA      |
+  Then count "r_boxes" is 0
+
 # Rule: Without the store app, a personal account (or an owner-operated company) opens the live dashboard instead; a cash register cannot.
 
 Scenario: A browser claims the code for the live dashboard

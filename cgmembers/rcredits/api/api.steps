@@ -222,6 +222,8 @@ function appGetsWith($url, $params, $method = 'get') {
  *     MAKE appmigrate ACodeIsClaimedOnlyOnceAndTheDeviceMovesNoMore
  *     MAKE appmigrate ACodeExpiresAfterADay
  *     MAKE appmigrate TheClaimedTokenOpensNoOtherAccount
+ *     MAKE appmigrate TheStoreAppClaimsByItsNonce
+ *     MAKE appmigrate AskingToMoveDoesNotCountAsUsingTheLegacyApp
  *     MAKE appmigrate ABrowserClaimsTheCodeForTheLiveDashboard
  *     MAKE appmigrate ABrowserCannotClaimACashRegistersCodeWhichStaysGoodForTheStoreApp
  *     MAKE info TheAppAsksForRecentTransactions
@@ -477,6 +479,8 @@ function testOpWith($op, $args) {
  *     TEST appmigrate ACodeIsClaimedOnlyOnceAndTheDeviceMovesNoMore
  *     TEST appmigrate ACodeExpiresAfterADay
  *     TEST appmigrate TheClaimedTokenOpensNoOtherAccount
+ *     TEST appmigrate TheStoreAppClaimsByItsNonce
+ *     TEST appmigrate ANonceClaimsNothingBeforeTheLegacyAppAsks
  *     TEST appmigrate ABrowserClaimsTheCodeForTheLiveDashboard
  *     TEST appmigrate ABrowserCannotClaimACashRegistersCodeWhichStaysGoodForTheStoreApp
  *     TEST appsignin AMemberSignsInToTheApp
@@ -583,6 +587,7 @@ function weReplyWithJSONValues($wantStatus, $want) {
  *     TEST cgpay TheNodeAppCompletesAVerifiedResetWithAWeakPassword
  *     TEST appmigrate ALegacyDeviceWithTheWrongCardCodeCannotMove
  *     TEST appmigrate AskingAgainReplacesTheCode
+ *     TEST appmigrate AskingToMoveDoesNotCountAsUsingTheLegacyApp
  *     TEST appsignin AMemberSignsInToTheApp
  *     TEST appsignin AWrongPasswordGetsNoToken
  *     TEST appsignin AnUnknownAccountGetsNoToken
@@ -712,6 +717,8 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appmigrate ACodeIsClaimedOnlyOnceAndTheDeviceMovesNoMore
  *     MAKE appmigrate ACodeExpiresAfterADay
  *     MAKE appmigrate TheClaimedTokenOpensNoOtherAccount
+ *     MAKE appmigrate TheStoreAppClaimsByItsNonce
+ *     MAKE appmigrate ANonceClaimsNothingBeforeTheLegacyAppAsks
  *     MAKE appmigrate ABrowserClaimsTheCodeForTheLiveDashboard
  *     MAKE appmigrate ABrowserCannotClaimACashRegistersCodeWhichStaysGoodForTheStoreApp
  *     MAKE appsignin AMemberSignsInToTheApp

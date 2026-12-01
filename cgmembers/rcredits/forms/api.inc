@@ -56,7 +56,7 @@ function api($arg = null) {
 
 
   fixVersion($params);
-  if (!$ok = authOk($arg, $params, $requireActive)) return; // return is for testing -- any error triggers exitJust()
+  if (!$ok = authOk($arg, $params, $requireActive, $arg == 'migrate')) return; // return is for testing -- any error triggers exitJust(); a moving device's last calls do not count as use (see r_boxes.access)
   return $func($params); // functions ignore $params unless they optionally accept a POSTed array
 }
 
@@ -109,6 +109,7 @@ function accounts($params) {
  * reaching only this device's account, in the same mode. Each call replaces the code; once one is claimed, the device moves no more.
  * @param string $cardCode: the card code the device keeps for the account (with deviceId and actorId, proof that this is the device)
  * @param string $selfServe, $payOk: the device's settings (a company's self-serve or owner-operated cash register)
+ * @param string $nonce: (optional) the random value the store app made when it opened the legacy app itself (Android), so it can claim by it
  * @return JSON {code, link (the address that opens the store app with the code)}, or 403 {error: migrated | not-allowed}
  *   not-allowed: the agent does not manage the company, and only a manager can use a company's account in the store app.
  */
@@ -123,9 +124,11 @@ function migrate($params) {
   $selfServe = $mya->co && $yes('selfServe');
   $mode = json_encode(['lockAccount' => TRUE, 'lockSettings' => TRUE, 'selfServe' => $selfServe, 'ownerOperated' => $mya->co && !$selfServe && nni($params, 'payOk') == 'always']);
   $code = bin2hex(random_bytes(16)); $codeHash = appHash($code);
+  $nonce = (string) nni($params, 'nonce');
+  $nonceHash = preg_match('/^[0-9a-f]{32,64}$/', $nonce) ? appHash($nonce) : NULL;
   $now = now(); $expires = $now + DAY_SECS;
-  db\q('INSERT INTO app_migrations (uid, account, deviceHash, codeHash, mode, created, expires) VALUES (:uid, :account, :deviceHash, :codeHash, :mode, :now, :expires)
-    ON DUPLICATE KEY UPDATE uid=VALUES(uid), account=VALUES(account), codeHash=VALUES(codeHash), mode=VALUES(mode), expires=VALUES(expires)', compact(ray('uid account deviceHash codeHash mode now expires')));
+  db\q('INSERT INTO app_migrations (uid, account, deviceHash, codeHash, nonceHash, mode, created, expires) VALUES (:uid, :account, :deviceHash, :codeHash, :nonceHash, :mode, :now, :expires)
+    ON DUPLICATE KEY UPDATE uid=VALUES(uid), account=VALUES(account), codeHash=VALUES(codeHash), nonceHash=VALUES(nonceHash), mode=VALUES(mode), expires=VALUES(expires)', compact(ray('uid account deviceHash codeHash nonceHash mode now expires')));
   return exitJson(['code' => $code, 'link' => CGPAY_URL . "/moved?c=$code"], X_OK);
 }
 
