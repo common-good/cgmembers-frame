@@ -7,8 +7,9 @@ use CG\Db as db;
  * @file
  * Paginated members list endpoint for the SvelteKit admin dashboard.
  *
- * Returns one page of accounts (uid > 1) with the fields the admin Members
- * table renders: uid, QID, display name, join date, balance, flags.
+ * Returns one page of member accounts (not companies, not system accounts) with
+ * the fields the admin Members table renders: uid, QID, display name, join
+ * date, balance, flags.
  *
  * Flow:
  *   POST /cgpay/admin-members
@@ -47,7 +48,7 @@ function cgpayAdminMembers() {
   $offset = isset($body['offset']) ? max(0, (int) $body['offset']) : 0;
   $q      = isset($body['q']) ? trim((string) $body['q']) : '';
 
-  $where  = 'uid > 1';
+  $where  = ':IS_MEMBER AND NOT :IS_CO';
   $params = [];
   if ($q !== '') {
     $where .= ' AND (fullName LIKE :q OR name LIKE :q)';
