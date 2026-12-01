@@ -2815,3 +2815,11 @@ function floodControlIsOn() {return t\floodOn();}
  *     MAKE signin AnAddressWithTooManyFailedSigninsIsBlockedEvenForAnUnknownAccount
  */
 function memberHasFailedSignins($id, $n) {return t\failedSignins($id, $n);}
+
+/**
+ * no session (ARG)
+ *
+ * in: TEST newpassword AMemberChangesPassword
+ *     TEST newpassword AMemberResetsPassword
+ */
+function noSession($sid) {return t\noSession($sid);}
