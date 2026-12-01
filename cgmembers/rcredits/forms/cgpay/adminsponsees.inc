@@ -46,17 +46,15 @@ function cgpayAdminSponsees() {
   $limit  = isset($body['limit'])  ? max(1, min(100, (int) $body['limit'])) : 25;
   $offset = isset($body['offset']) ? max(0, (int) $body['offset']) : 0;
 
-  $sponsoredMask = 1 << CO_SPONSORED;
-  $where  = '(c.coFlags & :mask) > 0';
-  $params = ['mask' => $sponsoredMask];
+  $where = '(c.coFlags & (1 << :CO_SPONSORED)) > 0';
 
-  $total = (int) db\get('COUNT(*)', 'u_company c', $where, $params);
+  $total = (int) db\get('COUNT(*)', 'u_company c', $where);
   $sql = "SELECT c.uid, c.legalName, c.federalId
           FROM u_company c
           WHERE $where
           ORDER BY c.uid ASC
           LIMIT :lim OFFSET :off";
-  $qres = db\q($sql, $params + ['lim' => $limit, 'off' => $offset]);
+  $qres = db\q($sql, ['lim' => $limit, 'off' => $offset]);
 
   $items = [];
   while ($row = $qres->fetchAssoc()) {
