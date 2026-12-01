@@ -76,25 +76,60 @@ Scenario: After 500 demo accounts in a day, nobody gets another
   | error    |*1
   | flooding |
 
-# Rule: A demo account nobody has used for 7 days is deleted, with its sign-ins.
+# Rule: On demo, an account nobody has used for 7 days is deleted, with its sign-ins and transactions; the system accounts, admins and the standard accounts (the store reviewers' among them) stay.
 
 Scenario: Unused demo accounts are purged
   Given this server is demo
   And members:
-  | uid  | fullName  | flags | source         | created |*
-  | .ZPD | Demo Old  | ok    | store app demo | %now-8d |
-  | .ZPE | Demo Used | ok    | store app demo | %now-8d |
-  | .ZPF | Demo New  | ok    | store app demo | %now-1d |
-  | .ZPG | Real Old  | ok    |                | %now-8d |
+  | uid  | fullName  | flags    | source         | created | access  |*
+  | .ZPB | Bea Two   | ok       |                | %now-9d | %now-9d |
+  | .ZZA | Demo Old  | ok       | store app demo | %now-8d | %now-8d |
+  | .ZZB | Demo App  | ok       | store app demo | %now-8d | %now-8d |
+  | .ZZC | Demo New  | ok       | store app demo | %now-1d | %now-1d |
+  | .ZZD | Signup    | ok       |                | %now-8d | %now-8d |
+  | .ZZE | Site User | ok       |                | %now-8d | %now-2d |
+  | .ZZF | Admin Old | ok,admin |                | %now-8d | %now-8d |
   And these "app_tokens":
   | uid  | tokenHash | label | trusted | created | lastUsed | expires  |*
-  | .ZPD | h1        | Pixel | 0       | %now-8d | %now-8d  | %now+80d |
-  | .ZPE | h2        | Pixel | 0       | %now-8d | %now-1d  | %now+80d |
+  | .ZZA | h1        | Pixel | 0       | %now-8d | %now-8d  | %now+80d |
+  | .ZZB | h2        | Pixel | 0       | %now-8d | %now-1d  | %now+80d |
   When demo accounts are purged
-  Then member ".ZPD" is gone
+  Then member ".ZZA" is gone
+  And member ".ZZD" is gone
   And these "users":
   | uid  |*
-  | .ZPE |
-  | .ZPF |
-  | .ZPG |
+  | .ZPA |
+  | .ZPB |
+  | .ZZB |
+  | .ZZC |
+  | .ZZE |
+  | .ZZF |
   And count "app_tokens" is 1
+
+Scenario: A purged demo account's transactions go too
+  Given this server is demo
+  And members:
+  | uid  | fullName  | flags | created | access  | balance |*
+  | .ZPB | Bea Two   | ok    | %now-9d | %now-9d | 0       |
+  | .ZZA | Demo Old  | ok    | %now-9d | %now-9d | 0       |
+  | .ZZB | Demo Paid | ok    | %now-9d | %now-9d | 0       |
+  And these "txs":
+  | eid | xid | created | amount | uid1 | uid2 | agt2 | purpose |*
+  |   1 |   1 | %now-8d |     10 | .ZZA | .ZPB | .ZPB | lunch   |
+  |   3 |   2 | %now-1d |     20 | .ZZB | .ZPB | .ZPB | dinner  |
+  When demo accounts are purged
+  Then member ".ZZA" is gone
+  And count "txs" is 1
+  And balances:
+  | uid  | balance |*
+  | .ZPB |      20 |
+  | .ZZB |     -20 |
+
+Scenario: Nothing is purged anywhere but demo
+  Given members:
+  | uid  | fullName | flags | created | access  |*
+  | .ZZA | Demo Old | ok    | %now-8d | %now-8d |
+  When demo accounts are purged
+  Then these "users":
+  | uid  |*
+  | .ZZA |
