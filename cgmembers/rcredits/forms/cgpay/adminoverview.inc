@@ -52,12 +52,10 @@ function cgpayAdminOverview() {
   $a = r\acct((int) $uid);
   if (!$a || !$a->can(B_ADMIN)) return exitJust(X_UNAUTH);
 
-  $thirtyDaysAgo = now() - 30 * 24 * 60 * 60;
-
-  $membersTotal  = (int) db\get('COUNT(*)', 'users', 'uid > 1');
-  $membersActive = (int) db\get('COUNT(*)', 'users', 'uid > 1 AND (flags & :ok) > 0', ['ok' => B_OK]);
-  $sponseesTotal = (int) db\get('COUNT(*)', 'u_company', '(coFlags & (1 << :sponsored)) > 0', ['sponsored' => CO_SPONSORED]);
-  $txs30d        = (int) db\get('COUNT(*)', 'txs', 'type=:t AND created >= :since', ['t' => 1, 'since' => $thirtyDaysAgo]);
+  $membersTotal  = (int) db\get('COUNT(*)', 'users', ':IS_MEMBER AND NOT :IS_CO');
+  $membersActive = (int) db\get('COUNT(*)', 'users', ':IS_MEMBER AND :IS_OK AND NOT :IS_CO');
+  $sponseesTotal = (int) db\get('COUNT(*)', 'u_company', '(coFlags & (1 << :CO_SPONSORED)) > 0');
+  $txs30d        = (int) db\get('COUNT(*)', 'txs', 'type=:E_PRIME AND created >= :NOW - 30 * :DAY_SECS');
   $pendingGrants = (int) db\get('COUNT(*)', 'grants', 'received IS NULL');
 
   return exitJson([
