@@ -115,7 +115,7 @@ function randomAdminPass($a) {
  * @param bool $print: if true show corresponding objects for mocking in the app
  * Abe is the administrator. Bea manages Citre. Flo manages Gisette, which is fiscally sponsored. Each company has just that one relation.
  * Individuals: Abe, Bea, Dee, Eli, Flo, Hal, Ida (password k). Companies: Citre, Gisette.
- * On demo, which is public and whose test password is published, Abe gets a random password instead, emailed to DEMO_ADMIN_EMAIL.
+ * On demo, Abe gets a random password instead, emailed to DEMO_ADMIN_EMAIL.
  */
 function makeTestAccounts($print = FALSE) {
   global $mya, $channel;
