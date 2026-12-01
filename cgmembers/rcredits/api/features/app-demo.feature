@@ -133,3 +133,14 @@ Scenario: Nothing is purged anywhere but demo
   Then these "users":
   | uid  |*
   | .ZZA |
+
+# Rule: On demo, setting up the standard accounts gives Abe One (the admin) a random password, emailed to William; elsewhere Abe keeps the test password.
+
+Scenario: Setting up the standard accounts on demo emails Abe a new password
+  Given this server is demo
+  When the standard accounts are set up
+  Then Abe's new password is emailed to "wspademan@commongood.earth"
+
+Scenario: Elsewhere Abe keeps the test password
+  When the standard accounts are set up
+  Then Abe's password is "k"
