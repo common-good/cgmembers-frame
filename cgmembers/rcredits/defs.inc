@@ -842,6 +842,7 @@ $GLOBALS['emailSubjects'] = array(
   'annual-gift' => t('your chosen annual gift to %PROJECT'),
   'renew-backing' => t('your %PROJECT backing is ready to renew'),
   'confirm-signin' => t('Your One-time Passcode'),
+  'legacy-use' => t('Old CGPay apps: %total devices in the last 30 days'),
   'confirm-post' => t('Confirm your post to Offers & Needs'),
   'confirm-message' => t('Confirm your message'),
   'post-message' => t('Response to your Offers & Needs post'),

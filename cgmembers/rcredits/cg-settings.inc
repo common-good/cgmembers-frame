@@ -12,6 +12,7 @@ const ADMIN_NAME = 'William Spademan';
 const SIGNATORY = 'Jose Cruz, Executive Director';
 const R_ADMIN_EMAIL = 'info@CommonGood.earth'; // regional admin email
 const TECH_EMAIL = 'tech@CommonGood.earth'; // the tech team: app logs sent with feedback
+const LEGACY_USE_EMAIL = 'wspademan@commongood.earth'; // who gets the weekly count of devices still using the old apps (see legacyUse() in rcron.inc)
 const R_ADMIN_PHONE = '+14136281957';
 const R_REGION_EIN = '46-1821792';
 

@@ -770,6 +770,25 @@ function everyWeek() {
   db\q("UPDATE users SET minimum=IF(ABS($newMin)<.01, .01, $newMin) WHERE $refillable AND minimum<GREATEST(0, floor)"); // crawl out of debt
   db\q("UPDATE users SET minimum=minimum+saveWeekly WHERE $refillable AND saveWeekly>0 AND minimum>=GREATEST(0, floor)"); // build up savings
 //  db\q('UPDATE users SET savingsAdd=GREATEST(0, savingsAdd+saveWeekly) WHERE :IS_OK AND :HAS_BANK AND saveWeekly<>0'); // save or unsave
+  legacyUse();
+}
+
+/**
+ * Email the count of devices that used the old apps in the last 30 days (the old Android app and the legacy web app, apart), and of phones moved to the store app,
+ * so we know when the old apps' API, address and websocket port can go. Main only (and the tests). Stops once both counts are zero, after saying so once.
+ * Both old apps update r_boxes (channel TX_APP) on each call with a device; the legacy web app reports version 4.0.0 or later, the old Android app earlier ones.
+ * The store app's transactions write r_boxes too, with a code that is a token's deviceHash or "app<id>" (see cgpayTx()): those are not old-app use.
+ */
+function legacyUse() {
+  if (!isPRODUCTION and !test()) return;
+  $subs = ['since' => now() - 30 * DAY_SECS, 'store' => '^([0-9a-f]{64}|app[0-9]+)$'];
+  $count = fn($web) => (int) db\count('r_boxes', 'channel=:TX_APP AND access>:since AND code NOT REGEXP :store AND version' . ($web ? '>=' : '<') . '40000', $subs);
+  [$android, $web] = [$count(FALSE), $count(TRUE)];
+  $moved = db\q("SHOW TABLES LIKE 'app_migrations'")->fetchField() ? (int) db\count('app_migrations', 'claimed IS NOT NULL') : 0;
+  $total = $android + $web;
+  if (!$total and !getV('legacyUse', 1)) return; // zero again: said so already
+  setV('legacyUse', $total);
+  r\rMail('legacy-use', [LEGACY_USE_EMAIL => ADMIN_NAME], compact(ray('android web moved total')) + ['noFrame' => 1]); // no frame: it is about no member account
 }
 
 /**
