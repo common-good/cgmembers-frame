@@ -119,7 +119,7 @@ function accountInfo($a, $name, $version) {
   $accountId = qr\url($a, 'main');
   $cardCode = $a->cardCode();
   $toCry = (+$version < 40200 ? '' : "$a->mainQid/") . now() . "/$name"; // < 40200 is for testing conversion
-  $deviceId = (isDEV or isDEMO) ? (nn($nextCode) ?: 'dev' . $a->fullName[0]) : base64_encode(u\cryPP($toCry, 'private')); // prove to customer who they're dealing with when offline
+  $deviceId = testDevices() ? (nn($nextCode) ?: 'dev' . $a->fullName[0]) : base64_encode(u\cryPP($toCry, 'private')); // prove to customer who they're dealing with when offline
   $qr = myQr($a);
   $selling = $isCo ? explode("\n", $a->selling) : NULL;
   require_once R_ROOT . '/forms/cgpay/token.inc';
@@ -666,6 +666,11 @@ function decodeDevice($device) {
 }
 
 /**
+ * Say whether short test device ids (devA) are given out and accepted: only in tests and on a developer's own machine.
+ */
+function testDevices() {return test() or isLOCAL;}
+
+/**
  * Return the customer's account photo.
  */
 function photoReturn($pic) {
@@ -698,7 +703,7 @@ function authOk($arg, $params, $requireActive, $noBox = FALSE) {
   if ($deviceId = nni($params, 'deviceId')) { // identify user if deviceId specified
     if (!$actorId = nni($params, 'actorId')) return exitJust(X_SYNTAX);
     if (!$mya = getAcct($actorId, FALSE, $requireActive)) return exitJust(X_UNAUTH);
-    if ($deviceId == 'dev' . $mya->fullName[0] and !isPRODUCTION) { // for example devA
+    if ($deviceId == 'dev' . $mya->fullName[0] and testDevices()) { // for example devA
       // accept it when testing
     } else {
       list ($qid, $two) = decodeDevice($deviceId); // pre 40200 app had just time/fullName (now qid/time/fullName)
