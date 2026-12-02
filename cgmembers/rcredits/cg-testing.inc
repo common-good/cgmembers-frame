@@ -1255,7 +1255,7 @@ function emailReplyTo($index, $email, $want) {
   $email = strhas($email, '@') ? fixEmail($email) : r\acct(t\uid($email))->email;
   foreach (nn($testEmails) ?: [] as $one) {
     $to = is_array($one['toEmail']) ? key($one['toEmail']) : $one['toEmail'];
-    if ($one['index'] == $index and fixEmail($to) == $email) return eq('reply', strtolower($want), strtolower(preg_replace('/.*<(.*)>.*/', '$1', $one['reply'])));
+    if ($one['index'] == $index and fixEmail($to) == $email) return eq('reply', strtolower($want), strtolower(preg_match_all('/<([^>]*)>/', $one['reply'], $m) ? join(', ', $m[1]) : $one['reply']));
   }
   return output("no \"$index\" email to $email");
 }

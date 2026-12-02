@@ -327,7 +327,7 @@ function rMail($index, $to0, $subs = [], $reply0 = NULL, $attachment = NULL) {
   $subs['emailCoded'] = urlencode(u\cry('P', $toEmailSimple));
 
   if (!is_array($reply = $reply0) and !is_object($reply0) and !strpos(nn($reply0), '@')) {
-    $reply = (!nn($reply0) or in($reply0, 'region ctty')) ? [SUPPORT_EMAIL => PROJECT . t(' Support')] : r\acct($reply0);
+    $reply = (!nn($reply0) or in($reply0, 'region ctty')) ? [SUPPORT_EMAIL => PROJECT . t(' Support')] + (nn($toA) ? cttyRep($toA) : []) : r\acct($reply0);
   }
 
   if (is_object($replyA = $reply)) $reply = [$replyA->email => $replyA->fullName];
@@ -1581,7 +1581,15 @@ function cardCode() {return u\randomString(R_CARDCODE_LEN, 'word');}
 function adminCanBit($k) {$bit = array_search($k, ray(A_LIST)); return $bit === FALSE ? u\FAIL('bad admin permission') : u\bit($bit);}
 function annualAmt() {return "tm.amount * IF(tm.period='day', 365, IF(tm.period='week', 52 / tm.periods, IF(tm.period='month', 12 / tm.periods, IF(period='quarter', 4 / tm.periods, 1))))";}
 //function eAddr($x) {return is_array($x) ? new Address(key($x), reset($x)) : $x;}
-function eAddr($x) {return is_array($x) ? '"' . reset($x) . '" <' . key($x) . '>' : $x;}
+function eAddr($x) {if (!is_array($x)) return $x; foreach ($x as $k => $v) $res[] = "\"$v\" <$k>"; return join(', ', $res);}
+
+/**
+ * Return the account's community rep as [email => name], or [] if its community has none (its address is one of ours).
+ */
+function cttyRep($a) {
+  if (!$cA = $a->cttyA or !$email = $cA->email) return [];
+  return in(strtolower($email), array_map('strtolower', [CGF_EMAIL, R_ADMIN_EMAIL, SUPPORT_EMAIL])) ? [] : [$email => $cA->fullName];
+}
 function nick2cat($nick) {return db\get('id', 'tx_cats', compact('nick'));}
 function qbCat($id) {return db\get('externalId', 'tx_cats', ray(is_numeric($id) ? 'id' : 'nick', $id));}
 function setQbOk($xid, $set = TRUE) {return db\setFlag('tx_hdrs', $xid, B_QBOK, $set);}

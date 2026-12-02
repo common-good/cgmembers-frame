@@ -305,6 +305,8 @@ function memberHasNoPhotoIDRecorded($id) {return t\noPhotoId($id);}
  *
  * in: MAKE aaSeldomNotices Setup
  *     MAKE notices Setup
+ *     MAKE notices AMemberGetsSomeNotices
+ *     MAKE notices AMemberGetsSomeWeeklyNotices
  */
 function communityEmailForMemberIs($id, $email) {
   global $testOnly; if ($testOnly) return FALSE;
@@ -716,6 +718,7 @@ function nextCcPaymentWillFail() {
  * the (ARG) email to (ARG) replies to (ARG)
  *
  * in: TEST notices AMemberGetsSomeNotices
+ *     TEST notices AMemberGetsSomeWeeklyNotices
  *     TEST notices AMemberGetsPostNotices
  */
 function theEmailToRepliesTo($index, $email, $reply) {return t\emailReplyTo($index, $email, $reply);}
