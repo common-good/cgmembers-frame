@@ -47,6 +47,7 @@ Scenario: a member gets some notices
   | uid  | created | sent   | message    |*
   | .ZZA | %today  | %today | You rock.  |
   | .ZZA | %today  | %today | You stone. |
+  And the "notices" email to ".ZZA" replies to "support@commongood.earth"
 
 Scenario: a member gets some weekly notices
   Given these "r_notices":
@@ -81,6 +82,7 @@ Scenario: a member gets post notices
   | fullName | posts | radius        | code | noFrame |*
   | Dee Four | ?     | %NEIGHBOR_MAX | ?    | 1       |
   And we do not email "post-notice" to member "e@"
+  And the "post-notice" email to "d@" replies to "support@commongood.earth"
 
 Scenario: a member gets only today's post notices
   Given these "posts":

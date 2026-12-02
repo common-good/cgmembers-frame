@@ -183,6 +183,7 @@ const SLOGANS = 'for truth and justice,for community power,for community democra
 define('R_LAUNCH', strtotime('12/15/2013')); // original launch date
 const EMAIL_DOMAIN = CG_DOMAIN; // replace this with CG_DOMAIN when ready
 const SYS_EMAIL = 'system@' . EMAIL_DOMAIN; // old address so we don't get marked as spam (later at REGION_DOMAIN)
+const SUPPORT_EMAIL = 'support@' . EMAIL_DOMAIN; // replies to automatic emails go here
 const BOUNCE_EMAIL = 'bounce@' . EMAIL_DOMAIN; // old address so we don't get marked as spam (later at REGION_DOMAIN)
 const APP_URL = 'cg4.us/pay';
 const APP_SOCKET_URL = R_ROOT . '/rcron/app-socket.php';

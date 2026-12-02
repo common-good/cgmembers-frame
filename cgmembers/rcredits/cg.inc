@@ -325,15 +325,13 @@ function rMail($index, $to0, $subs = [], $reply0 = NULL, $attachment = NULL) {
 
   if (!$toEmailSimple = is_array($toEmail) ? key($toEmail) : $toEmail) return FALSE; // no email address, no way to send
   $subs['emailCoded'] = urlencode(u\cry('P', $toEmailSimple));
-  
-  $testEmails[] = compact(ray('index toEmail subs'));
 
   if (!is_array($reply = $reply0) and !is_object($reply0) and !strpos(nn($reply0), '@')) {
-    $reply = (!nn($reply0) or $reply0 == 'region') ? [CGF_EMAIL => PROJECT] // standard
-      : ($reply0 == 'ctty' ? $toA->cttyA : r\acct($reply0)); // get account object
+    $reply = (!nn($reply0) or in($reply0, 'region ctty')) ? [SUPPORT_EMAIL => PROJECT . t(' Support')] : r\acct($reply0);
   }
 
   if (is_object($replyA = $reply)) $reply = [$replyA->email => $replyA->fullName];
+  $testEmails[] = compact(ray('index toEmail subs')) + ['reply' => eAddr($reply)];
 
   foreach ($subs as $k0 => $v) if (!is_object($v) and !is_array($v)) {
     $k = "%$k0";

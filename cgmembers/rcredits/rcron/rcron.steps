@@ -711,3 +711,11 @@ function nextCcPaymentWillFail() {
   global $testCCFail; $testCCFail = 'invalid card';
   return TRUE;
 }
+
+/**
+ * the (ARG) email to (ARG) replies to (ARG)
+ *
+ * in: TEST notices AMemberGetsSomeNotices
+ *     TEST notices AMemberGetsPostNotices
+ */
+function theEmailToRepliesTo($index, $email, $reply) {return t\emailReplyTo($index, $email, $reply);}
