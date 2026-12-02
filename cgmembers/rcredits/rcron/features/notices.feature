@@ -42,6 +42,7 @@ Scenario: a member gets some notices
   | todayDesc  | %mdY |
   | shout      | ? |
   | creditLine | ? |
+  | creditSentence | |
   | zip3       | 01 |
   And these "r_notices":
   | uid  | created | sent   | message    |*
@@ -66,11 +67,33 @@ Scenario: a member gets some weekly notices
   | todayDesc  | %mdY |
   | shout      | ? |
   | creditLine | ? |
+  | creditSentence | |
   | zip3       | 01 |
   And these "r_notices":
   | uid  | created | sent   | message    |*
   | .ZZB | %today  | %today | You rock.  |
   | .ZZB | %today  | %today | You stone. |
+
+Scenario: a member with a credit line sees it in notices
+  Given members:
+  | uid  | fullName | flags   | email | floor | notices                                |*
+  | .ZZF | Flo Six  | ok,debt | f@    | -50   | offer:d,need:d,tip:w,in:w,out:d,misc:m |
+  And these "r_notices":
+  | uid  | created | sent | message   | type |*
+  | .ZZF | %today  |    0 | You rock. | out  |
+  When cron runs "notices"
+  Then we email "notices" to member ".ZZF" with subs:
+  | fullName       | Flo Six |**
+  | range          | ? |
+  | region         | new     |
+  | messages       | ? |
+  | balance        | $0 |
+  | code           | ? |
+  | todayDesc      | %mdY |
+  | shout          | ? |
+  | creditLine     | $50 (based on your monthly activity) |
+  | creditSentence | Your credit line is $50 (based on your monthly activity). |
+  | zip3           | 01 |
 
 Scenario: a member gets post notices
   Given these "posts":

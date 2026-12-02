@@ -913,14 +913,16 @@ function noticeArgs($uid, $having = '1', $weekly = FALSE, $monthly = FALSE, $at 
 }
 
 /**
- * Return an account's balance and credit line, formatted.
+ * Return an account's balance and credit line, formatted, and the credit line sentence for emails (empty if the account has none).
  */
 function balAndCred($a) {
   $balance = u\fmtAmt($a->balance);
+  $hasCredit = (!$a->underage and $a->debt);
   $creditLine = $a->underage ? t('disabled')
-  : ($a->debt ? u\fmtAmt(-$a->floor) . t(' (based on your monthly activity)') 
+  : ($hasCredit ? u\fmtAmt(-$a->floor) . t(' (based on your monthly activity)') 
   : t('disabled (sign in and see Settings / Preferences / Advanced)')); // (<%a>click here</a> to enable it)', '_a', 
-  return compact(ray('balance creditLine'));
+  $creditSentence = $hasCredit ? tr('<br><b style="color:darkgreen;">Your credit line</b> is %creditLine.', compact('creditLine')) : '';
+  return compact(ray('balance creditLine creditSentence'));
 }
 
 /**
