@@ -1164,6 +1164,15 @@ function noSuchEmail($index, $email) {
 }
 
 /**
+ * Say whether no email sent in this test includes the given text (in its parameters).
+ */
+function noEmailHas($text) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  foreach (nn($GLOBALS['testEmails']) ?: [] as $one) if (strhas(json_encode($one), $text)) return t\output("An email includes $text: " . pr($one));
+  return TRUE;
+}
+
+/**
  * See whether the specified email has been sent (by searching the log file)
  * @param string $index: email message index
  * @param string $email: the email address to find
