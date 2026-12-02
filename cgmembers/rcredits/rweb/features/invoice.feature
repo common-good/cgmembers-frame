@@ -469,6 +469,10 @@ Scenario: A payee marks an invoice paid manually
   And we message "invoice withdrawn" to member ".ZZB" with subs:
   | amount | payerName | payeeName | created | purpose | reason | done        |*
   | $300   | Bea Two   | Abe One   | %mdY    | labor   | cuz    | marked PAID |
+  When member ".ZZA" visits "handle-invoice/nvid=1"
+  Then we show "Invoice Was Closed Manually" with:
+  | Reopen invoice #1 (%mdY) charging Bea Two $300 for labor? | |
+  | History | %mdY: marked paid by Abe One: cuz |
 
 Scenario: A payee cancels an invoice
   Given these "tx_requests":
@@ -483,6 +487,10 @@ Scenario: A payee cancels an invoice
   And we message "invoice withdrawn" to member ".ZZB" with subs:
   | amount | payerName | payeeName | created | purpose | reason | done        |*
   | $300   | Bea Two   | Abe One   | %mdY    | labor   | cuz    | canceled    |
+  When member ".ZZB" visits "handle-invoice/nvid=1"
+  Then we show "Invoice Was Closed" with:
+  | Abe One closed invoice #1 (%mdY) charging you $300 for labor. | |
+  | History | %mdY: canceled by Abe One: cuz |
 
 Scenario: A payee reopens an invoice
   Given these "tx_requests":
@@ -491,8 +499,8 @@ Scenario: A payee reopens an invoice
   When member ".ZZA" visits "handle-invoice/nvid=1"
   Then we show "Invoice Was Closed Manually" with:
   | Reopen invoice #1 (%mdY) charging Bea Two $300 for labor? | |
-  | Closed Because | cuz    |
-  |                | Reopen |
+  | History | (date not recorded): marked paid: cuz |
+  |         | Reopen |
   When member ".ZZA" confirms form "handle-invoice/nvid=1" with values:
   | op     | ret | nvid | payAmount | payer | payee | purpose | created |*
   | reopen |     |    1 |       300 | .ZZB  | .ZZA  | labor   | %today  |
@@ -502,3 +510,53 @@ Scenario: A payee reopens an invoice
   And we message "invoice reopened|invoiced you" to member ".ZZB" with subs:
   | amount | otherName | otherEmail    | otherPhone      | payerName | payeeName | created | purpose |*
   | $300   | Abe One   | a@example.com | +1 413 628 0001 | Bea Two   | Abe One   |%mdY     | labor   |
+  When member ".ZZA" visits "handle-invoice/nvid=1"
+  Then we show "Unpaid Invoice" with:
+  | History | (date not recorded): marked paid: cuz |
+  |         | %mdY: reopened by Abe One             |
+
+Scenario: A company agent cancels an invoice and the payer sees who did it
+  Given members:
+  | uid  | fullName | flags        |*
+  | .ZZE | Eve Five | ok,confirmed |
+  And these "u_relations":
+  | main | agent | permission |*
+  | .ZZC | .ZZE  | manage     |
+  And these "tx_requests":
+  | nvid | created | status  | amount | payer | payee | for   |*
+  |    1 | %today  | open    |    300 | .ZZA  | .ZZC  | labor |
+  When member "C:E" confirms form "handle-invoice/nvid=1" with values:
+  | op    | ret | nvid | payAmount | payer | payee | purpose | created | reason       | action |*
+  | close |     |    1 |       300 | .ZZA  | .ZZC  | labor   | %today  | paid by check |      1 |
+  Then these "tx_requests":
+  | nvid | status   | for   |*
+  |    1 | canceled | labor |
+  When member ".ZZA" visits "handle-invoice/nvid=1"
+  Then we show "Invoice Was Closed" with:
+  | History | %mdY: canceled by Eve Five: paid by check |
+  When member ".ZZA" visits page "history/pending-from/period=365&download=1"
+  Then we download "cgPendingFromNEWZZA%todayn-12m-%todayn.csv" with:
+  | Req# | Date  | Name    | Purpose | Amount | Status |*
+  |    1 | %ymd  | Our Pub | labor   |    300 | Canceled (%mdY: canceled by Eve Five: paid by check) |
+
+Scenario: A payer disputes an invoice and the payee sees the history
+  Given these "tx_requests":
+  | nvid | created | status  | amount | payer | payee | for   |*
+  |    1 | %today  | open    |    300 | .ZZB  | .ZZA  | labor |
+  When member ".ZZB" confirms form "handle-invoice/nvid=1" with values:
+  | op   | ret | nvid | payAmount | payer | payee | purpose | created | reason   |*
+  | deny |     |    1 |       300 | .ZZB  | .ZZA  | labor   | %today  | not done |
+  And member ".ZZA" visits "handle-invoice/nvid=1"
+  Then we show "Unpaid Invoice" with:
+  | History | %mdY: disputed by Bea Two: not done |
+
+Scenario: An invoice closed before history was kept shows when, from the notice
+  Given these "tx_requests":
+  | nvid | created    | status   | amount | payer | payee | for   | reason |*
+  |    1 | %today-20d | canceled |    300 | .ZZB  | .ZZA  | labor | cuz    |
+  And these "r_notices":
+  | uid  | created    | type | message |*
+  | .ZZB | %today-15d | out  | Abe One has canceled the following payment request: %mdY-20d $300 for labor |
+  When member ".ZZA" visits "handle-invoice/nvid=1"
+  Then we show "Invoice Was Closed Manually" with:
+  | History | %mdY-15d: canceled: cuz |
