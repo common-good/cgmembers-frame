@@ -429,6 +429,7 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *     MAKE rules AnEndedTemplateHasNoEffect
  *     MAKE daily Setup
  *     TEST daily GeopositionGetsCalculated
+ *     MAKE daily AMemberHasHadNoTransactionsForDays
  *     MAKE daily AMemberHasABigDay
  *     BOTH bank AMemberIsBarelyBelowTarget
  *     TEST bank AMemberGetsCreditForTheBankTransferImmediately
@@ -483,6 +484,7 @@ function these($thing, $list) {return t\these($thing, $list);}
  *     TEST monthly CrumbsAreInvoiced
  *     TEST rules RulesGetInstantiated
  *     TEST rules AnEndedTemplateHasNoEffect
+ *     TEST daily AMemberHasHadNoTransactionsForDays
  *     TEST bank ANonmemberHasATargetAndRefills
  *     TEST bank AMembersBankAccountGetsVerified
  *     TEST bank AMemberHasANegativeBalanceAndChoseToDisallowIt
@@ -580,6 +582,7 @@ function riskThresholdPercentIs($pct) {
  *     MAKE rules RulesGetInstantiated
  *     MAKE rules AnEndedTemplateHasNoEffect
  *     MAKE daily GeopositionGetsCalculated
+ *     MAKE daily AMemberHasHadNoTransactionsForDays
  *     MAKE daily AMemberHasABigDay
  *     MAKE bank AMemberIsBarelyBelowTarget
  *     MAKE bank AMemberGetsCreditForTheBankTransferImmediately
