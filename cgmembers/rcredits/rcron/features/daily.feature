@@ -30,6 +30,66 @@ Scenario: A member has had no transactions for 90 days
   When cron runs "everyDay"
   Then count "r_notices" is 0
 
+# Rule: An account unused (no transaction or sign-in) for two years gets a warning, then closes a month later if still unused, has a zero balance, and staff did not write KEEP in its notes
+Scenario: A member has not used the account for two years
+  Given members have:
+  | uid  | activated   | access      |*
+  | .ZZA | %today-800d | %today-800d |
+  When cron runs "everyDay"
+  Then we message "idle warning" to member ".ZZA" with subs:
+  | closeDate  |*
+  | %mdY+30d   |
+  And members have:
+  | uid  | idleWarned | flags               |*
+  | .ZZA | %today     | member,ok,confirmed,ided,refill |
+
+Scenario: A warned member has still not used the account a month later
+  Given members have:
+  | uid  | activated   | access      | idleWarned |*
+  | .ZZA | %today-800d | %today-800d | %today-31d |
+  When cron runs "everyDay"
+  Then we message "idle closed" to member ".ZZA" with subs: ""
+  And members have:
+  | uid  | flags            |*
+  | .ZZA | member,confirmed,ided,refill |
+
+Scenario: A warned member signs in before the month is up
+  Given members have:
+  | uid  | activated   | access     | idleWarned |*
+  | .ZZA | %today-800d | %today-10d | %today-31d |
+  When cron runs "everyDay"
+  Then members have:
+  | uid  | flags                          |*
+  | .ZZA | member,ok,confirmed,ided,refill |
+
+Scenario: An unused account the month after the warning still has a balance
+  Given members have:
+  | uid  | activated   | access      | idleWarned | balance |*
+  | .ZZA | %today-800d | %today-800d | %today-31d | 10      |
+  When cron runs "everyDay"
+  Then we tell admin "idle account has a balance" with subs: ""
+  And members have:
+  | uid  | flags                          |*
+  | .ZZA | member,ok,confirmed,ided,refill |
+
+Scenario: Staff keep an unused account open
+  Given members have:
+  | uid  | activated   | access      | idleWarned | notes            |*
+  | .ZZA | %today-800d | %today-800d | %today-31d | KEEP (she asked) |
+  When cron runs "everyDay"
+  Then members have:
+  | uid  | flags                          |*
+  | .ZZA | member,ok,confirmed,ided,refill |
+
+Scenario: A member was warned less than a month ago
+  Given members have:
+  | uid  | activated   | access      | idleWarned |*
+  | .ZZA | %today-800d | %today-800d | %today-10d |
+  When cron runs "everyDay"
+  Then members have:
+  | uid  | flags                          |*
+  | .ZZA | member,ok,confirmed,ided,refill |
+
 Scenario: A member has a big day
   Given these "txs":
   | xid | created    | amount | payer | payee | purpose |*

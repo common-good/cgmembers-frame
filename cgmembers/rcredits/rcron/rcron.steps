@@ -139,6 +139,7 @@ function weNoticeToMember($notice, $id) {return t\notice($notice, $id);}
  * we tell admin (ARG) with subs: (ARG)
  *
  * in: TEST monthly PaperStatementWarningsAreSent
+ *     TEST daily AnUnusedAccountTheMonthAfterTheWarningStillHasABalance
  *     TEST recurs ASecondRecurringPaymentFromANonmemberByCardFails
  *     TEST recurs APausedRecurringPaymentFromANonmemberByCardEndsWhenTheCardupdateLinkExpires
  */
@@ -238,6 +239,12 @@ function weMessageMemberWithTopicAndSubs($id, $topic, $subs) {
  *     MAKE weekly AMemberCashesOutAutomatically
  *     TEST risk Setup
  *     TEST daily GeopositionGetsCalculated
+ *     BOTH daily AMemberHasNotUsedTheAccountForTwoYears
+ *     BOTH daily AWarnedMemberHasStillNotUsedTheAccountAMonthLater
+ *     BOTH daily AWarnedMemberSignsInBeforeTheMonthIsUp
+ *     BOTH daily AnUnusedAccountTheMonthAfterTheWarningStillHasABalance
+ *     BOTH daily StaffKeepAnUnusedAccountOpen
+ *     BOTH daily AMemberWasWarnedLessThanAMonthAgo
  *     TEST bank AMemberIsBarelyBelowTarget
  *     MAKE bank AnAccountHasATargetButNoRefills
  *     BOTH bank AMembersBankAccountGetsVerified
@@ -368,6 +375,8 @@ function weDoNotEmail($email) {return t\noEmailTo($email);}
  *     TEST invoices UnpaidInvoicesGetHandledForAMemberWhoOptedForBalanceFirst
  *     TEST invoices SecondInvoiceGetsFundedTooForANonrefillingAccount
  *     TEST weekly AMemberCashesOutAutomatically
+ *     TEST daily AMemberHasNotUsedTheAccountForTwoYears
+ *     TEST daily AWarnedMemberHasStillNotUsedTheAccountAMonthLater
  *     TEST bank AMemberIsBarelyBelowTarget
  *     TEST bank AMemberGetsCreditForTheBankTransferImmediately
  *     TEST bank AMemberHasANegativeBalance
@@ -583,6 +592,12 @@ function riskThresholdPercentIs($pct) {
  *     MAKE rules AnEndedTemplateHasNoEffect
  *     MAKE daily GeopositionGetsCalculated
  *     MAKE daily AMemberHasHadNoTransactionsForDays
+ *     MAKE daily AMemberHasNotUsedTheAccountForTwoYears
+ *     MAKE daily AWarnedMemberHasStillNotUsedTheAccountAMonthLater
+ *     MAKE daily AWarnedMemberSignsInBeforeTheMonthIsUp
+ *     MAKE daily AnUnusedAccountTheMonthAfterTheWarningStillHasABalance
+ *     MAKE daily StaffKeepAnUnusedAccountOpen
+ *     MAKE daily AMemberWasWarnedLessThanAMonthAgo
  *     MAKE daily AMemberHasABigDay
  *     MAKE bank AMemberIsBarelyBelowTarget
  *     MAKE bank AMemberGetsCreditForTheBankTransferImmediately

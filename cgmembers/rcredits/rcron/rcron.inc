@@ -234,6 +234,9 @@ X;
     unset($DBTX);
   }
   db\q('DELETE FROM x_txs2 WHERE amount=0'); // no need to track these
+
+  $lastUse = 'GREATEST(IFNULL(t.lastTx, 0), IFNULL(u.activated, 0), IFNULL(u.access, 0))';
+  queueEach('idle', "SELECT uid, $lastUse AS lastUse FROM users u LEFT JOIN (SELECT e.uid, MAX(h.created) AS lastTx FROM tx_entries e JOIN tx_hdrs h USING(xid) GROUP BY e.uid) t USING(uid) WHERE uid>:UID_CANON9 AND u.:IS_OK AND NOT IFNULL(u.jid, 0) AND $lastUse<:NOW-:R_IDLE_DAYS*:DAY_SECS");
 }
 
 /**
@@ -818,6 +821,30 @@ X;
 }
 
 function whatsup($item) {} // no longer sent; kept so a task queued before the deploy does not stop the cron queue
+
+/**
+ * Handle an account nobody has used (no transaction or sign-in) for R_IDLE_DAYS: warn the member that it will close,
+ * then close it R_IDLE_GRACE_DAYS later if still unused, unless staff wrote KEEP in its notes or it has a balance (then tell staff, monthly).
+ */
+function idle($item) {
+  extract(just('uid lastUse', $item));
+  $a = r\acct($uid);
+  $warned = $a->idleWarned;
+
+  if (!$warned or $warned < $lastUse) {
+    $a->update('idleWarned', now());
+    return $a->tell('idle warning', ['closeDate' => fmtDt(now() + R_IDLE_GRACE_DAYS * DAY_SECS)]);
+  }
+  if (now() - $warned < R_IDLE_GRACE_DAYS * DAY_SECS or strpos($a->notes ?: '', 'KEEP') !== FALSE) return;
+
+  if ($a->balance + 0) {
+    $a->update('idleWarned', now()); // remind staff again in a month
+    return r\tellAdmin(t('idle account has a balance'), ray('uid balance', $uid, $a->balance));
+  }
+  $a->tell('idle closed');
+  $a->update('notes', r\stampNote(t('account closed (unused)')) . $a->notes);
+  $a->setBit(B_OK, FALSE);
+}
 
 /**
  * Yearly

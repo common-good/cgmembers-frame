@@ -308,6 +308,8 @@ EOF
   'please confirm' => t('To confirm, type: %nonce'),
   'verification code' => t('Your verification code for using %PROJECT online is: %nonce'), // used in rWeb
   'thank tell' => t('Thank you for telling us!'),
+  'idle warning' => t('<p>Your %PROJECT account has not been used (no transactions or sign-ins) for two years, so we will close it on %closeDate.</p><p>To keep it open, just sign in or use it before then, or reply to this email.</p>'),
+  'idle closed' => t('<p>Your %PROJECT account has not been used for two years, so we have closed it. If you would like it open again, just reply to this email.</p>'),
   'acct deleted' => t('Your account has been deleted.'),
   'now closed' => t('Your account is closed.'),
   'return welcome' => t('You are welcome back any time.'),
