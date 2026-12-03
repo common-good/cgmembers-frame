@@ -384,7 +384,6 @@ function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs)
  *     TEST cgpay TheNodeAppCompletesAResetForTheWrongAccount
  *     TEST cgpay TheNodeAppCompletesAResetTooLate
  *     TEST cgpay TheNodeAppCompletesAVerifiedResetWithAShortPassword
- *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupForAMemberWhoAcceptedTheAgreementAtSignup
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
  *     TEST info TheAppAsksForRecentTransactionsWithABadActorId
@@ -478,6 +477,7 @@ function testOpWith($op, $args) {
  *     TEST appsignin AMemberWhoIsNotAnAdminCannotTypeAnAccountOutsideTheirList
  *     TEST appsignin TheRightPasswordUnlocks
  *     TEST appsignin AWrongPasswordDoesNotUnlock
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
  *     TEST info TheAppAsksForRecentTransactions
  *     TEST appdemo AVisitorGetsAFreshDemoAccount
  *     TEST appdemo ASecondVisitorGetsATokenOfTheirOwn
