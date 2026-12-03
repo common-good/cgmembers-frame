@@ -270,6 +270,7 @@ function menu($submenu = '') {
     'cgpay/feedback' => ['call', 'CGPay Feedback', '', ANY, 'cgpayFeedback'], // server-to-server: a member's feedback from the store app (token, with the app's log) or node's website form (uid)
     'cgpay/photo' => ['call', 'CGPay Photo', '', ANY, 'cgpayPhoto'], // server-to-server: store app token -> the scanned account's photo
     'cgpay/tx' => ['call', 'CGPay Tx', '', ANY, 'cgpayTx'], // server-to-server: store app token -> a transaction (or its undo), as /api/transactions
+    'cgpay/undo' => ['call', 'CGPay Undo', '', ANY, 'cgpayUndo'], // server-to-server: store app token or website session -> undo a transaction by its id
     'cc' => ['call', 'Credit Card Donation', 'Pay 1', ANY],
     'update-card' => ['call', t('Update Card'), 'UpdateCard 1', ANY], // non-member donor replaces the card for recurring donations (link from cardLink())
     'donate-fbo' => ['call', t('Donate'), 'Pay 1', ANY], // deprecated (use donate instead), but still used by Kibilio as of 11/22/2021
