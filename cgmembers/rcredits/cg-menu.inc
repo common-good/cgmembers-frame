@@ -252,7 +252,6 @@ function menu($submenu = '') {
     'cgpay/lookup' => ['call', 'CGPay Lookup', '', ANY, 'cgpayLookup'], // server-to-server: SvelteKit cgpay POC identifier (qid/name/email/phone) -> uid resolution
     'cgpay/whoami' => ['call', 'CGPay Whoami', '', ANY, 'cgpayWhoami'], // server-to-server: SvelteKit cgpay POC session -> current uid/name/menu (called on every SSR so PHP is authoritative)
     'cgpay/grants' => ['call', 'CGPay Grants', '', ANY, 'cgpayGrants'], // server-to-server: SvelteKit cgpay POC expected-grant list + create + update
-    'cgpay/funders-export' => ['call', 'CGPay Funders Export', '', ANY, 'cgpayFundersExport'], // server-to-server: SvelteKit cgpay POC funder CRM CSV export
     'cgpay/reset-deliver' => ['call', 'CGPay Reset Deliver', '', ANY, 'cgpayResetDeliver'], // server-to-server: SvelteKit cgpay password reset -- send the reset code the node app made, by email or text
     'cgpay/reset-complete' => ['call', 'CGPay Reset Complete', '', ANY, 'cgpayResetComplete'], // server-to-server: SvelteKit cgpay password reset -- set the new password after node verified the code
     'cgpay/signup' => ['call', 'CGPay Signup', '', ANY, 'cgpaySignup'], // server-to-server: SvelteKit cgpay signup flow -- create unverified account + email verification code

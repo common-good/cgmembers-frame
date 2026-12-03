@@ -33,6 +33,15 @@ Scenario: The node app asks to text a reset code but texting is not available
   | code   |*
   | 123456 |
 
+Scenario: The node app asks to send a code to an account that had many today
+  Given member ".ZPB" was sent 12 reset codes today
+  When cgpay posts "reset-deliver" with:
+  | uid  | channel | code   |*
+  | .ZPB | email   | 123456 |
+  Then we reply "ok" with JSON:
+  | channel |*
+  | %NUL    |
+
 Scenario: The node app asks to send a code to a company-only account
   When cgpay posts "reset-deliver" with:
   | uid  | channel | code   |*

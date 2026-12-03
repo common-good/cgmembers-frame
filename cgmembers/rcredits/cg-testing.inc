@@ -2264,6 +2264,14 @@ function timeIs($tm) {global $testOnly, $tTime; return $testOnly ? FALSE : ($tTi
 function floodOn() {global $testOnly; if ($testOnly) return FALSE; $on = &\drupal_static('testFlood'); return $on = TRUE;}
 
 /**
+ * Record this many reset codes sent to the account today.
+ */
+function resetsSent($id, $n) {
+  for ($i = 0; $i < $n; $i++) \flood_register_event('cgpay_reset_deliver', DAY_SECS, t\uid($id));
+  return TRUE;
+}
+
+/**
  * Record this many failed sign-ins for the account (from this address), or for this address alone when the account is empty.
  */
 function failedSignins($id, $n) {
