@@ -239,6 +239,7 @@ function weMessageMemberWithTopicAndSubs($id, $topic, $subs) {
  *     MAKE weekly AMemberCashesOutAutomatically
  *     TEST risk Setup
  *     TEST daily GeopositionGetsCalculated
+ *     BOTH daily ClosingUnusedAccountsIsTurnedOff
  *     BOTH daily AMemberHasNotUsedTheAccountForTwoYears
  *     BOTH daily AWarnedMemberHasStillNotUsedTheAccountAMonthLater
  *     BOTH daily AWarnedMemberSignsInBeforeTheMonthIsUp
@@ -494,6 +495,7 @@ function these($thing, $list) {return t\these($thing, $list);}
  *     TEST rules RulesGetInstantiated
  *     TEST rules AnEndedTemplateHasNoEffect
  *     TEST daily AMemberHasHadNoTransactionsForDays
+ *     TEST daily ClosingUnusedAccountsIsTurnedOff
  *     TEST bank ANonmemberHasATargetAndRefills
  *     TEST bank AMembersBankAccountGetsVerified
  *     TEST bank AMemberHasANegativeBalanceAndChoseToDisallowIt
@@ -592,6 +594,7 @@ function riskThresholdPercentIs($pct) {
  *     MAKE rules AnEndedTemplateHasNoEffect
  *     MAKE daily GeopositionGetsCalculated
  *     MAKE daily AMemberHasHadNoTransactionsForDays
+ *     MAKE daily ClosingUnusedAccountsIsTurnedOff
  *     MAKE daily AMemberHasNotUsedTheAccountForTwoYears
  *     MAKE daily AWarnedMemberHasStillNotUsedTheAccountAMonthLater
  *     MAKE daily AWarnedMemberSignsInBeforeTheMonthIsUp
@@ -714,6 +717,13 @@ function onlyThese($thing, $list) { return (t\count($thing, count($list)) and t\
  * variable (ARG) is (ARG)
  *
  * in: MAKE eachacct AUserBecomesAnInternationalCriminal
+ *     MAKE daily ClosingUnusedAccountsIsTurnedOff
+ *     MAKE daily AMemberHasNotUsedTheAccountForTwoYears
+ *     MAKE daily AWarnedMemberHasStillNotUsedTheAccountAMonthLater
+ *     MAKE daily AWarnedMemberSignsInBeforeTheMonthIsUp
+ *     MAKE daily AnUnusedAccountTheMonthAfterTheWarningStillHasABalance
+ *     MAKE daily StaffKeepAnUnusedAccountOpen
+ *     MAKE daily AMemberWasWarnedLessThanAMonthAgo
  *     MAKE legacyuse TheFirstWeekWithNoDevicesStillSaysSo
  *     MAKE legacyuse LaterWeeksWithNoDevicesSendNothing
  */

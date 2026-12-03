@@ -235,6 +235,7 @@ X;
   }
   db\q('DELETE FROM x_txs2 WHERE amount=0'); // no need to track these
 
+  if (!getV('idleClosing')) return; // off until staff turn it on (sadmin/variables)
   $lastUse = 'GREATEST(IFNULL(t.lastTx, 0), IFNULL(u.activated, 0), IFNULL(u.access, 0))';
   queueEach('idle', "SELECT uid, $lastUse AS lastUse FROM users u LEFT JOIN (SELECT e.uid, MAX(h.created) AS lastTx FROM tx_entries e JOIN tx_hdrs h USING(xid) GROUP BY e.uid) t USING(uid) WHERE uid>:UID_CANON9 AND u.:IS_OK AND NOT IFNULL(u.jid, 0) AND $lastUse<:NOW-:R_IDLE_DAYS*:DAY_SECS");
 }

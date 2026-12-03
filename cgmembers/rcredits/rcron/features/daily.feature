@@ -30,11 +30,23 @@ Scenario: A member has had no transactions for 90 days
   When cron runs "everyDay"
   Then count "r_notices" is 0
 
-# Rule: An account unused (no transaction or sign-in) for two years gets a warning, then closes a month later if still unused, has a zero balance, and staff did not write KEEP in its notes
+# Rule: When staff turn it on, an account unused (no transaction or sign-in) for two years gets a warning, then closes a month later if still unused, has a zero balance, and staff did not write KEEP in its notes
+Scenario: Closing unused accounts is turned off
+  Given members have:
+  | uid  | activated   | access      | idleWarned |*
+  | .ZZA | %today-800d | %today-800d | %today-31d |
+  And variable "idleClosing" is "0"
+  When cron runs "everyDay"
+  Then members have:
+  | uid  | idleWarned | flags                           |*
+  | .ZZA | %today-31d | member,ok,confirmed,ided,refill |
+  And count "r_notices" is 0
+
 Scenario: A member has not used the account for two years
   Given members have:
   | uid  | activated   | access      |*
   | .ZZA | %today-800d | %today-800d |
+  And variable "idleClosing" is "1"
   When cron runs "everyDay"
   Then we message "idle warning" to member ".ZZA" with subs:
   | closeDate  |*
@@ -47,6 +59,7 @@ Scenario: A warned member has still not used the account a month later
   Given members have:
   | uid  | activated   | access      | idleWarned |*
   | .ZZA | %today-800d | %today-800d | %today-31d |
+  And variable "idleClosing" is "1"
   When cron runs "everyDay"
   Then we message "idle closed" to member ".ZZA" with subs: ""
   And members have:
@@ -57,6 +70,7 @@ Scenario: A warned member signs in before the month is up
   Given members have:
   | uid  | activated   | access     | idleWarned |*
   | .ZZA | %today-800d | %today-10d | %today-31d |
+  And variable "idleClosing" is "1"
   When cron runs "everyDay"
   Then members have:
   | uid  | flags                          |*
@@ -66,6 +80,7 @@ Scenario: An unused account the month after the warning still has a balance
   Given members have:
   | uid  | activated   | access      | idleWarned | balance |*
   | .ZZA | %today-800d | %today-800d | %today-31d | 10      |
+  And variable "idleClosing" is "1"
   When cron runs "everyDay"
   Then we tell admin "idle account has a balance" with subs: ""
   And members have:
@@ -76,6 +91,7 @@ Scenario: Staff keep an unused account open
   Given members have:
   | uid  | activated   | access      | idleWarned | notes            |*
   | .ZZA | %today-800d | %today-800d | %today-31d | KEEP (she asked) |
+  And variable "idleClosing" is "1"
   When cron runs "everyDay"
   Then members have:
   | uid  | flags                          |*
@@ -85,6 +101,7 @@ Scenario: A member was warned less than a month ago
   Given members have:
   | uid  | activated   | access      | idleWarned |*
   | .ZZA | %today-800d | %today-800d | %today-10d |
+  And variable "idleClosing" is "1"
   When cron runs "everyDay"
   Then members have:
   | uid  | flags                          |*
