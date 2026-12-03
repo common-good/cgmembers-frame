@@ -23,8 +23,8 @@ Scenario: The app asks what the Transfer sheet needs
   | token | actorId |*
   | %tokA | K6VMDCA |
   Then we reply "ok" with JSON values:
-  | hasBank | sponsored | bankId | achMin | maxOut |*1
-  | 1       | 0         | AAAAJV | 10     | 260    |
+  | uid  | hasBank | sponsored | bankId | achMin | maxOut |*1
+  | .ZPA | 1       | 0         | AAAAJV | 10     | 260    |
   And we reply "ok" with JSON values:
   | maxIn | pendingIn | pendingOut | pendingOther |*1
   | 5000  | 0         | 40         | 0            |

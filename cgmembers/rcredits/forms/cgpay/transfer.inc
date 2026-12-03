@@ -39,9 +39,9 @@ function cgpayTransferCancel() {
 }
 
 /**
- * /cgpay/bank-info: what the Transfer sheet needs.
+ * /cgpay/bank-info: what the Transfer sheet needs, and the account's uid (node reads the rest of the dashboard's data itself).
  *   body: {token, actorId} or {ssid}
- *   200 {hasBank, sponsored, bankId (the bank's account id, the other account of a transfer sent as a transaction), achMin, maxIn, maxOut (the most from and to the bank now),
+ *   200 {uid, hasBank, sponsored, bankId (the bank's account id, the other account of a transfer sent as a transaction), achMin, maxIn, maxOut (the most from and to the bank now),
  *     pendingIn, pendingOut, pendingOther (totals of the transfers on the way; in and out can be canceled, other is on its way in and cannot)}
  */
 function cgpayBankInfo() {
@@ -53,5 +53,5 @@ function cgpayBankInfo() {
   $maxIn = (float) r\bankData()->maxDailyAchIn;
   $going = transfersInProcess($a);
   foreach (ray('in out other') as $k) $res['pending' . ucfirst($k)] = nni($going, $k, 0);
-  return exitJson(['hasBank' => (bool) $a->hasBank, 'sponsored' => (bool) $a->sponsored, 'bankId' => r\acct(UID_BANK)->mainQid, 'achMin' => R_ACHMIN] + compact('maxIn', 'maxOut') + $res, X_OK);
+  return exitJson(['uid' => (int) $a->id, 'hasBank' => (bool) $a->hasBank, 'sponsored' => (bool) $a->sponsored, 'bankId' => r\acct(UID_BANK)->mainQid, 'achMin' => R_ACHMIN] + compact('maxIn', 'maxOut') + $res, X_OK);
 }
