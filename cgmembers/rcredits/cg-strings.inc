@@ -535,6 +535,7 @@ EOF
   'redo info' => t('We could not verify your personal information. Please try again, carefully.'),
   'bad ssn or dob' => t('There is a problem verifying your personal information.'),
   'bad ssn' => t('That is not a valid social security number.'),
+  'no bank' => t('You have no bank account connected.'),
   'bank too little' => t('The amount you asked to transfer is less than the minimum ($%R_ACHMIN).'),
   'members only' => t('You must be a member, to use this feature.'),
   'dwolla terms required' => t("Please accept Dwolla's terms before you click Continue."),

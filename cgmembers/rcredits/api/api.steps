@@ -64,6 +64,7 @@ function extraSetup() {
  *     MAKE identity Setup
  *     MAKE identity TheAppAsksToIdentifyACustomerAsTheSoleLegacyAgentOfACompany
  *     MAKE identity TheAppAsksToIdentifyACustomerAsOneOfSeveralLegacyAgentsOfACompany
+ *     MAKE apptransfer Setup
  *     MAKE apptx Setup
  *     MAKE appregister Setup
  *     MAKE appundo Setup
@@ -77,6 +78,7 @@ function members($list) {return t\members($list);}
  *     TEST confirms TheAppConfirmsTheSamePaymentRequestAgain
  *     TEST info Setup
  *     TEST appdemo APurgedDemoAccountsTransactionsGoToo
+ *     TEST apptransfer TheAppAsksForATransferToTheBank
  */
 function balances($list) {return t\balances($list);}
 
@@ -124,6 +126,11 @@ function balances($list) {return t\balances($list);}
  *     MAKE identity Setup
  *     MAKE identity TheAppAsksToIdentifyACustomerAsTheSoleLegacyAgentOfACompany
  *     MAKE identity TheAppAsksToIdentifyACustomerAsOneOfSeveralLegacyAgentsOfACompany
+ *     MAKE apptransfer TheAppAsksWhatTheTransferSheetNeeds
+ *     TEST apptransfer TheAppAsksForATransferFromTheBank
+ *     TEST apptransfer TheAppAsksForATransferToTheBank
+ *     TEST apptransfer TheWebsiteAsksForATransferFromTheBank
+ *     MAKE apptransfer TheAppCancelsTheTransfersFromTheBank
  *     MAKE apptx Setup
  *     TEST apptx TheAppChargesACustomerForACompany
  *     TEST apptx TheAppPaysACustomerFromTheMembersOwnAccount
@@ -499,6 +506,16 @@ function testOpWith($op, $args) {
  *     TEST test TheAppAsksUsForTransactionData
  *     TEST test TheAppAsksUsForTheStoreAppsSigninTokens
  *     TEST test TheAppAsksForTheAccountsMadeBySigningUp
+ *     TEST apptransfer TheAppAsksWhatTheTransferSheetNeeds
+ *     TEST apptransfer TheWebsiteAsksWhatTheTransferSheetNeedsForAMemberWithNoBank
+ *     TEST apptransfer TheAppAsksForATransferFromTheBank
+ *     TEST apptransfer TheAppAsksForATransferToTheBank
+ *     TEST apptransfer TheAppAsksForATransferToTheBankOfMoreThanTheAccountHas
+ *     TEST apptransfer TheAppAsksForLessThanTheMinimumTransfer
+ *     TEST apptransfer TheAppAsksForATransferForAMemberWithNoBank
+ *     TEST apptransfer TheAppTriesToUndoABankTransfer
+ *     TEST apptransfer TheWebsiteAsksForATransferFromTheBank
+ *     TEST apptransfer TheAppCancelsTheTransfersFromTheBank
  *     TEST apptx TheAppSendsAnOfflinePaymentTheTokensMemberMayNotMake
  *     TEST apptx ATokenActingAsAnotherMembersAgentIsRefused
  *     TEST apptx ATokenActingAsACompanyWithNoAgentNamedIsRefused
@@ -590,6 +607,11 @@ function weReplyWithJSONValues($wantStatus, $want) {
  *     TEST appdemo APurgedDemoAccountsTransactionsGoToo
  *     TEST test TheAppAsksToInitializeTheTestData
  *     TEST test TheAppAsksToInitializeTheTestDataWhenThereArePreviousTransactions
+ *     TEST apptransfer TheAppAsksForATransferFromTheBank
+ *     TEST apptransfer TheAppAsksForATransferToTheBankOfMoreThanTheAccountHas
+ *     TEST apptransfer TheAppAsksForLessThanTheMinimumTransfer
+ *     TEST apptransfer TheAppTriesToUndoABankTransfer
+ *     TEST apptransfer TheAppCancelsTheTransfersFromTheBank
  *     TEST apptx ATransactionWithAWrongProofIsRefused
  *     TEST apptx TheAppSendsAnOfflineChargeToAnAccountClosedSince
  *     TEST apptx TheAppSendsAChargeToAClosedAccountWhileOnline
@@ -741,6 +763,16 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appdemo ADemoAccountIsMarkedForThePurge
  *     MAKE appdemo AnAddressThatMadeDemoAccountsThisHourGetsNoMore
  *     MAKE appdemo AfterDemoAccountsInADayNobodyGetsAnother
+ *     MAKE apptransfer TheAppAsksWhatTheTransferSheetNeeds
+ *     MAKE apptransfer TheWebsiteAsksWhatTheTransferSheetNeedsForAMemberWithNoBank
+ *     MAKE apptransfer TheAppAsksForATransferFromTheBank
+ *     MAKE apptransfer TheAppAsksForATransferToTheBank
+ *     MAKE apptransfer TheAppAsksForATransferToTheBankOfMoreThanTheAccountHas
+ *     MAKE apptransfer TheAppAsksForLessThanTheMinimumTransfer
+ *     MAKE apptransfer TheAppAsksForATransferForAMemberWithNoBank
+ *     MAKE apptransfer TheAppTriesToUndoABankTransfer
+ *     MAKE apptransfer TheWebsiteAsksForATransferFromTheBank
+ *     MAKE apptransfer TheAppCancelsTheTransfersFromTheBank
  *     MAKE apptx TheAppChargesACustomerForACompany
  *     MAKE apptx TheAppPaysACustomerFromTheMembersOwnAccount
  *     MAKE apptx TheAppChargesACustomerWhoKeepsTheirBalanceSecret
@@ -984,6 +1016,7 @@ function replyStartsWithThisServersTag($field) {
  * member (ARG) has a token from server (ARG) kept as var (ARG)
  *
  * in: MAKE appcard ATokenFromAnotherServerIsRefused
+ *     MAKE apptransfer Setup
  *     MAKE apptx Setup
  *     MAKE appundo Setup
  *     MAKE appundo TheAppUndoesAChargeACompanyMadeOnTheMember
@@ -1194,7 +1227,9 @@ function abesPasswordIs($pass) {
 /**
  * member (ARG) has a live-site session for (ARG) kept as var (ARG)
  *
- * in: MAKE appundo TheWebsiteUndoesAPaymentForACompanyTheMemberManages
+ * in: MAKE apptransfer TheWebsiteAsksWhatTheTransferSheetNeedsForAMemberWithNoBank
+ *     MAKE apptransfer TheWebsiteAsksForATransferFromTheBank
+ *     MAKE appundo TheWebsiteUndoesAPaymentForACompanyTheMemberManages
  */
 function memberHasALivesiteSessionForKeptAsVar($who, $acct, $var) {
   global $testOnly, $testVars; if ($testOnly) return FALSE;
