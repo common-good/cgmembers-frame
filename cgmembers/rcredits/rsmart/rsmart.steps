@@ -41,15 +41,15 @@ function extraSetup() {
  * members: (ARG)
  *
  * in: MAKE aaPayTwice Setup
- *     MAKE identify Setup
- *     MAKE offline Setup
- *     MAKE transact Setup
- *     MAKE exchange Setup
  *     MAKE coupons Setup
- *     MAKE time Setup
- *     MAKE undo Setup
- *     MAKE startup Setup
+ *     MAKE exchange Setup
+ *     MAKE identify Setup
  *     MAKE joint Setup
+ *     MAKE offline Setup
+ *     MAKE startup Setup
+ *     MAKE time Setup
+ *     MAKE transact Setup
+ *     MAKE undo Setup
  */
 function members($list) {return t\members($list);}
 
@@ -85,12 +85,9 @@ function agentAsksDeviceToIdentify($agent, $device, $qr) {
  *     TEST identify ACashierScansACustomerCardWhoseBalanceIsSecret
  *     TEST identify ACashierScansACompanyCustomerCard
  *     TEST identify AMemberMakesAPurchaseForTheFirstTime
- *     TEST offline ACashierCanceledOfflineASupposedlyOfflineChargeThatActuallyWentThroughButCustomerIsBroke
  *     TEST time TheDeviceAsksForTheTime
  *     TEST time ACashierSignsIn
  *     TEST undo AnAgentAsksToUndoARefundTooLate
- *     TEST undo AnAgentAsksToUndoARefundWithInsufficientBalance
- *     TEST undo ACashierReversesATransactionWithInsufficientFunds
  */
 function weRespondWith($args) {
   global $testOnly; if (!$testOnly) return FALSE;
@@ -168,6 +165,13 @@ function memberHasNoPhoto($id) {
  * balances: (ARG)
  *
  * in: TEST aaPayTwice Setup
+ *     TEST coupons Setup
+ *     TEST coupons AMemberRedeemsADiscountCoupon
+ *     TEST exchange Setup
+ *     TEST exchange ACashierAsksToChargeSomeoneForCash
+ *     TEST exchange ACashierAsksToRefundSomeone
+ *     TEST joint Setup
+ *     TEST joint ACashierAsksToChargeSomeone
  *     TEST offline Setup
  *     TEST offline ACashierChargedSomeoneOffline
  *     TEST offline ACashierChargedSomeoneOfflineAndTheyHaveInsufficientBalance
@@ -178,17 +182,10 @@ function memberHasNoPhoto($id) {
  *     TEST transact Setup
  *     TEST transact ACashierAsksToChargeSomeonePayingWithCreditLine
  *     TEST transact ACashierAsksToRefundSomeone
- *     TEST exchange Setup
- *     TEST exchange ACashierAsksToChargeSomeoneForCash
- *     TEST exchange ACashierAsksToRefundSomeone
- *     TEST coupons Setup
- *     TEST coupons AMemberRedeemsADiscountCoupon
  *     TEST undo Setup
  *     TEST undo AnAgentAsksToUndoAChargeWithInsufficientBalance
  *     TEST undo AnAgentAsksToUndoARefundWithInsufficientBalance
  *     TEST undo ACashierReversesATransactionWithInsufficientFunds
- *     TEST joint Setup
- *     TEST joint ACashierAsksToChargeSomeone
  */
 function balances($list) {return t\balances($list);}
 
@@ -258,19 +255,22 @@ function withBalance($subs) {
 /**
  * with undo (ARG)
  *
- * in: TEST offline ACashierCanceledOfflineASupposedlyOfflineChargeThatActuallyWentThrough
+ * in: TEST exchange ACashierAsksToChargeSomeoneForCash
+ *     TEST exchange ACashierAsksToRefundSomeone
+ *     TEST joint ACashierAsksToChargeSomeone
+ *     TEST offline ACashierCanceledOfflineASupposedlyOfflineChargeThatActuallyWentThrough
+ *     TEST offline ACashierCanceledOfflineASupposedlyOfflineChargeThatActuallyWentThroughButCustomerIsBroke
  *     TEST transact ACashierAsksToChargeSomeonePayingWithCreditLine
  *     TEST transact ACashierAsksToRefundSomeone
- *     TEST exchange ACashierAsksToChargeSomeoneForCash
- *     TEST exchange ACashierAsksToRefundSomeone
  *     TEST undo AnAgentAsksToUndoACharge
  *     TEST undo AnAgentAsksToUndoAChargeWhenBalanceIsSecret
  *     TEST undo AnAgentAsksToUndoARefundSoonEnough
  *     TEST undo AnAgentAsksToUndoACashoutCharge
  *     TEST undo AnAgentAsksToUndoACashinPayment
  *     TEST undo AnAgentAsksToUndoAChargeWithInsufficientBalance
+ *     TEST undo AnAgentAsksToUndoARefundWithInsufficientBalance
  *     TEST undo AnAgentAsksToUndoANonexistentTransaction
- *     TEST joint ACashierAsksToChargeSomeone
+ *     TEST undo ACashierReversesATransactionWithInsufficientFunds
  */
 function withUndo($subs) {
   global $testOnly; if (!$testOnly) return FALSE;
@@ -290,6 +290,12 @@ function withUndo($subs) {
  * we return error (ARG) with subs: (ARG)
  *
  * in: TEST aaPayTwice SellerTriesToChargeTheCustomerTwice
+ *     TEST exchange ACashierAsksToChargeAnotherMemberWithInsufficientBalance
+ *     TEST exchange ACashierAsksToRefundAnotherMemberWithInsufficientBalance
+ *     TEST exchange DeviceGivesTooBigAnAmount
+ *     TEST exchange SellerAgentLacksPermissionToBuy
+ *     TEST exchange SellerAgentLacksPermissionToScanAndSell
+ *     TEST exchange BuyerAgentLacksPermissionToBuy
  *     TEST identify ANonyetactiveMemberCardIsScanned
  *     TEST transact ACashierAsksToChargeAnotherMemberWithInsufficientBalance
  *     TEST transact ACashierAsksToRefundAnotherMemberWithInsufficientBalance
@@ -297,12 +303,6 @@ function withUndo($subs) {
  *     TEST transact SellerAgentLacksPermissionToBuy
  *     TEST transact SellerAgentLacksPermissionToScanAndSell
  *     TEST transact BuyerAgentLacksPermissionToBuy
- *     TEST exchange ACashierAsksToChargeAnotherMemberWithInsufficientBalance
- *     TEST exchange ACashierAsksToRefundAnotherMemberWithInsufficientBalance
- *     TEST exchange DeviceGivesTooBigAnAmount
- *     TEST exchange SellerAgentLacksPermissionToBuy
- *     TEST exchange SellerAgentLacksPermissionToScanAndSell
- *     TEST exchange BuyerAgentLacksPermissionToBuy
  */
 function weReturnErrorWithSubs($msg, $subs) {
   global $testOnly; if (!$testOnly) return FALSE;
@@ -316,7 +316,14 @@ function weReturnErrorWithSubs($msg, $subs) {
 /**
  * we return error (ARG)
  *
- * in: TEST identify DeviceShouldHaveAnIdentifier
+ * in: TEST exchange ACashierAsksToPaySelf
+ *     TEST exchange DeviceGivesNoMemberId
+ *     TEST exchange DeviceGivesBadAccountId
+ *     TEST exchange DeviceGivesNoAmount
+ *     TEST exchange DeviceGivesBadAmount
+ *     TEST exchange DeviceGivesNoPurposeForGoodsAndServices
+ *     TEST exchange DeviceSendsWrongProof
+ *     TEST identify DeviceShouldHaveAnIdentifier
  *     TEST identify AManagerAsksUsToIdentifyTheManagersOwnCard
  *     TEST identify ACustomerScansTheirOwnCardForSelfserviceWithWrongPIN
  *     TEST identify TheDefaultCashierScansADeactivatedCard
@@ -324,6 +331,9 @@ function weReturnErrorWithSubs($msg, $subs) {
  *     TEST identify ACashierScansACustomerCardBeforeSigningIn
  *     TEST offline DeviceSendsCorrectOldProofForLegitTxAfterMemberLosesCardWithAppOnline
  *     TEST offline DeviceSendsCorrectOldProofForLegitTxAfterMemberLosesCardWithTxDateAfterTheChange
+ *     TEST startup DeviceRequestsABadOp
+ *     TEST startup DeviceShouldHaveAnIdentifier
+ *     TEST startup AnAgentForAnInactiveCompanyTriesAnOp
  *     TEST transact ACashierAsksToPaySelf
  *     TEST transact DeviceGivesNoMemberId
  *     TEST transact DeviceGivesBadAccountId
@@ -331,16 +341,6 @@ function weReturnErrorWithSubs($msg, $subs) {
  *     TEST transact DeviceGivesBadAmount
  *     TEST transact DeviceGivesNoPurposeForGoodsAndServices
  *     TEST transact DeviceSendsWrongProof
- *     TEST exchange ACashierAsksToPaySelf
- *     TEST exchange DeviceGivesNoMemberId
- *     TEST exchange DeviceGivesBadAccountId
- *     TEST exchange DeviceGivesNoAmount
- *     TEST exchange DeviceGivesBadAmount
- *     TEST exchange DeviceGivesNoPurposeForGoodsAndServices
- *     TEST exchange DeviceSendsWrongProof
- *     TEST startup DeviceRequestsABadOp
- *     TEST startup DeviceShouldHaveAnIdentifier
- *     TEST startup AnAgentForAnInactiveCompanyTriesAnOp
  */
 function weReturnError($msg) {return weReturnErrorWithSubs($msg, array());}
 
@@ -348,14 +348,14 @@ function weReturnError($msg) {return weReturnErrorWithSubs($msg, array());}
  * selling: (ARG)
  *
  * in: MAKE aaPayTwice Setup
- *     MAKE identify Setup
- *     MAKE offline Setup
- *     MAKE transact Setup
- *     MAKE exchange Setup
  *     MAKE coupons Setup
- *     MAKE time Setup
- *     MAKE undo Setup
+ *     MAKE exchange Setup
+ *     MAKE identify Setup
  *     MAKE joint Setup
+ *     MAKE offline Setup
+ *     MAKE time Setup
+ *     MAKE transact Setup
+ *     MAKE undo Setup
  */
 function selling($selling) {return t\selling($selling);}
 
@@ -363,14 +363,14 @@ function selling($selling) {return t\selling($selling);}
  * company flags: (ARG)
  *
  * in: MAKE aaPayTwice Setup
- *     MAKE identify Setup
- *     MAKE offline Setup
- *     MAKE transact Setup
- *     MAKE exchange Setup
  *     MAKE coupons Setup
- *     MAKE time Setup
- *     MAKE undo Setup
+ *     MAKE exchange Setup
+ *     MAKE identify Setup
  *     MAKE joint Setup
+ *     MAKE offline Setup
+ *     MAKE time Setup
+ *     MAKE transact Setup
+ *     MAKE undo Setup
  */
 function companyFlags($flags) {return t\companyFlags($flags);}
 
@@ -398,6 +398,23 @@ function weNoticeToMemberWithSubs($notice, $id, $subs) {return t\notice($notice,
  * agent (ARG) asks device (ARG) to charge (ARG) $(ARG) for (ARG): (ARG) at (ARG)
  *
  * in: MAKE aaPayTwice SellerTriesToChargeTheCustomerTwice
+ *     MAKE coupons AMemberRedeemsADiscountCoupon
+ *     MAKE exchange ACashierAsksToChargeSomeoneForCash
+ *     MAKE exchange ACashierAsksToRefundSomeone
+ *     MAKE exchange ACashierAsksToChargeAnotherMemberWithInsufficientBalance
+ *     MAKE exchange ACashierAsksToRefundAnotherMemberWithInsufficientBalance
+ *     MAKE exchange ACashierAsksToPaySelf
+ *     MAKE exchange DeviceGivesNoMemberId
+ *     MAKE exchange DeviceGivesBadAccountId
+ *     MAKE exchange DeviceGivesNoAmount
+ *     MAKE exchange DeviceGivesBadAmount
+ *     MAKE exchange DeviceGivesTooBigAnAmount
+ *     MAKE exchange DeviceGivesNoPurposeForGoodsAndServices
+ *     MAKE exchange SellerAgentLacksPermissionToBuy
+ *     MAKE exchange SellerAgentLacksPermissionToScanAndSell
+ *     MAKE exchange BuyerAgentLacksPermissionToBuy
+ *     MAKE exchange DeviceSendsWrongProof
+ *     MAKE joint ACashierAsksToChargeSomeone
  *     MAKE offline ACashierChargedSomeoneOfflineButItActuallyWentThrough
  *     MAKE offline ACashierCanceledOfflineASupposedlyOfflineChargeThatActuallyWentThrough
  *     MAKE offline ACashierCanceledOfflineASupposedlyOfflineChargeThatActuallyWentThroughButCustomerIsBroke
@@ -418,23 +435,6 @@ function weNoticeToMemberWithSubs($notice, $id, $subs) {return t\notice($notice,
  *     MAKE transact DeviceSendsWrongProof
  *     MAKE transact ACashierInTheSameCommunityAsksToChargeSomeoneUnconfirmed
  *     MAKE transact CashierAsksToChargeSixNinetynine
- *     MAKE exchange ACashierAsksToChargeSomeoneForCash
- *     MAKE exchange ACashierAsksToRefundSomeone
- *     MAKE exchange ACashierAsksToChargeAnotherMemberWithInsufficientBalance
- *     MAKE exchange ACashierAsksToRefundAnotherMemberWithInsufficientBalance
- *     MAKE exchange ACashierAsksToPaySelf
- *     MAKE exchange DeviceGivesNoMemberId
- *     MAKE exchange DeviceGivesBadAccountId
- *     MAKE exchange DeviceGivesNoAmount
- *     MAKE exchange DeviceGivesBadAmount
- *     MAKE exchange DeviceGivesTooBigAnAmount
- *     MAKE exchange DeviceGivesNoPurposeForGoodsAndServices
- *     MAKE exchange SellerAgentLacksPermissionToBuy
- *     MAKE exchange SellerAgentLacksPermissionToScanAndSell
- *     MAKE exchange BuyerAgentLacksPermissionToBuy
- *     MAKE exchange DeviceSendsWrongProof
- *     MAKE coupons AMemberRedeemsADiscountCoupon
- *     MAKE joint ACashierAsksToChargeSomeone
  */
 function agentAsksDeviceToChargeForAt($agent, $device, $member, $amount, $goods, $description, $created) {
   return reconcilingOnChargingForAtForce($agent, $device, $member, $amount, $goods, $description, $created, 0);
@@ -473,18 +473,19 @@ function reconcilingOnChargingForAtForce($agent, $device, $member, $amount, $goo
 /**
  * with did (ARG)
  *
- * in: TEST transact ACashierAsksToChargeSomeonePayingWithCreditLine
- *     TEST transact ACashierAsksToRefundSomeone
- *     TEST exchange ACashierAsksToChargeSomeoneForCash
+ * in: TEST exchange ACashierAsksToChargeSomeoneForCash
  *     TEST exchange ACashierAsksToRefundSomeone
+ *     TEST joint ACashierAsksToChargeSomeone
+ *     TEST transact ACashierAsksToChargeSomeonePayingWithCreditLine
+ *     TEST transact ACashierAsksToRefundSomeone
  *     TEST undo AnAgentAsksToUndoACharge
  *     TEST undo AnAgentAsksToUndoAChargeWhenBalanceIsSecret
  *     TEST undo AnAgentAsksToUndoARefundSoonEnough
  *     TEST undo AnAgentAsksToUndoACashoutCharge
  *     TEST undo AnAgentAsksToUndoACashinPayment
  *     TEST undo AnAgentAsksToUndoAChargeWithInsufficientBalance
+ *     TEST undo AnAgentAsksToUndoARefundWithInsufficientBalance
  *     TEST undo AnAgentAsksToUndoANonexistentTransaction
- *     TEST joint ACashierAsksToChargeSomeone
  */
 function withDid($subs) {
   global $testOnly; if (!$testOnly) return FALSE;
@@ -496,13 +497,15 @@ function withDid($subs) {
 /**
  * we respond ok txid (ARG) created (ARG) balance (ARG)
  *
- * in: TEST offline ACashierChargedSomeoneOfflineAndTheyHaveInsufficientBalance
+ * in: TEST exchange ACashierAsksToChargeSomeoneForCash
+ *     TEST exchange ACashierAsksToRefundSomeone
+ *     TEST offline ACashierChargedSomeoneOfflineAndTheyHaveInsufficientBalance
  *     TEST offline ACashierChargedSomeoneOfflineButItActuallyWentThrough
  *     TEST offline ACashierDeclinedToChargeSomeoneOfflineAndItDidntGoThrough
  *     TEST offline ACashierCanceledOfflineASupposedlyOfflineChargeThatActuallyWentThrough
- *     TEST exchange ACashierAsksToChargeSomeoneForCash
- *     TEST exchange ACashierAsksToRefundSomeone
+ *     TEST offline ACashierCanceledOfflineASupposedlyOfflineChargeThatActuallyWentThroughButCustomerIsBroke
  *     TEST undo AnAgentAsksToUndoANonexistentTransaction
+ *     TEST undo ACashierReversesATransactionWithInsufficientFunds
  */
 function weRespondOkTxidCreatedBalance($txid, $created, $balance) {
   return weRespondOkTxidCreatedBalanceSaying($txid, $created, $balance);
@@ -598,7 +601,8 @@ function withProofOfAgentAmountCreatedMemberCode($agent, $amount, $created, $mem
 /**
  * we respond ok txid (ARG) created (ARG) balance (ARG) saying: (ARG)
  *
- * in: TEST offline ACashierChargedSomeoneOffline
+ * in: TEST joint ACashierAsksToChargeSomeone
+ *     TEST offline ACashierChargedSomeoneOffline
  *     TEST offline DeviceSendsCorrectOldProofForLegitTxAfterMemberLosesCardWithAppOffline
  *     TEST transact ACashierAsksToChargeSomeonePayingWithCreditLine
  *     TEST transact ACashierAsksToRefundSomeone
@@ -609,9 +613,9 @@ function withProofOfAgentAmountCreatedMemberCode($agent, $amount, $created, $mem
  *     TEST undo AnAgentAsksToUndoACashoutCharge
  *     TEST undo AnAgentAsksToUndoACashinPayment
  *     TEST undo AnAgentAsksToUndoAChargeWithInsufficientBalance
+ *     TEST undo AnAgentAsksToUndoARefundWithInsufficientBalance
  *     TEST undo AnAgentAsksToUndoAChargeWithoutPermission
  *     TEST undo AnAgentAsksToUndoARefundWithoutPermission
- *     TEST joint ACashierAsksToChargeSomeone
  */
 function weRespondOkTxidCreatedBalanceSaying($txid, $created, $balance, $msgRay = NULL) {
   global $testOnly; if (!$testOnly) return FALSE;
@@ -710,14 +714,15 @@ function nextCodeIsAsymmetricallyEncrypted($phrase, $type) {return t\cryNextCode
 /**
  * we message (ARG) to member (ARG) with subs: (ARG)
  *
- * in: TEST offline ACashierChargedSomeoneOffline
+ * in: TEST exchange ACashierAsksToChargeSomeoneForCash
+ *     TEST exchange ACashierAsksToRefundSomeone
+ *     TEST joint ACashierAsksToChargeSomeone
+ *     TEST offline ACashierChargedSomeoneOffline
  *     TEST offline ACashierChargedSomeoneOfflineAndTheyHaveInsufficientBalance
  *     TEST offline ACashierCanceledOfflineASupposedlyOfflineChargeThatActuallyWentThrough
  *     TEST offline ACashierCanceledOfflineASupposedlyOfflineChargeThatActuallyWentThroughButCustomerIsBroke
  *     TEST transact ACashierAsksToChargeSomeonePayingWithCreditLine
  *     TEST transact ACashierAsksToRefundSomeone
- *     TEST exchange ACashierAsksToChargeSomeoneForCash
- *     TEST exchange ACashierAsksToRefundSomeone
  *     TEST undo AnAgentAsksToUndoACharge
  *     TEST undo AnAgentAsksToUndoAChargeWhenBalanceIsSecret
  *     TEST undo AnAgentAsksToUndoARefundSoonEnough
@@ -727,7 +732,6 @@ function nextCodeIsAsymmetricallyEncrypted($phrase, $type) {return t\cryNextCode
  *     TEST undo AnAgentAsksToUndoAChargeWithInsufficientBalance
  *     TEST undo AnAgentAsksToUndoARefundWithInsufficientBalance
  *     TEST undo ACashierReversesATransactionWithInsufficientFunds
- *     TEST joint ACashierAsksToChargeSomeone
  */
 function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($index, $id, $subs);}
 
@@ -735,15 +739,17 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  * these (ARG): (ARG)
  *
  * in: MAKE aaPayTwice Setup
+ *     MAKE coupons Setup
+ *     TEST coupons AMemberRedeemsADiscountCoupon
+ *     MAKE exchange Setup
  *     MAKE identify Setup
+ *     MAKE joint Setup
  *     MAKE offline Setup
  *     MAKE offline ACashierChargedSomeoneOfflineAndTheyHaveInsufficientBalance
  *     BOTH offline ACashierCanceledOfflineASupposedlyOfflineChargeThatActuallyWentThroughButCustomerIsBroke
- *     MAKE transact Setup
- *     MAKE exchange Setup
- *     MAKE coupons Setup
- *     TEST coupons AMemberRedeemsADiscountCoupon
+ *     MAKE startup Setup
  *     MAKE time Setup
+ *     MAKE transact Setup
  *     MAKE undo Setup
  *     MAKE undo AnAgentAsksToUndoACharge
  *     MAKE undo AnAgentAsksToUndoAChargeWhenBalanceIsSecret
@@ -756,8 +762,6 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *     MAKE undo AnAgentAsksToUndoAChargeWithoutPermission
  *     MAKE undo AnAgentAsksToUndoARefundWithoutPermission
  *     BOTH undo ACashierReversesATransactionWithInsufficientFunds
- *     MAKE startup Setup
- *     MAKE joint Setup
  */
 function these($thing, $list) {return t\these($thing, $list);}
 
