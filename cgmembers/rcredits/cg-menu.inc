@@ -268,6 +268,7 @@ function menu($submenu = '') {
     'cgpay/lock' => ['call', 'CGPay Lock', '', ANY, 'cgpayLock'], // server-to-server: store app token -> locked to a company (cash register), unlocked, or relocked
     'cgpay/enter' => ['call', 'CGPay Enter', '', ANY, 'cgpayEnter'], // server-to-server: store app token -> one-time code for opening a live page
     'cgpay/identity' => ['call', 'CGPay Identity', '', ANY, 'cgpayIdentity'], // server-to-server: store app token -> the scanned account's name, location and limit
+    'cgpay/close' => ['call', 'CGPay Close', '', ANY, 'cgpayClose'], // server-to-server: a member asks in the store app to close the account (token); staff are told
     'cgpay/feedback' => ['call', 'CGPay Feedback', '', ANY, 'cgpayFeedback'], // server-to-server: a member's feedback from the store app (token, with the app's log) or node's website form (uid)
     'cgpay/photo' => ['call', 'CGPay Photo', '', ANY, 'cgpayPhoto'], // server-to-server: store app token -> the scanned account's photo
     'cgpay/tell' => ['call', 'CGPay Tell', '', ANY, 'cgpayTell'], // server-to-server: SvelteKit cgpay tells the staff something (a notice to the admin)
