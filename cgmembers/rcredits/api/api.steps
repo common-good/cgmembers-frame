@@ -1157,3 +1157,10 @@ function abesPasswordIs($pass) {
   require_once DRUPAL_ROOT . '/includes/password.inc';
   return user_check_password($pass, (object) ['pass' => db\get('pass', 'users', ['uid' => t\uid('.ZPA')])]);
 }
+
+/**
+ * no email has (ARG)
+ *
+ * in: TEST transactions TheAppAsksToChargeACustomerWithABadProof
+ */
+function noEmailHas($text) {return t\noEmailHas($text);}

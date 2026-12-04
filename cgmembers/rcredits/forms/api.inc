@@ -301,7 +301,7 @@ function transactions($params) {
   }
 
   if (!$anyProof) { // bad proof
-    r\tellAdmin('bad proof', compact(ray('version testProofWanted testProofWantedUndo testProofWantedPay testProofWantedPayUndo actorId amount otherId cardCode created offline')));
+    r\tellAdmin('bad proof', compact(ray('version actorId amount otherId created offline')));
     if (test()) f('t.output', "Wanted proof: $testProofWanted or $testProofWantedUndo or $testProofWantedPay or $testProofWantedPayUndo, got: $gotProof");
     return badTx($a, $params, t('bad proof'), X_SYNTAX);
   }
