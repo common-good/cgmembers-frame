@@ -808,13 +808,6 @@ EOF;
 function fieldSet($id, $flds, $label = '', $desc = '', $other = []) {return fld('fieldset', $label, $desc, compact('id') + $other) + $flds;}
 
 /**
- * Return a form field for donating fractional dollars.
- */
-function roundupFld($a) {
-  return w\boolFld(t('Round Up!'), t('Round all your payments up to a whole dollar amount and donate the cents toward building the %PROJECT Economy in your area.'), $a ? $a->roundup : FALSE);
-}
-
-/**
  * Return a boolean (Yes / No) field.
  * @param string $title: field label
  * @param string $help: helpful description of field
@@ -1077,6 +1070,20 @@ function uploadrows($filename) {
   fclose($fp);
   u\deleteFile($filename);
   return $rows;
+}
+
+/**
+ * Return whether this browser is trusted for the account, so signing in skips the emailed passcode.
+ */
+function deviceTrusted($uid) {return ($k = r\cook('cgDevice')) and db\exists('device_trust', 'uid=:uid AND deviceHash=:h', ['uid' => $uid, 'h' => hash('sha256', $k)]);}
+
+/**
+ * Trust this browser for the account, or stop trusting it. The browser keeps a random key in a cookie; only its hash is stored.
+ */
+function trustDevice($uid, $trust = TRUE) {
+  if (!$trust) return ($k = r\cook('cgDevice')) ? db\q('DELETE FROM device_trust WHERE uid=:uid AND deviceHash=:h', ['uid' => $uid, 'h' => hash('sha256', $k)]) : NULL;
+  $k = r\cook('cgDevice') ?: r\setCook('cgDevice', bin2hex(random_bytes(32)), NULL, FALSE, TRUE);
+  db\q('INSERT IGNORE INTO device_trust SET uid=:uid, deviceHash=:h, created=:now', ['uid' => $uid, 'h' => hash('sha256', $k), 'now' => now()]);
 }
 
 /**
@@ -2484,6 +2491,16 @@ function goNextStep($step, $msg = NULL, $info = []) {
   global $mya;
   $url = $mya ? ($mya->nextStepUrl($step, $msg, $info) ?: 'dashboard') : 'signin';
   return w\go($url, $msg);
+}
+
+/**
+ * Go on from a step the node app has already saved: to the next step, or (after the last one) finish the task and activate.
+ * Only a step that is already done counts, so this page cannot be used to skip a step.
+ */
+function goStepDone($step = '') {
+  global $mya;
+  $ok = $mya && isset(r\allSteps()[$step]) && $mya->stepIsDone($step);
+  return w\goNextStep($ok ? $step : '');
 }
 
 function backButton($size = 'xs') {
