@@ -112,8 +112,8 @@ Scenario: Crumb and roundup donations are made
   Then these "txs": 
   | xid | created        | amount | payer | payee | purpose                                      | flags           |*
   | 12  | %(%daystart-1) |   2.40 | .ZZC  | crumb | crumbs donation: 2.0% of past month receipts | thx,gift,crumbs |
-  | 13  | %(%daystart-1) |   1.00 | round | cgf   | roundup donations: %mY                       | gift            |
-  | 14  | %(%daystart-1) |   2.40 | crumb | cgf   | crumb donations: %mY                         | gift            |
+  | 13  | %(%daystart-1) |   1.00 | round | cgf   | roundup donations: %mY-1d                    | gift            |
+  | 14  | %(%daystart-1) |   2.40 | crumb | cgf   | crumb donations: %mY-1d                      | gift            |
   # Note that tests simulate the previous month as the previous 30 days (created field is monthDt1-1 when not testing)
   And count "tx_hdrs" is 14
   And count "tx_requests" is 0
@@ -139,7 +139,7 @@ Scenario: Crumbs are invoiced
   And these "txs":
   | xid | created        | amount | payer | payee | purpose                | flags |*
   | 13  | %now           |   2.40 | bank  | .ZZC  | from bank              |       |
-  | 14  | %(%daystart-1) |   1.00 | round | cgf   | roundup donations: %mY | gift  |
+  | 14  | %(%daystart-1) |   1.00 | round | cgf   | roundup donations: %mY-1d | gift  |
   And count "tx_hdrs" is 14
 
   When cron runs "everyMonth"
