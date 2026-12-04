@@ -39,7 +39,8 @@ function extraSetup() {
 /**
  * members: (ARG)
  *
- * in: MAKE confirms Setup
+ * in: MAKE appclose Setup
+ *     MAKE confirms Setup
  *     MAKE transactions Setup
  *     MAKE accounts Setup
  *     MAKE accounts ALegacyAgentSignsInToTheApp
@@ -82,7 +83,8 @@ function balances($list) {return t\balances($list);}
 /**
  * these (ARG): (ARG)
  *
- * in: MAKE confirms Setup
+ * in: MAKE appclose AMemberAsksToCloseTheAccount
+ *     MAKE confirms Setup
  *     TEST confirms TheAppConfirmsAPaymentRequest
  *     MAKE transactions Setup
  *     TEST transactions TheAppAsksToChargeACustomer
@@ -238,7 +240,9 @@ function appPostsWith($url, $params) {return appGetsWith($url, $params, 'post');
 /**
  * we reply (ARG) with JSON: (ARG)
  *
- * in: TEST transactions TheAppAsksToChargeACustomer
+ * in: TEST appclose AMemberAsksToCloseTheAccount
+ *     TEST appclose ADemoMemberAsksToCloseTheAccount
+ *     TEST transactions TheAppAsksToChargeACustomer
  *     TEST transactions TheAppAsksToPayACustomer
  *     TEST transactions TheAppAsksToUndoAChargeToACustomer
  *     TEST transactions TheAppAsksToUndoAPaymentToACustomer
@@ -440,7 +444,8 @@ function testOpWith($op, $args) {
 /**
  * we reply (ARG) with JSON values: (ARG)
  *
- * in: TEST appcard ATestCardSignsTheAppInOnDemo
+ * in: TEST appclose ASignedoutAppCannotAsk
+ *     TEST appcard ATestCardSignsTheAppInOnDemo
  *     TEST appcard ACompanyCardSignsInItsCardholderActingForTheCompany
  *     TEST appcard AMemberWithMFAWhoSkipsItOnDemoGetsNoPasscode
  *     TEST appcard AMemberWithMFAWhoDoesNotSkipItOnDemoIsAskedForThePasscode
@@ -647,7 +652,10 @@ function sessionBelongsToMember($sid, $id) {
 /**
  * cgpay posts (ARG) with: (ARG)
  *
- * in: MAKE appcard ATestCardSignsTheAppInOnDemo
+ * in: MAKE appclose AMemberAsksToCloseTheAccount
+ *     MAKE appclose ASignedoutAppCannotAsk
+ *     MAKE appclose ADemoMemberAsksToCloseTheAccount
+ *     MAKE appcard ATestCardSignsTheAppInOnDemo
  *     MAKE appcard ACompanyCardSignsInItsCardholderActingForTheCompany
  *     MAKE appcard AMemberWithMFAWhoSkipsItOnDemoGetsNoPasscode
  *     MAKE appcard AMemberWithMFAWhoDoesNotSkipItOnDemoIsAskedForThePasscode
@@ -879,7 +887,8 @@ function weReplyWithFieldError($wantStatus, $field, $index) {return weReplyWith(
 /**
  * this server is demo
  *
- * in: MAKE appcard ATestCardSignsTheAppInOnDemo
+ * in: MAKE appclose ADemoMemberAsksToCloseTheAccount
+ *     MAKE appcard ATestCardSignsTheAppInOnDemo
  *     MAKE appcard ACompanyCardSignsInItsCardholderActingForTheCompany
  *     MAKE appcard AMemberWithMFAWhoSkipsItOnDemoGetsNoPasscode
  *     MAKE appcard AMemberWithMFAWhoDoesNotSkipItOnDemoIsAskedForThePasscode
@@ -946,7 +955,9 @@ function replyStartsWithThisServersTag($field) {
 /**
  * member (ARG) has a token from server (ARG) kept as var (ARG)
  *
- * in: MAKE appcard ATokenFromAnotherServerIsRefused
+ * in: MAKE appclose Setup
+ *     MAKE appclose ADemoMemberAsksToCloseTheAccount
+ *     MAKE appcard ATokenFromAnotherServerIsRefused
  *     MAKE apptx Setup
  */
 function memberHasATokenFromServerKeptAsVar($who, $env, $var) {
@@ -1151,3 +1162,17 @@ function abesPasswordIs($pass) {
   require_once DRUPAL_ROOT . '/includes/password.inc';
   return user_check_password($pass, (object) ['pass' => db\get('pass', 'users', ['uid' => t\uid('.ZPA')])]);
 }
+
+/**
+ * we tell (ARG) CO (ARG) with subs: (ARG)
+ *
+ * in: TEST appclose AMemberAsksToCloseTheAccount
+ */
+function weTellCOWithSubs($id, $topic, $subs) {return t\weTellAdmin($topic, $subs, t\uid($id));}
+
+/**
+ * we tell no community admin about (ARG)
+ *
+ * in: TEST appclose ADemoMemberAsksToCloseTheAccount
+ */
+function weTellNoCommunityAdminAbout($id) {return t\noSuchEmail('tell-staff', r\acct(t\uid($id))->cttyA->email);}
