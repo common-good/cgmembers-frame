@@ -213,7 +213,6 @@ class Acct {
       case 'lastTxDt': return ($tx = $a->lastTx) ? fmtDt($tx->created, 'yyyy-MM-dd') : FALSE;
       case 'achName': return str_replace('_', ' ', ($a->sponsored and !$a->ourOwn) ? $a->fullName : $a->legalName); // for ACHs, including u\parseName of names like Jay di_Fiori
       // NOTE: when money comes into a sponsored account, the account belongs to CG (legalName). When money goes out, the account belongs to the sponsored entity (fullName).
-      case 'trustCook': return "trust-$a->mainQid"; // cookie name of device trust
       case 'owns': return !$a->risk('rents');
       case 'creditLine': return -$a->floor;
       case 'hasFid': return $a->hasVSecure('federalId');
@@ -537,7 +536,10 @@ class Acct {
 
     foreach (ray('photo thumb') as $k) if (isset($info[$k])) $a->updatePhoto($info, $k);
     foreach (ray(PSECURE_FLDS) as $k) if (isset($info[$k])) $info[$k] = u\cry('P', $info[$k]);
-    if (isset($info['pass']) and $info['pass'] !== '') $info['pass'] = r\passHash($info['pass']);
+    if (isset($info['pass'])) {
+      if ($info['pass'] !== '') $info['pass'] = r\passHash($info['pass']);
+      db\del('device_trust', 'uid', $a->id); // a new password ends every browser's trust
+    }
     if (isset($info['dob']) and !$a->co) { // use new dob to adjust yob and underage flag
       $dob = $info['dob'] ?: ($a->yob ? strtotime("$a->yob-12-31 11:59:59pm") : ($a->created ?: now()));
       if (!isset($info['yob'])) $a->update('yob', $dob ? date('Y', $dob) : ''); // remember birth year for demographics

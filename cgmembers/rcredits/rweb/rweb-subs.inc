@@ -1080,6 +1080,20 @@ function uploadrows($filename) {
 }
 
 /**
+ * Return whether this browser is trusted for the account, so signing in skips the emailed passcode.
+ */
+function deviceTrusted($uid) {return ($k = r\cook('cgDevice')) and db\exists('device_trust', 'uid=:uid AND deviceHash=:h', ['uid' => $uid, 'h' => hash('sha256', $k)]);}
+
+/**
+ * Trust this browser for the account, or stop trusting it. The browser keeps a random key in a cookie; only its hash is stored.
+ */
+function trustDevice($uid, $trust = TRUE) {
+  if (!$trust) return ($k = r\cook('cgDevice')) ? db\q('DELETE FROM device_trust WHERE uid=:uid AND deviceHash=:h', ['uid' => $uid, 'h' => hash('sha256', $k)]) : NULL;
+  $k = r\cook('cgDevice') ?: r\setCook('cgDevice', bin2hex(random_bytes(32)), NULL, FALSE, TRUE);
+  db\q('INSERT IGNORE INTO device_trust SET uid=:uid, deviceHash=:h, created=:now', ['uid' => $uid, 'h' => hash('sha256', $k), 'now' => now()]);
+}
+
+/**
  * See whether someone is trying too many logins.
  * @param int $uid: account record ID
  * @param assoc $sta: (MODIFIED) the form status, updated with relevant flood info
