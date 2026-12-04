@@ -2817,6 +2817,15 @@ function floodControlIsOn() {return t\floodOn();}
 function memberHasFailedSignins($id, $n) {return t\failedSignins($id, $n);}
 
 /**
+ * member (ARG) opens a link with saved query (ARG)
+ *
+ * in: MAKE queries AnAdminOpensALinkWithASavedSQLQuery
+ *     MAKE queries AMemberOpensALinkWithASavedSQLQuery
+ *     MAKE queries AVisitorOpensALinkWithASavedSQLQuery
+ */
+function memberOpensALinkWithSavedQuery($id, $sql) {return t\memberVisitsPage($id, 'community/data/code=' . u\cryRay(compact('sql')));}
+
+/**
  * no session (ARG)
  *
  * in: TEST newpassword AMemberChangesPassword
