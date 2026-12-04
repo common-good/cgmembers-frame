@@ -1791,6 +1791,7 @@ function tellApp($action, $actorA, $otherA, $amount, $purpose, $created, $note =
   if (isLOCAL) return; // a developer's machine has no websocket, and the shared one is unreachable (the connect hangs 5 seconds)
   if ($otherA->co and $otherA->proSe) return; // don't try to contact a company without an agent
   if ($otherA->co and $action == 'request') return; // don't ask companies questions
+  if (!$target = SOCKET_LOCAL_PORT ? 'ws://127.0.0.1:' . SOCKET_LOCAL_PORT : (SOCKET_PORT ? 'wss://' . parse_url(BASE_URL, PHP_URL_HOST) . ':' . SOCKET_PORT : '')) return; // the switchboard runs on the same server as the site
   require_once DRUPAL_ROOT . '/../vendor/autoload.php';
   require_once R_ROOT . '/cg-qr.inc';
 
@@ -1803,12 +1804,11 @@ function tellApp($action, $actorA, $otherA, $amount, $purpose, $created, $note =
   $name = $actorA->fullName;
   
   $msg = json_encode(compact(ray('op deviceId actorId otherId name action amount purpose created note')));
-  $url = parse_url(BASE_URL, PHP_URL_HOST); // the switchboard runs on the same server as the site
 
 //  textalk/websocket
 /**/ set_error_handler(function ($eNum, $eStr, $eFlnm, $eLine) { flog(compact(ray('eNum eStr eFlnm eLine'))); }); // ignore errors (don't mark data corrupt in anyone's app)
   try {
-    $client = new \WebSocket\Client("wss://$url:" . SOCKET_PORT);
+    $client = new \WebSocket\Client($target);
     $client->send($msg);
     $client->close();
   } catch (\Exception $e) {

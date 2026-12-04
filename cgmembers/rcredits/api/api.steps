@@ -39,7 +39,8 @@ function extraSetup() {
 /**
  * members: (ARG)
  *
- * in: MAKE confirms Setup
+ * in: MAKE appclose Setup
+ *     MAKE confirms Setup
  *     MAKE transactions Setup
  *     MAKE accounts Setup
  *     MAKE accounts ALegacyAgentSignsInToTheApp
@@ -51,6 +52,8 @@ function extraSetup() {
  *     MAKE info Setup
  *     MAKE appdemo Setup
  *     MAKE appdemo UnusedDemoAccountsArePurged
+ *     MAKE appdemo APurgedDemoAccountsTransactionsGoToo
+ *     MAKE appdemo NothingIsPurgedAnywhereButDemo
  *     TEST test TheAppAsksToInitializeTheTestData
  *     MAKE test TheAppAsksToInitializeTheTestDataWhenThereArePreviousTransactions
  *     MAKE test TheAppAsksUsForTransactionData
@@ -74,13 +77,15 @@ function members($list) {return t\members($list);}
  * in: TEST confirms TheAppConfirmsAPaymentRequest
  *     TEST confirms TheAppConfirmsTheSamePaymentRequestAgain
  *     TEST info Setup
+ *     TEST appdemo APurgedDemoAccountsTransactionsGoToo
  */
 function balances($list) {return t\balances($list);}
 
 /**
  * these (ARG): (ARG)
  *
- * in: MAKE confirms Setup
+ * in: MAKE appclose AMemberAsksToCloseTheAccount
+ *     MAKE confirms Setup
  *     TEST confirms TheAppConfirmsAPaymentRequest
  *     MAKE transactions Setup
  *     TEST transactions TheAppAsksToChargeACustomer
@@ -108,13 +113,19 @@ function balances($list) {return t\balances($list);}
  *     TEST appmigrate TheStoreAppClaimsTheCode
  *     TEST appmigrate AMovedCashRegisterLocksToItsCompany
  *     TEST appmigrate ABrowserClaimsTheCodeForTheLiveDashboard
+ *     MAKE cgpay TheNodeAppsSixthNoticeAboutAMemberInAnHourIsRefused
  *     MAKE appsignin Setup
  *     TEST appsignin AMemberSignsInToTheApp
  *     TEST appsignin TheRightPasscodeSignsTheAppIn
  *     TEST appsignin ANewPasswordSignsTheAppOutOnEveryDeviceAndEndsItsTrust
+ *     TEST appsignin AOnetimeCodeOpensALivePageOnce
+ *     TEST appsignin APageOnAnotherSiteCannotBeAskedFor
+ *     TEST appsignin AProtocolrelativePageCannotBeAskedForEither
  *     TEST appsignin TheAppOpensTheLiveSiteActingForAnotherAccount
  *     MAKE info Setup
  *     BOTH appdemo UnusedDemoAccountsArePurged
+ *     MAKE appdemo APurgedDemoAccountsTransactionsGoToo
+ *     TEST appdemo NothingIsPurgedAnywhereButDemo
  *     TEST test TheAppAsksToInitializeTheTestData
  *     BOTH test TheAppAsksToInitializeTheTestDataWhenThereArePreviousTransactions
  *     MAKE test TheAppAsksUsForTransactionData
@@ -256,7 +267,9 @@ function appPostsWith($url, $params) {return appGetsWith($url, $params, 'post');
 /**
  * we reply (ARG) with JSON: (ARG)
  *
- * in: TEST transactions TheAppAsksToChargeACustomer
+ * in: TEST appclose AMemberAsksToCloseTheAccount
+ *     TEST appclose ADemoMemberAsksToCloseTheAccount
+ *     TEST transactions TheAppAsksToChargeACustomer
  *     TEST transactions TheAppAsksToPayACustomer
  *     TEST transactions TheAppAsksToUndoAChargeToACustomer
  *     TEST transactions TheAppAsksToUndoAPaymentToACustomer
@@ -271,6 +284,7 @@ function appPostsWith($url, $params) {return appGetsWith($url, $params, 'post');
  *     TEST cgpay TheNodeAppAsksToSendACodeToACompanyonlyAccount
  *     TEST cgpay TheNodeAppAsksToSendACodeToANonexistentAccount
  *     TEST cgpay TheNodeAppCompletesAVerifiedReset
+ *     TEST cgpay TheNodeAppTellsTheStaffSomethingAboutAMember
  *     TEST test TheAppAsksToInitializeTheTestData
  *     TEST test TheAppAsksToDeleteTheAccountsMadeBySigningUp
  *     TEST identity TheAppAsksToIdentifyACustomer
@@ -377,6 +391,7 @@ function memberHasPhoto($id, $photo) {return t\hasPic($id, $photo);}
  *
  * in: MAKE appsignin ANewPasswordSignsTheAppOutOnEveryDeviceAndEndsItsTrust
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForAMemberWhoAcceptedTheAgreementAtSignup
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
  *     TEST test TheAppAsksToDeleteTheAccountsMadeBySigningUp
  *     MAKE identity TheAppAsksToIdentifyACustomerWithAnIdForAnInactiveAccount
@@ -388,6 +403,7 @@ function membersHave($list) {return t\membersHave($list);}
  * we tell Admin (ARG) with subs: (ARG)
  *
  * in: TEST transactions TheAppAsksToChargeACustomerWithABadOtherIdOffline
+ *     TEST cgpay TheNodeAppTellsTheStaffSomethingAboutAMember
  */
 function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs);}
 
@@ -403,6 +419,7 @@ function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs)
  *     TEST cgpay TheNodeAppCompletesAVerifiedResetWithAShortPassword
  *     TEST appmigrate ALegacyDeviceWithTheWrongCardCodeCannotMove
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForAMemberWhoAcceptedTheAgreementAtSignup
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
  *     TEST info TheAppAsksForRecentTransactionsWithABadActorId
  *     TEST test TheAppAsksToDeleteTheAccountsMadeBySigningUp
@@ -434,6 +451,7 @@ function memberStepsLeft($id, $left0) { return t\stepsLeft($id, $left0); }
  *     MAKE appsignin Setup
  *     MAKE cgpaysignupverify Setup
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
+ *     MAKE cgpaysignupverify TheNodeAppCompletesSignupForAMemberWhoAcceptedTheAgreementAtSignup
  *     TEST test TheAppAsksToInitializeTheTestData
  *     MAKE appregister Setup
  */
@@ -457,7 +475,8 @@ function testOpWith($op, $args) {
 /**
  * we reply (ARG) with JSON values: (ARG)
  *
- * in: TEST appcard ATestCardSignsTheAppInOnDemo
+ * in: TEST appclose ASignedoutAppCannotAsk
+ *     TEST appcard ATestCardSignsTheAppInOnDemo
  *     TEST appcard ACompanyCardSignsInItsCardholderActingForTheCompany
  *     TEST appcard AMemberWithMFAWhoSkipsItOnDemoGetsNoPasscode
  *     TEST appcard AMemberWithMFAWhoDoesNotSkipItOnDemoIsAskedForThePasscode
@@ -483,6 +502,7 @@ function testOpWith($op, $args) {
  *     TEST appmigrate ANonceClaimsNothingBeforeTheLegacyAppAsks
  *     TEST appmigrate ABrowserClaimsTheCodeForTheLiveDashboard
  *     TEST appmigrate ABrowserCannotClaimACashRegistersCodeWhichStaysGoodForTheStoreApp
+ *     TEST cgpay TheNodeAppsSixthNoticeAboutAMemberInAnHourIsRefused
  *     TEST appsignin AMemberSignsInToTheApp
  *     TEST appsignin AMemberSignsInByEmailAddress
  *     TEST appsignin AWrongPasswordGetsNoToken
@@ -504,16 +524,11 @@ function testOpWith($op, $args) {
  *     TEST appsignin ATokenInUseKeepsWorkingPastDays
  *     TEST appsignin SigningOutEverywhereEndsEveryDeviceAndItsTrust
  *     TEST appsignin ANewPasswordSignsTheAppOutOnEveryDeviceAndEndsItsTrust
- *     TEST appsignin AOnetimeCodeOpensALivePageOnce
- *     TEST appsignin AOnetimeCodeWorksOnlyOnce
- *     TEST appsignin AOnetimeCodeExpiresAfterAMinute
- *     TEST appsignin APageOnAnotherSiteCannotBeAskedFor
- *     TEST appsignin AProtocolrelativePageCannotBeAskedForEither
- *     TEST appsignin TheAppOpensTheLiveSiteActingForAnotherAccount
  *     TEST appsignin TheAppCannotOpenTheLiveSiteForAnAccountTheMemberDoesNotManage
  *     TEST appsignin AMemberWhoIsNotAnAdminCannotTypeAnAccountOutsideTheirList
  *     TEST appsignin TheRightPasswordUnlocks
  *     TEST appsignin AWrongPasswordDoesNotUnlock
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
  *     TEST info TheAppAsksForRecentTransactions
  *     TEST appdemo AVisitorGetsAFreshDemoAccount
  *     TEST appdemo ASecondVisitorGetsATokenOfTheirOwn
@@ -604,6 +619,7 @@ function weReplyWithJSONValues($wantStatus, $want) {
  *     TEST appdemo ARealServerRefuses
  *     TEST appdemo AnAddressThatMadeDemoAccountsThisHourGetsNoMore
  *     TEST appdemo UnusedDemoAccountsArePurged
+ *     TEST appdemo APurgedDemoAccountsTransactionsGoToo
  *     TEST test TheAppAsksToInitializeTheTestData
  *     TEST test TheAppAsksToInitializeTheTestDataWhenThereArePreviousTransactions
  *     TEST apptx ATransactionWithAWrongProofIsRefused
@@ -685,7 +701,10 @@ function sessionBelongsToMember($sid, $id) {
 /**
  * cgpay posts (ARG) with: (ARG)
  *
- * in: MAKE appcard ATestCardSignsTheAppInOnDemo
+ * in: MAKE appclose AMemberAsksToCloseTheAccount
+ *     MAKE appclose ASignedoutAppCannotAsk
+ *     MAKE appclose ADemoMemberAsksToCloseTheAccount
+ *     MAKE appcard ATestCardSignsTheAppInOnDemo
  *     MAKE appcard ACompanyCardSignsInItsCardholderActingForTheCompany
  *     MAKE appcard AMemberWithMFAWhoSkipsItOnDemoGetsNoPasscode
  *     MAKE appcard AMemberWithMFAWhoDoesNotSkipItOnDemoIsAskedForThePasscode
@@ -721,6 +740,8 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appmigrate ANonceClaimsNothingBeforeTheLegacyAppAsks
  *     MAKE appmigrate ABrowserClaimsTheCodeForTheLiveDashboard
  *     MAKE appmigrate ABrowserCannotClaimACashRegistersCodeWhichStaysGoodForTheStoreApp
+ *     MAKE cgpay TheNodeAppTellsTheStaffSomethingAboutAMember
+ *     MAKE cgpay TheNodeAppsSixthNoticeAboutAMemberInAnHourIsRefused
  *     MAKE appsignin AMemberSignsInToTheApp
  *     MAKE appsignin AMemberSignsInByEmailAddress
  *     MAKE appsignin AWrongPasswordGetsNoToken
@@ -743,8 +764,6 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appsignin SigningOutEverywhereEndsEveryDeviceAndItsTrust
  *     MAKE appsignin ANewPasswordSignsTheAppOutOnEveryDeviceAndEndsItsTrust
  *     MAKE appsignin AOnetimeCodeOpensALivePageOnce
- *     MAKE appsignin AOnetimeCodeWorksOnlyOnce
- *     MAKE appsignin AOnetimeCodeExpiresAfterAMinute
  *     MAKE appsignin APageOnAnotherSiteCannotBeAskedFor
  *     MAKE appsignin AProtocolrelativePageCannotBeAskedForEither
  *     MAKE appsignin SigningInListsTheAccountsTheMemberMayActFor
@@ -755,6 +774,8 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appsignin TheRightPasswordUnlocks
  *     MAKE appsignin AWrongPasswordDoesNotUnlock
  *     MAKE cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
+ *     MAKE cgpaysignupverify TheNodeAppCompletesSignupWithoutTheAgreement
+ *     MAKE cgpaysignupverify TheNodeAppCompletesSignupForAMemberWhoAcceptedTheAgreementAtSignup
  *     MAKE cgpaysignupverify TheNodeAppCompletesSignupWithAWeakPassword
  *     MAKE cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
  *     MAKE appdemo AVisitorGetsAFreshDemoAccount
@@ -882,8 +903,6 @@ function weEmailToMemberWithSubs($key, $email, $subs) {return t\findEmail($key, 
  *     MAKE appsignin SigningOutEverywhereEndsEveryDeviceAndItsTrust
  *     MAKE appsignin ANewPasswordSignsTheAppOutOnEveryDeviceAndEndsItsTrust
  *     MAKE appsignin AOnetimeCodeOpensALivePageOnce
- *     MAKE appsignin AOnetimeCodeWorksOnlyOnce
- *     MAKE appsignin AOnetimeCodeExpiresAfterAMinute
  *     MAKE appsignin APageOnAnotherSiteCannotBeAskedFor
  *     MAKE appsignin AProtocolrelativePageCannotBeAskedForEither
  *     MAKE appsignin TheAppOpensTheLiveSiteActingForAnotherAccount
@@ -931,6 +950,7 @@ function replyListIncludes($field, $want) {
  * we reply (ARG) with field error (ARG): (ARG)
  *
  * in: TEST cgpay TheNodeAppCompletesAVerifiedResetWithAWeakPassword
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupWithoutTheAgreement
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupWithAWeakPassword
  */
 function weReplyWithFieldError($wantStatus, $field, $index) {return weReplyWith($wantStatus, json_encode(['errors' => [$field => tr($index)]]));}
@@ -938,7 +958,8 @@ function weReplyWithFieldError($wantStatus, $field, $index) {return weReplyWith(
 /**
  * this server is demo
  *
- * in: MAKE appcard ATestCardSignsTheAppInOnDemo
+ * in: MAKE appclose ADemoMemberAsksToCloseTheAccount
+ *     MAKE appcard ATestCardSignsTheAppInOnDemo
  *     MAKE appcard ACompanyCardSignsInItsCardholderActingForTheCompany
  *     MAKE appcard AMemberWithMFAWhoSkipsItOnDemoGetsNoPasscode
  *     MAKE appcard AMemberWithMFAWhoDoesNotSkipItOnDemoIsAskedForThePasscode
@@ -951,6 +972,8 @@ function weReplyWithFieldError($wantStatus, $field, $index) {return weReplyWith(
  *     MAKE appdemo AnAddressThatMadeDemoAccountsThisHourGetsNoMore
  *     MAKE appdemo AfterDemoAccountsInADayNobodyGetsAnother
  *     MAKE appdemo UnusedDemoAccountsArePurged
+ *     MAKE appdemo APurgedDemoAccountsTransactionsGoToo
+ *     MAKE appdemo SettingUpTheStandardAccountsOnDemoEmailsAbeANewPassword
  */
 function thisServerIsDemo() {
   global $testOnly, $testDemo; if ($testOnly) return FALSE;
@@ -1003,7 +1026,9 @@ function replyStartsWithThisServersTag($field) {
 /**
  * member (ARG) has a token from server (ARG) kept as var (ARG)
  *
- * in: MAKE appcard ATokenFromAnotherServerIsRefused
+ * in: MAKE appclose Setup
+ *     MAKE appclose ADemoMemberAsksToCloseTheAccount
+ *     MAKE appcard ATokenFromAnotherServerIsRefused
  *     MAKE apptx Setup
  */
 function memberHasATokenFromServerKeptAsVar($who, $env, $var) {
@@ -1029,6 +1054,8 @@ function demoAccountsWereMadeToday($n) {
  * demo accounts are purged
  *
  * in: MAKE appdemo UnusedDemoAccountsArePurged
+ *     MAKE appdemo APurgedDemoAccountsTransactionsGoToo
+ *     MAKE appdemo NothingIsPurgedAnywhereButDemo
  */
 function demoAccountsArePurged() {
   global $testOnly; if ($testOnly) return FALSE;
@@ -1041,6 +1068,7 @@ function demoAccountsArePurged() {
  * member (ARG) is gone
  *
  * in: TEST appdemo UnusedDemoAccountsArePurged
+ *     TEST appdemo APurgedDemoAccountsTransactionsGoToo
  */
 function memberIsGone($who) {
   global $testOnly; if (!$testOnly) return FALSE;
@@ -1072,6 +1100,7 @@ function thisAddressMadeDemoAccountsThisHour($n) {
  * member (ARG) one-time password is (ARG)
  *
  * in: MAKE cgpaysignupverify Setup
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupWithoutTheAgreement
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupWithAWeakPassword
  */
 function memberOnetimePasswordIs($id, $pass) {
@@ -1092,7 +1121,6 @@ function memberOnetimePasswordIs($id, $pass) {
  *     MAKE appsignin APasscodeHandleExpiresAfterTenMinutes
  *     MAKE appsignin ATokenNotUsedForDaysStopsWorking
  *     MAKE appsignin ATokenInUseKeepsWorkingPastDays
- *     MAKE appsignin AOnetimeCodeExpiresAfterAMinute
  *     MAKE appregister AnUnlockEndsAfterTwoMinutesWithoutUse
  *     MAKE appregister AnUnlockInUseLasts
  *     MAKE appregister AnUnlockInUseEndsFiveMinutesAfterItBegan
@@ -1170,3 +1198,62 @@ function theTokenInVarIsSignedOutEverywhere($var) {
   db\q('UPDATE app_tokens SET trusted=0 WHERE uid=:uid', compact('uid'));
   return TRUE;
 }
+
+/**
+ * the standard accounts are set up
+ *
+ * in: MAKE appdemo SettingUpTheStandardAccountsOnDemoEmailsAbeANewPassword
+ *     MAKE appdemo ElsewhereAbeKeepsTheTestPassword
+ */
+function theStandardAccountsAreSetUp() {
+  global $testOnly; if ($testOnly) return FALSE;
+  require_once R_ROOT . '/admin/admin.inc';
+  \CG\Admin\makeTestAccounts();
+  return TRUE;
+}
+
+/**
+ * Abe's new password is emailed to (ARG)
+ *
+ * in: TEST appdemo SettingUpTheStandardAccountsOnDemoEmailsAbeANewPassword
+ */
+function abesNewPasswordIsEmailedTo($email) {
+  global $testOnly, $testEmails; if (!$testOnly) return FALSE;
+  foreach ($testEmails ?: [] as $m) {
+    if (!is_array($m['toEmail']) or key($m['toEmail']) != $email) continue;
+    if (preg_match('/: (\S{10})$/', nni($m['subs'], 'body'), $match)) return $match[1] != 'k' and abesPasswordIs($match[1]);
+  }
+  return FALSE;
+}
+
+/**
+ * Abe's password is (ARG)
+ *
+ * in: TEST appdemo ElsewhereAbeKeepsTheTestPassword
+ */
+function abesPasswordIs($pass) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  require_once DRUPAL_ROOT . '/includes/password.inc';
+  return user_check_password($pass, (object) ['pass' => db\get('pass', 'users', ['uid' => t\uid('.ZPA')])]);
+}
+
+/**
+ * we tell (ARG) CO (ARG) with subs: (ARG)
+ *
+ * in: TEST appclose AMemberAsksToCloseTheAccount
+ */
+function weTellCOWithSubs($id, $topic, $subs) {return t\weTellAdmin($topic, $subs, t\uid($id));}
+
+/**
+ * we tell no community admin about (ARG)
+ *
+ * in: TEST appclose ADemoMemberAsksToCloseTheAccount
+ */
+function weTellNoCommunityAdminAbout($id) {return t\noSuchEmail('tell-staff', r\acct(t\uid($id))->cttyA->email);}
+
+/**
+ * no email has (ARG)
+ *
+ * in: TEST transactions TheAppAsksToChargeACustomerWithABadProof
+ */
+function noEmailHas($text) {return t\noEmailHas($text);}

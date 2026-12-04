@@ -112,7 +112,6 @@ All POST-only, all require `X-CG-Internal-Token: <CGPAY_SSO_SECRET>` header, all
 | `/cgpay/lookup` | identifier (qid, email, phone, name) -> uid | `forms/cgpay/lookup.inc` |
 | `/cgpay/whoami` | session ssid -> `{uid, name, sponsored, menu}` | `forms/cgpay/whoami.inc` |
 | `/cgpay/grants` | grant CRUD from SvelteKit | `forms/cgpay/grants.inc` |
-| `/cgpay/people-autocomplete` | grantor typeahead | `forms/cgpay/peopleautocomplete.inc` |
 | `/cgpay/funders-export` | funder CSV export | `forms/cgpay/fundersexport.inc` |
 | `/cgpay/signup` | new-member signup -- create unverified Acct + email code | `forms/cgpay/signup.inc` |
 | `/cgpay/signup-verify` | confirm code + set password + create session | `forms/cgpay/signupverify.inc` |
@@ -120,7 +119,6 @@ All POST-only, all require `X-CG-Internal-Token: <CGPAY_SSO_SECRET>` header, all
 | `/cgpay/mfa` | store app sign-in step 2: emailed passcode -> token | `forms/cgpay/mfa.inc` |
 | `/cgpay/device` | token -> device credentials | `forms/cgpay/device.inc` |
 | `/cgpay/enter` | token -> one-time code for opening a live page | `forms/cgpay/enter.inc` |
-| `/cgpay/redeem` | one-time code -> uid and page (single use) | `forms/cgpay/redeem.inc` |
 | `/cgpay/account` | token + typed account -> that account's credentials (admins, or accounts the member may act for) | `forms/cgpay/account.inc` |
 | `/cgpay/unlock` | token + password again -> ok (before the app changes account or settings) | `forms/cgpay/unlock.inc` |
 
@@ -137,6 +135,8 @@ Phinx migrations under `db/migrations/`. Naming: `YYYYMMDDHHMMSS_snake_case_desc
 **Every database structure change is a Phinx migration** - no manual SQL. Each migration file documents its own change. A fresh install (`recreate.sh`) loads `db/startup.sql` and then runs all migrations, so anything not in a migration is missing on new installs. From time to time (before a release, not in every PR, since each run rewrites the whole file), run `db/make-startup.sh` to regenerate `db/startup.sql` from the old file plus all migrations; `phinxlog` marks them done, so they need not be archived. A new table must first be added to the script's KEEP or SKIP list. `cgmembers/rcredits/misc/pre-git-changes.log` is an old change log (mostly from before git), not a place to record schema changes.
 
 **Deleted-records archives:** a table with a corresponding deleted-records table (`x_<name>`, for example `u_relations` and `x_relations`) must get every structure change in both tables, in the same migration. Loop over both names; see `db/migrations/archived/20230811023357_thermometer.php` (`foreach (ray('u_company x_company') as $tnm)`).
+
+**Older code on a newer schema:** beta shares main's database, so a deploy to beta migrates production while main still runs the previous release (and a rollback runs older code too). Write every migration so the released code keeps working on the new schema: add tables, and columns that are nullable or have a default; never drop, rename or retype a column, table or view that released code uses. For a rename or removal, add the new name first, and drop the old one in a later migration, once main runs code that no longer uses it.
 
 **Names:** table names use underscores, but field names and other identifiers are camelCase (`txNotifyEmail`, not `tx_notify_email`).
 
@@ -160,7 +160,7 @@ Phinx migrations under `db/migrations/`. Naming: `YYYYMMDDHHMMSS_snake_case_desc
 - **Reading the results:** each run replaces the contents of the `test` table in the test database (the page `/sadmin/test-results/top=1` just shows it). Summary row: `SELECT value FROM test WHERE id<0` (ok count, and `no: _` when nothing failed). Failing scenarios: `SELECT value FROM test WHERE value LIKE '%FAIL....%'` (strip the HTML tags); the other rows have the step-by-step output.
 - **Expected state:** every scenario passes. A scenario turned off with `Skip` in a feature file is not a failure (each has a note saying why). Any failure is a regression: fix it or report it, and do not skip it to get green.
 - **Skips:** `Skip` switches a test off temporarily; it never fixes anything. Put the reason on the `Skip` line, end the skipped section with `Resume`, and take the `Skip` (and `Resume`) out as soon as the tests it covers should run again. Do not turn off several scenarios with one `Skip`: that would hide tests that were probably meant to come back, so make one skip per scenario. To list every current skip and commented-out scenario: `grep -rnE "^(Skip|#\s*Scenario)" cgmembers/rcredits --include=*.feature`.
-- **Test endpoint** (used by cgpay's Playwright tests): `testops()` in `forms/api.inc`, POST `<api base>/test` with `version` and `op`. Ops: `initialize` (reset the standard accounts; delete their stray txs and store-app sign-ins; turn MFA off), `rows` (`txs`, `tx_requests`, `grants` or `app_tokens` of those accounts), `update` (users table only), `mfaOn` (turn MFA on for one standard account), `passcode` (the passcode a store-app MFA handle says was emailed). Answers only on a developer's own machine (`isLOCAL`) and in the feature tests; every online server gets 403. Spec: `api/features/test.feature`. The legacy cgpay PWA depends on the existing `api.inc` ops: never remove or change one (add a new op instead).
+- **Test endpoint** (used by cgpay's Playwright tests): `testops()` in `forms/api.inc`, POST `<api base>/test` with `version` and `op`. Ops: `initialize` (reset the standard accounts; delete their stray txs and store-app sign-ins; turn MFA off), `rows` (`txs`, `tx_requests`, `grants` or `app_tokens` of those accounts), `update` (users table only), `mfaOn` (turn MFA on for one standard account), `passcode` (the passcode a store-app MFA handle says was emailed), `signups` (the accounts a scenario made by signing up, decoded: email and phone decrypted, flags, risks and steps by name, and the emailed one-time code), `clearSignups` (delete those accounts; cgpay's test fixture calls it before every scenario). Answers only on a developer's own machine (`isLOCAL`) and in the feature tests; every online server gets 403. Spec: `api/features/test.feature`. The legacy cgpay PWA depends on the existing `api.inc` ops: never remove or change one (add a new op instead).
 
 ## Conventions
 

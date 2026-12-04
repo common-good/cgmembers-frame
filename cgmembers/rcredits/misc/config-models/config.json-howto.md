@@ -70,6 +70,8 @@ For maximum security, the method list for "V" should include pp.
 *stripeSecret*   secret key for Stripe transaction processing
 *cgpayUrl*       URL of the cgpay web app
 *cgpaySsoSecret* an arbitrary 48-character random string, converted to base64, for our app to communicate with the server
+*appSocketPort*  the legacy app's websocket switchboard: public TLS port that installed legacy apps connect to directly (default 8081; 0 = none). Environments on one server need different ports, and beta (which shares main's config) never runs a switchboard
+*appSocketLocalPort* the switchboard's plain port on 127.0.0.1, which nginx proxies wss://<host>/app-socket to, and which the server's own notices (tellApp) use when set (default 0 = none)
 
 
 =================================================================================

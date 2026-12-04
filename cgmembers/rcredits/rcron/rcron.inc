@@ -204,7 +204,6 @@ function everyDay() {
   }
   
   queueNext('START'); // eachA seems to interfere with this and processing the queue is vital, so launch it first
-  if (isDEMO) {require_once R_ROOT . '/forms/cgpay/demo.inc'; w\purgeDemoAccounts();}
   db\q('DELETE FROM r_do WHERE completed<0 AND :NOW>-completed'); // completed<0 is -expiry time
 
   $cttys = db\q('SELECT uid AS ctty FROM users WHERE uid<0')->fetchCol();
@@ -235,13 +234,6 @@ X;
     unset($DBTX);
   }
   db\q('DELETE FROM x_txs2 WHERE amount=0'); // no need to track these
-  
-  // Nudge accounts that haven't had a transaction recently
-  $qtrAgo = strtotime('today -90 days');
-  foreach (ray('NEWARJ NEWBWN NEWCGO') as $qid) $omitUids[] = r\qo($qid)->id; // people who don't want to see the "whats up" message
-  $omitUids = join(',', $omitUids);
-  
-  queueEach('whatsup', "SELECT DISTINCT uid, u.:IS_CO as co, MAX(t.created) AS lastTx, activated FROM users u LEFT JOIN tx_entries e USING(uid) JOIN tx_hdrs t USING(xid) WHERE uid>:UID_CANON9 AND uid NOT IN ($omitUids) AND u.:IS_OK GROUP BY uid HAVING UNIX_TIMESTAMP(DATE(FROM_UNIXTIME(IFNULL(lastTx, activated)))) = $qtrAgo"); // do this just once per gap: inquire if no tx in 90 days
 }
 
 /**
@@ -771,6 +763,25 @@ function everyWeek() {
   db\q("UPDATE users SET minimum=IF(ABS($newMin)<.01, .01, $newMin) WHERE $refillable AND minimum<GREATEST(0, floor)"); // crawl out of debt
   db\q("UPDATE users SET minimum=minimum+saveWeekly WHERE $refillable AND saveWeekly>0 AND minimum>=GREATEST(0, floor)"); // build up savings
 //  db\q('UPDATE users SET savingsAdd=GREATEST(0, savingsAdd+saveWeekly) WHERE :IS_OK AND :HAS_BANK AND saveWeekly<>0'); // save or unsave
+  legacyUse();
+}
+
+/**
+ * Email the count of devices that used the old apps in the last 30 days (the old Android app and the legacy web app, apart), and of phones moved to the store app,
+ * so we know when the old apps' API, address and websocket port can go. Main only (and the tests). Stops once both counts are zero, after saying so once.
+ * Both old apps update r_boxes (channel TX_APP) on each call with a device; the legacy web app reports version 4.0.0 or later, the old Android app earlier ones.
+ * The store app's transactions write r_boxes too, with a code that is a token's deviceHash or "app<id>" (see cgpayTx()): those are not old-app use.
+ */
+function legacyUse() {
+  if (!isPRODUCTION and !test()) return;
+  $subs = ['since' => now() - 30 * DAY_SECS, 'store' => '^([0-9a-f]{64}|app[0-9]+)$'];
+  $count = fn($web) => (int) db\count('r_boxes', 'channel=:TX_APP AND access>:since AND code NOT REGEXP :store AND version' . ($web ? '>=' : '<') . '40000', $subs);
+  [$android, $web] = [$count(FALSE), $count(TRUE)];
+  $moved = db\q("SHOW TABLES LIKE 'app_migrations'")->fetchField() ? (int) db\count('app_migrations', 'claimed IS NOT NULL') : 0;
+  $total = $android + $web;
+  if (!$total and !getV('legacyUse', 1)) return; // zero again: said so already
+  setV('legacyUse', $total);
+  r\rMail('legacy-use', [LEGACY_USE_EMAIL => ADMIN_NAME], compact(ray('android web moved total')) + ['noFrame' => 1]); // no frame: it is about no member account
 }
 
 /**
@@ -806,14 +817,7 @@ X;
   if ($col = db\col('uid', 'users', 'NOT :IS_OK AND balance<>0')) r\tellAdmin(t('Closed account(s) with non-zero balance'), ray('uids', join(',', $col)));
 }
 
-/**
- * Ask the member what's up, if they haven't done anything for a month or more.
- */
-function whatsup($item) {
-  extract(just('uid lastTx co', $item));
-  $msg = 'whats up' . ($co ? '|co promo' : '');
-  r\acct($uid)->tellMisc($msg, ray('lastTx', fmtDt($lastTx)));
-}
+function whatsup($item) {} // no longer sent; kept so a task queued before the deploy does not stop the cron queue
 
 /**
  * Yearly

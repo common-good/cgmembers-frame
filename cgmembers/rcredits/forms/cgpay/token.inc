@@ -8,7 +8,7 @@ use CG\Util as u;
 
 /**
  * @file
- * Shared code of the store app's token sign-in endpoints (/cgpay/signin, mfa, device, account, enter, redeem, lock, unlock, claim). Sign-out (revoke) is node's own, see web/src/lib/server/app-token.ts.
+ * Shared code of the store app's token sign-in endpoints (/cgpay/signin, mfa, device, account, enter, lock, unlock, claim). Redeeming a one-time code and sign-out (revoke) are node's own, see web/src/lib/server/app-token.ts.
  *
  * The app signs in once and keeps a revocable token (only its sha256 is stored, in app_tokens). Every call
  * comes from the node server (X-CG-Internal-Token, like /cgpay/sso), never from the browser. Errors are JSON
@@ -153,7 +153,7 @@ function appOnly($row) {return $row ? ((int) ($row->onlyAcct ?? 0) ?: appRegiste
 function appRegisterOnly($row) {return ($row and $row->lockedTo and (appLocked($row) or $row->unlockedBy != $row->uid)) ? (int) $row->lockedTo : 0;}
 
 /**
- * Make a one-time code (good for APP_CODE_SECS) that opens the live page $to as the token's member, acting for $account (see /cgpay/redeem). Return the code.
+ * Make a one-time code (good for APP_CODE_SECS) that opens the live page $to as the token's member, acting for $account (node redeems it). Return the code.
  */
 function appCode($uid, $tokenId, $account, $to) {
   $code = bin2hex(random_bytes(16));

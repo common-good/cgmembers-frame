@@ -1164,6 +1164,15 @@ function noSuchEmail($index, $email) {
 }
 
 /**
+ * Say whether no email sent in this test includes the given text (in its parameters).
+ */
+function noEmailHas($text) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  foreach (nn($GLOBALS['testEmails']) ?: [] as $one) if (strhas(json_encode($one), $text)) return t\output("An email includes $text: " . pr($one));
+  return TRUE;
+}
+
+/**
  * See whether the specified email has been sent (by searching the log file)
  * @param string $index: email message index
  * @param string $email: the email address to find
@@ -1246,6 +1255,21 @@ function findEmail($index, $email, $subs) {
 }
 
 /**
+ * Say whether the given email to the given account or address has the expected reply-to address.
+ */
+function emailReplyTo($index, $email, $want) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  global $testEmails;
+
+  $email = strhas($email, '@') ? fixEmail($email) : r\acct(t\uid($email))->email;
+  foreach (nn($testEmails) ?: [] as $one) {
+    $to = is_array($one['toEmail']) ? key($one['toEmail']) : $one['toEmail'];
+    if ($one['index'] == $index and fixEmail($to) == $email) return eq('reply', strtolower($want), strtolower(preg_match_all('/<([^>]*)>/', $one['reply'], $m) ? join(', ', $m[1]) : $one['reply']));
+  }
+  return output("no \"$index\" email to $email");
+}
+
+/**
  * Say whether any email was sent to the given address.
  * @return FALSE if any email was sent, else TRUE.
  */
@@ -1290,6 +1314,7 @@ function postToPage($page, $args) {
 function memberVisitsPage($id, $page) { // pass options in URL
   global $testOnly; if ($testOnly) return FALSE;
   if (!t\login($id)) return FALSE;
+  global $testOp; $testOp = NULL; // a visit is not a post
   fixTestVars($page);
   t\pageForm($page);
   return TRUE;
@@ -1815,6 +1840,7 @@ function clear($ch = 0) {
     'r_user_industries',  // r_industries, users
     'app_codes',          // users
     'app_migrations',     // users
+    'device_trust',       // users
     'app_tokens',         // users
     'reset_codes',        // users
     'semaphore',          // -

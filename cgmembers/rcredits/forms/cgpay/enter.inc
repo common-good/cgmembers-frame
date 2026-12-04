@@ -8,7 +8,7 @@ require_once __DIR__ . '/token.inc';
 /**
  * /cgpay/enter: a one-time code (good for a minute) that opens a live page as the token's member, acting for the account the app has chosen.
  *   body: {token, to (path on the live site, default dashboard), account (uid or account code, default the member's own)}; 200 {code, to}; 401 {error: bad-token}; 403 {error: not-allowed | locked}
- * The node server trades the code for a session at /cgpay/redeem, so the live site's cookie is rebuilt from the token.
+ * The node server redeems the code itself (see app-token.ts in the cgpay repo), so the live site's cookie is rebuilt from the token.
  */
 function cgpayEnter() {
   if (($in = appIn()) === FALSE) return;

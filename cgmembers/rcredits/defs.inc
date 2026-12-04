@@ -40,7 +40,8 @@ define('isPRODUCTION', $stage == 'main'); // this includes beta, which symlinks 
 define('REAL_CARDS', !isDEMO); // every server but demo shows real (RC2.ME) cards, so the store app takes a test card as "switch to demo"
 define('isLOCAL', in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1']) and in_array($_SERVER['HTTP_HOST'] ?? '', ['localhost', '127.0.0.1']) and empty($_SERVER['HTTP_X_FORWARDED_FOR'])); // a developer's own machine, never an online server
 
-define('SOCKET_PORT', (int) config('appSocketPort', 8081)); // app websocket port (environments that share a server need different ones)
+define('SOCKET_PORT', (int) config('appSocketPort', 8081)); // switchboard's public TLS port, which installed legacy apps reach directly; 0 = none (envs that share a server need different ones)
+define('SOCKET_LOCAL_PORT', (int) config('appSocketLocalPort', 0)); // switchboard's plain port on 127.0.0.1, behind nginx's wss://<host>/app-socket; 0 = none
 const US_COUNTRY_ID = 1228; // United States (used in settings file and elsewhere)
 const CA_COUNTRY_ID = 1039; // Canada
 require_once __DIR__ . '/cg-settings.inc'; // custom settings for this community's CG server
@@ -91,7 +92,7 @@ define('STRIPE_SECRET', config('stripeSecret'));
 define('QBO_CREDS', config('qboCreds'));
 define('CLICKUP_CREDS', config('clickupCreds'));
 define('CGPAY_SSO_SECRET', config('cgpaySsoSecret', '')); // shared secret for the SvelteKit cgpay POC /cgpay/sso handoff; empty disables the endpoint
-define('CGPAY_URL', config('cgpayUrl', '')); // SvelteKit POC dashboard URL — if set, /dashboard redirects there so the new dashboard becomes the canonical landing place
+define('CGPAY_URL', rtrim(config('cgpayUrl', ''), '/')); // SvelteKit POC dashboard URL — if set, /dashboard redirects there so the new dashboard becomes the canonical landing place
 define('TURNSTILE_SECRET', config('turnstileSecret', '')); // Cloudflare Turnstile server-side secret used by /cgpay-signup to verify the captcha token; empty disables verification (fail-open for dev)
 define('TURNSTILE_SITEKEY', config('turnstileSitekey', '')); // Cloudflare Turnstile client-side sitekey; informational on PHP since the widget runs on node, but kept with the secret so both live in one place
 
@@ -182,6 +183,7 @@ const SLOGANS = 'for truth and justice,for community power,for community democra
 define('R_LAUNCH', strtotime('12/15/2013')); // original launch date
 const EMAIL_DOMAIN = CG_DOMAIN; // replace this with CG_DOMAIN when ready
 const SYS_EMAIL = 'system@' . EMAIL_DOMAIN; // old address so we don't get marked as spam (later at REGION_DOMAIN)
+const SUPPORT_EMAIL = 'support@' . EMAIL_DOMAIN; // replies to automatic emails go here
 const BOUNCE_EMAIL = 'bounce@' . EMAIL_DOMAIN; // old address so we don't get marked as spam (later at REGION_DOMAIN)
 const APP_URL = 'cg4.us/pay';
 const APP_SOCKET_URL = R_ROOT . '/rcron/app-socket.php';
@@ -841,6 +843,7 @@ $GLOBALS['emailSubjects'] = array(
   'annual-gift' => t('your chosen annual gift to %PROJECT'),
   'renew-backing' => t('your %PROJECT backing is ready to renew'),
   'confirm-signin' => t('Your One-time Passcode'),
+  'legacy-use' => t('Old CGPay apps: %total devices in the last 30 days'),
   'confirm-post' => t('Confirm your post to Offers & Needs'),
   'confirm-message' => t('Confirm your message'),
   'post-message' => t('Response to your Offers & Needs post'),

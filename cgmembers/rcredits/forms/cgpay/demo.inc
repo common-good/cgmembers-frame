@@ -8,7 +8,7 @@ require_once __DIR__ . '/token.inc';
 
 const DEMO_ACCOUNTS_PER_HOUR = 20; // per address
 const DEMO_ACCOUNTS_PER_DAY = 500; // in all, so changing addresses cannot fill the database either
-const DEMO_SOURCE = 'store app demo'; // marks the accounts for the purge of unused ones
+const DEMO_SOURCE = 'store app demo'; // marks the accounts the store app's demo sign-in made
 const DEMO_PURGE_DAYS = 7; // a demo account nobody has used for this long is deleted (an app review can take several days)
 
 /**
@@ -16,7 +16,7 @@ const DEMO_PURGE_DAYS = 7; // a demo account nobody has used for this long is de
  * Makes a fresh individual demo account, with some play money and no MFA, and signs in as it.
  *   body: {label, deviceKey, ip}
  *   200 {token, uid, admin, accounts}; 404 {error: not-demo} anywhere but demo; 429 {error: flooding}
- * The accounts carry source DEMO_SOURCE, so a purge can find the unused ones.
+ * The accounts carry source DEMO_SOURCE. Unused ones are deleted like any other demo account (see purgeDemoAccounts()).
  */
 function cgpayDemo() {
   if (($in = appIn()) === FALSE) return;
@@ -43,15 +43,28 @@ function cgpayDemo() {
 }
 
 /**
- * Delete the demo accounts made by /cgpay/demo that nobody has used for DEMO_PURGE_DAYS (older ones whose app tokens are idle that long).
- * Runs daily on demo (see everyDay()). Returns how many were deleted.
+ * Delete the demo server's accounts that nobody has used for $days days: any account but the system ones, admins and the standard
+ * test accounts (Abe One ... Ida Nine, among them the store reviewers' Bea Two, Citre and Eli Five). Used means created, signed in,
+ * seen on the site, used by the store app or in a transaction. An account's transactions go first (the balance triggers take them off
+ * the other side's balance too), then cg's own account deletion. Run daily on demo by admin/purgeDemo.php.
+ * @return [[uid, fullName, error], ...]: each account it tried, error '' when deleted
  */
-function purgeDemoAccounts() {
-  if (!appDemo()) return 0;
+function purgeDemoAccounts($days = DEMO_PURGE_DAYS) {
+  if (!appDemo()) return [];
   require_once R_ROOT . '/admin/admin.inc';
-  $old = now() - DEMO_PURGE_DAYS * DAY_SECS;
-  $source = DEMO_SOURCE;
-  $uids = db\col('uid', 'users u', 'source=:source AND created<:old AND NOT EXISTS (SELECT 1 FROM app_tokens t WHERE t.uid=u.uid AND t.lastUsed>=:old)', compact('source', 'old'));
-  foreach ($uids as $uid) {db\del('app_tokens', 'uid=:uid', compact('uid')); \CG\Admin\deleteUid($uid);}
-  return count($uids);
+  $old = now() - $days * DAY_SECS;
+  $keep = array_map(fn($l) => r\qo(TEST_QID_HD . $l)->id, str_split('ABCDEFGHI'));
+  $used = 'SELECT uid FROM app_tokens WHERE lastUsed>=:old UNION SELECT e.uid FROM tx_entries_all e JOIN tx_hdrs_all h USING(xid) WHERE h.created>=:old';
+  $uids = db\col('uid', 'users u', "uid>:UID_CANON9 AND uid<>:CGID AND uid NOT IN (:keep) AND NOT :IS_ADMIN AND uid NOT IN (SELECT uid FROM admins) AND GREATEST(created, access, login)<:old AND uid NOT IN ($used)", compact('old', 'keep'));
+
+  foreach ($uids as $uid) {
+    $nm = db\get('fullName', 'users', compact('uid'));
+    $xids = db\col('DISTINCT xid', 'tx_entries_all', 'uid=:uid OR agentUid=:uid', compact('uid')) ?: [0];
+    db\q('UPDATE tx_entries_all SET amount=0 WHERE deleted AND xid IN (:xids)', compact('xids')); // already off the balances: keeps the delete trigger from taking them off again
+    foreach (ray('tx_entries_all tx_disputes_all tx_hdrs_all') as $t) db\q("DELETE FROM $t WHERE xid IN (:xids)", compact('xids'));
+    \drupal_get_messages();
+    $ok = \CG\Admin\deleteUid($uid) === TRUE;
+    $res[] = [$uid, $nm, $ok ? '' : (strip_tags(join(' ', \drupal_get_messages()['error'] ?? [])) ?: 'not deleted')];
+  }
+  return $res ?? [];
 }

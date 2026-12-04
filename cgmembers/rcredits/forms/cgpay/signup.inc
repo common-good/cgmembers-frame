@@ -105,8 +105,6 @@ function cgpaySignup() {
     $errors['zip'] = tr($err);
   }
 
-  if (!$accepted) $errors['agreementAccepted'] = t('You must agree to the Common Good Agreement to continue.');
-
   if ($errors) return exitJson(['errors' => $errors], X_SYNTAX);
 
   $fullName = u\normalizeCase($fullName);
@@ -133,6 +131,7 @@ function cgpaySignup() {
   // what the legacy form marks
   $a->setRisk('rents');
   $a->stepDone('signup');
+  if ($accepted) $a->stepDone('agree'); // the older signup page asks for the Agreement here; the newer one asks at signup-verify
 
   // Food Fund promo marker: 'food' anywhere in the space-separated source2 list
   // means the visitor came through the Food Fund promo at some point before

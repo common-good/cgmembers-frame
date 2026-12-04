@@ -14,14 +14,35 @@ Setup:
 
 Scenario: The node app completes signup for a new account
   When cgpay posts "signup-verify" with:
+  | uid  | code              | newPassword     | agreementAccepted |*
+  | .ZPD | SignupCode-ZPD-32 | Tr0ub4dor&3xyz! | 1                 |
+  Then we reply "ok" with JSON values:
+  | next              |*1
+  | settings/verifyid |
+  And members have:
+  | uid  | signed | signedBy |*
+  | .ZPD | %now   | Dee Four |
+  And member ".ZPD" has "person" steps done: "signup agree verifyemail"
+  And member ".ZPD" steps left "verifyid photo contact preferences donate fund"
+
+# Rule: the member accepts the Agreement when setting the password, unless they accepted it at signup (the older signup page)
+
+Scenario: The node app completes signup without the Agreement
+  When cgpay posts "signup-verify" with:
+  | uid  | code              | newPassword     |*
+  | .ZPD | SignupCode-ZPD-32 | Tr0ub4dor&3xyz! |
+  Then we reply "syntax" with field error "agreementAccepted": "You must agree to the Common Good Agreement to continue."
+  And member ".ZPD" one-time password is "SignupCode-ZPD-32"
+
+Scenario: The node app completes signup for a member who accepted the Agreement at signup
+  Given member ".ZPD" has "person" steps done: "signup agree"
+  When cgpay posts "signup-verify" with:
   | uid  | code              | newPassword     |*
   | .ZPD | SignupCode-ZPD-32 | Tr0ub4dor&3xyz! |
   Then we reply "ok"
   And members have:
   | uid  | signed | signedBy |*
   | .ZPD | %now   | Dee Four |
-  And member ".ZPD" has "person" steps done: "signup agree verifyemail"
-  And member ".ZPD" steps left "verifyid photo contact preferences donate fund"
 
 # Rule: a weak password is refused and the code stays usable, so the member can try another
 

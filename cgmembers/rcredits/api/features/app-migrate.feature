@@ -226,16 +226,12 @@ Scenario: A browser claims the code for the live dashboard
   | version | deviceId | actorId | cardCode |*
   | 40206   | devA     | K6VMDCA | ccA      |
   And reply "code" is kept as var "code"
-  And cgpay posts "claim" with:
+  When cgpay posts "claim" with:
   | code  | web |*
   | %code | 1   |
-  And reply "code" is kept as var "enter"
-  When cgpay posts "redeem" with:
-  | code   |*
-  | %enter |
-  Then we reply "ok" with JSON values:
-  | uid  | account | to        |*1
-  | .ZPA | .ZPA    | dashboard |
+  Then these "app_codes":
+  | uid  | account | dest      | usedAt |*
+  | .ZPA | .ZPA    | dashboard | %NUL   |
   And these "app_tokens":
   | uid  | label | onlyAcct |*
   | .ZPA | web   | .ZPA     |

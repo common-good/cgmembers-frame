@@ -6,6 +6,8 @@ use CG\Backend as be;
 use CG\Util as u;
 use CG\Db as db;
 
+const MFA_SECS = 10 * MIN_SECS; // life of the emailed sign-in passcode
+
 /**
  * Completely redo the login form (see user_login() in user.module).
  */
@@ -60,15 +62,18 @@ function formSignin_validate($form, &$sta, $type = 'both') {
 
   if ($mfa) { // second page of signin (MFA)
     if (!$ray = u\decryRay($mfa)) return err(t('There was a problem with that page request.'));
-    extract(just('uid nonce', $ray));
-    if ($gotNonce != $nonce) {
+    extract(just('uid nonce expires', $ray));
+    if (now() > (int) $expires) return softErr(t('That passcode has expired. Please sign in again.'));
+    if (w\flooding($uid, $sta, $err)) return softErr($err);
+    $ok = hash_equals((string) $nonce, trim((string) $gotNonce));
+    w\updateFlood($sta, $ok, $err); // wrong passcodes count as failed sign-ins
+    if (!$ok) {
       $retry = nni($sta, 'retry', 0);
       if ($retry > 2) return softErr('bad nonce');
       $sta['retry'] = $retry + 1;
       return err('bad nonce', 'gotNonce');
     }
-    $a = r\acct($uid);
-    r\setCook($a->trustCook, $trust ? 1 : 0);
+    if ($trust) w\trustDevice($uid);
     $sta['input']['uid'] = $uid;
     
   } else { // first page of signin
@@ -82,7 +87,7 @@ function formSignin_validate($form, &$sta, $type = 'both') {
     if (!$uid = r\loginString($qid)) return say(t('bad login', '_a', atag('/settings/password')), 'qid');
     if (w\flooding($uid, $sta, $err)) return say($err, 'pass');
     $a = r\acct($uid);
-    $success = (isDEV and $uid == 1) ? !empty($a1pw = $a->pass) : ($a and $a->passwordOkay($pass, 'pass', $err)); // accept any nonempty admin pass on dev machine until admin pass is set to NULL ("$a1pw =" is required for this line to work)
+    $success = (isLOCAL and !test() and $uid == 1) ? !empty($a1pw = $a->pass) : ($a and $a->passwordOkay($pass, 'pass', $err)); // any admin pass on a developer's own machine, not in tests ("$a1pw =" is required for this line to work)
     w\updateFlood($sta, $success, $err); // should be before pw2 and vKeyE checks
     if (!$success) return say($err, 'qid');
     if (isPRODUCTION and $a->admin and !u\strongPass($pass, u\pwAvoid($a))) return say(t('Your administrator password is too weak. Please <a>reset it</a> and choose a strong one (for example 10 characters with capitals, lower case, digits and punctuation).', '_a', atag('/settings/password')), 'qid');
@@ -129,12 +134,12 @@ function mfa($mfa, $then) {
 }
 
 function preMFA($uid, $then) {
-  $a = r\acct($uid);
-  if (r\cook($a->trustCook)) return TRUE; // this device is trusted for this account, so don't do MFA
+  if (w\deviceTrusted($uid)) return TRUE; // this browser is trusted for this account, so don't do MFA
 
   $nonce = u\randomString(8, 'digits') . ''; // tests get confused unless this is a string
   r\rMail('confirm-signin', $uid, compact('nonce'));
   $uid = $uid . ''; // tests get confused unless this is a string
-  $mfa = u\cryRay(compact(ray('uid nonce')));
+  $expires = (now() + MFA_SECS) . '';
+  $mfa = u\cryRay(compact(ray('uid nonce expires')));
   return go('signin/' . http_build_query(compact(ray('mfa then'))));
 }

@@ -237,11 +237,11 @@ function clickWhich(fid, id, text, frm) {
  * @param string restrict: MySQL restrictions, if any
  */
 function suggestWho(sel, restrict) {
+  var plain = function(s) { return s.normalize ? s.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : s; }; // ignore accents: "jose" finds a name with an accented e, and the other way round
   var members = new Bloodhound({
     identify: function(obj) { return obj.uid; },
-    datumTokenizer: Bloodhound.tokenizers.obj.whitespace('nm'),
-//    datumTokenizer: Bloodhound.tokenizers.whitespace,
-    queryTokenizer: Bloodhound.tokenizers.whitespace,
+    datumTokenizer: function(obj) { return Bloodhound.tokenizers.whitespace(plain(obj.nm)); },
+    queryTokenizer: function(q) { return Bloodhound.tokenizers.whitespace(plain(q)); },
     prefetch: {
       url: ajaxUrl + '?op=suggestWho&data={"restrict":"' + restrict + '"}&sid=' + ajaxSid,
       cache: false
