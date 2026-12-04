@@ -1255,6 +1255,21 @@ function findEmail($index, $email, $subs) {
 }
 
 /**
+ * Say whether the given email to the given account or address has the expected reply-to address.
+ */
+function emailReplyTo($index, $email, $want) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  global $testEmails;
+
+  $email = strhas($email, '@') ? fixEmail($email) : r\acct(t\uid($email))->email;
+  foreach (nn($testEmails) ?: [] as $one) {
+    $to = is_array($one['toEmail']) ? key($one['toEmail']) : $one['toEmail'];
+    if ($one['index'] == $index and fixEmail($to) == $email) return eq('reply', strtolower($want), strtolower(preg_match_all('/<([^>]*)>/', $one['reply'], $m) ? join(', ', $m[1]) : $one['reply']));
+  }
+  return output("no \"$index\" email to $email");
+}
+
+/**
  * Say whether any email was sent to the given address.
  * @return FALSE if any email was sent, else TRUE.
  */
