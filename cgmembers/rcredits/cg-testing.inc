@@ -1757,6 +1757,11 @@ function SERVER($key, $value = NULL) {
 }
 
 /**
+ * Set a config.json value for the rest of the scenario (clear() puts the file's values back).
+ */
+function configIs($k, $v) {global $configRay; $configRay[$k] = $v; return TRUE;}
+
+/**
  * Fake $_POST params for testing
  */
 function POST($values = NULL) {
@@ -1782,6 +1787,7 @@ function clear($ch = 0) {
   global $newThresholds; unset($newThresholds);
   global $testRewardStep; $testRewardStep = 500;
   global $T_POST; $T_POST = $_POST = []; // setting $_GET=[] makes things go kaflooey
+  global $configRay; static $config0; $configRay = $config0 ??= $configRay; // undo a scenario's config changes (see configIs)
 
   $vars = 'lastGo formOut formArray formSta testOp testConfirmation testLink tChecked tRadios testEmails rAPIResult testWho nextCode testSeq testFirst testThen testQr testVars testRecs boxId testShowAux testDemo';
   foreach (ray($vars) as $k) { global $$k; $$k = NULL; }
