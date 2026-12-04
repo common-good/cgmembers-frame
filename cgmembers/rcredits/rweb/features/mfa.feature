@@ -19,8 +19,8 @@ Scenario: A member visits the member site
 Scenario: A member signs in with account ID on the member site with MFA
   Given next random code is "987654"
   And var "mfa" encrypts:
-  | uid  | nonce     |*
-  | .ZZA | %nextCode |
+  | uid  | nonce     | expires    |*
+  | .ZZA | %nextCode | %now+10min |
   When member "?" completes "signin" with:
   | qid  | pass |*
   | .ZZA | a1   |
@@ -39,8 +39,8 @@ Scenario: A member signs in with account ID on the member site with MFA
 Scenario: A member types the wrong nonce
   Given next random code is "987654"
   And var "mfa" encrypts:
-  | uid  | nonce     |*
-  | .ZZA | %nextCode |
+  | uid  | nonce     | expires    |*
+  | .ZZA | %nextCode | %now+10min |
   When member "?" completes "signin" with:
   | qid  | pass |*
   | .ZZA | a1   |
@@ -49,3 +49,53 @@ Scenario: A member types the wrong nonce
   | .ZZA | %mfa |      | 999999   |       |
   Then member is logged out
   And we say "error": "bad nonce"
+
+Scenario: A member trusts this browser
+  Given next random code is "987654"
+  And var "mfa" encrypts:
+  | uid  | nonce     | expires    |*
+  | .ZZA | %nextCode | %now+10min |
+  When member "?" completes "signin/mfa=%mfa" with:
+  | uid  | mfa  | then | gotNonce | trust |*
+  | .ZZA | %mfa |      | 987654   | 1     |
+  Then member ".ZZA" is logged in
+  And count "device_trust" is 1
+
+  Given member is logged out
+  When member "?" completes "signin" with:
+  | qid  | pass |*
+  | .ZZA | a1   |
+  Then member ".ZZA" is logged in
+  And we redirect to "%CGPAY_URL"
+
+Scenario: A browser we did not give a key to is asked for the passcode
+  Given cookie "trust-NEWZZA" is "1"
+  And cookie "cgDevice" is "abc123"
+  And next random code is "987654"
+  And var "mfa" encrypts:
+  | uid  | nonce     | expires    |*
+  | .ZZA | %nextCode | %now+10min |
+  When member "?" completes "signin" with:
+  | qid  | pass |*
+  | .ZZA | a1   |
+  Then we redirect to "signin/mfa=%mfa"
+  And member is logged out
+
+Scenario: A member types the passcode too late
+  Given var "mfa" encrypts:
+  | uid  | nonce    | expires   |*
+  | .ZZA | 987654   | %now-1min |
+  When member "?" completes "signin/mfa=%mfa" with:
+  | uid  | mfa  | then | gotNonce | trust |*
+  | .ZZA | %mfa |      | 987654   |       |
+  Then member is logged out
+  And we say "error": "That passcode has expired. Please sign in again."
+
+Scenario: A new password ends every browser's trust
+  Given these "device_trust":
+  | uid  | deviceHash | created |*
+  | .ZZA | abc        | %now    |
+  When member ".ZZA" completes "settings/security/change-password" with:
+  | pass | pw              |*
+  | a1   | Tq8-vRw2#nZp5Lk |
+  Then count "device_trust" is 0
