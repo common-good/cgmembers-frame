@@ -16,7 +16,9 @@ Scenario: The node app completes signup for a new account
   When cgpay posts "signup-verify" with:
   | uid  | code              | newPassword     | agreementAccepted |*
   | .ZPD | SignupCode-ZPD-32 | Tr0ub4dor&3xyz! | 1                 |
-  Then we reply "ok"
+  Then we reply "ok" with JSON values:
+  | next              |*1
+  | settings/verifyid |
   And members have:
   | uid  | signed | signedBy |*
   | .ZPD | %now   | Dee Four |
