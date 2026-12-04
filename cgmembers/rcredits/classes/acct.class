@@ -1185,13 +1185,13 @@ EOF;
     $a = $this;
     if ($a->oneTimePass) {
       extract(just('pass expires', $a->oneTimePass));
-      if ($password == nn($pass)) return ($a->admin or now() < nn($expires)) ?: !($err = 'pass expired');
+      if (strlen($pass = (string) nn($pass)) and hash_equals($pass, (string) $password)) return ($a->admin or now() < nn($expires)) ?: !($err = 'pass expired');
     }
 
     if (!strlen($a->$passFieldName??'')) return !$err = 'password required';
     require_once DRUPAL_ROOT . '/includes/password.inc';
     $hash = \_password_crypt('sha512', $password, $a->$passFieldName);
-    return ($hash and $a->$passFieldName == $hash) ?: (!$err = t('bad login', '_a', w\atag('/settings/password')));
+    return ($hash and hash_equals((string) $a->$passFieldName, (string) $hash)) ?: (!$err = t('bad login', '_a', w\atag('/settings/password')));
   }
   
   /**

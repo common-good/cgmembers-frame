@@ -119,7 +119,7 @@ function accountInfo($a, $name, $version) {
   $accountId = qr\url($a, 'main');
   $cardCode = $a->cardCode();
   $toCry = (+$version < 40200 ? '' : "$a->mainQid/") . now() . "/$name"; // < 40200 is for testing conversion
-  $deviceId = (isDEV or isDEMO) ? (nn($nextCode) ?: 'dev' . $a->fullName[0]) : base64_encode(u\cryPP($toCry, 'private')); // prove to customer who they're dealing with when offline
+  $deviceId = testDevices() ? (nn($nextCode) ?: 'dev' . $a->fullName[0]) : base64_encode(u\cryPP($toCry, 'private')); // prove to customer who they're dealing with when offline
   $qr = myQr($a);
   $selling = $isCo ? explode("\n", $a->selling) : NULL;
   require_once R_ROOT . '/forms/cgpay/token.inc';
@@ -301,7 +301,7 @@ function transactions($params) {
   }
 
   if (!$anyProof) { // bad proof
-    r\tellAdmin('bad proof', compact(ray('version testProofWanted testProofWantedUndo testProofWantedPay testProofWantedPayUndo actorId amount otherId cardCode created offline')));
+    r\tellAdmin('bad proof', compact(ray('version actorId amount otherId created offline')));
     if (test()) f('t.output', "Wanted proof: $testProofWanted or $testProofWantedUndo or $testProofWantedPay or $testProofWantedPayUndo, got: $gotProof");
     return badTx($a, $params, t('bad proof'), X_SYNTAX);
   }
@@ -450,6 +450,7 @@ function resetTestAccts($uidMin, $uidMax) {
   db\q('DELETE h,e FROM tx_hdrs_all h INNER JOIN tx_entries_all e USING (xid) WHERE uid ' . $in); // including txs that were deleted before
   foreach ($own as $t => $where) db\q("DELETE FROM $t WHERE $where");
   foreach ($more as $t) if (db\q('SHOW TABLES LIKE :t', ['t' => $t])->fetchField()) db\q("DELETE FROM $t WHERE uid $in");
+  db\q("DELETE FROM changes WHERE `table`='users' AND rid $in"); // what the accounts' updates logged
   if (nni($snap, 'v') == $v) {
     foreach ($snap['rows'] as $t => $rows) foreach ($rows as $row) {
       if ($t == 'admins') unset($row['id']); // a counter only, and a row outside the test accounts may hold it by now
@@ -515,10 +516,10 @@ function testops($params) {
       
     case 'rows':
       foreach (ray('fieldList table') as $k) if (!$$k = nni($params, $k)) return exitJust(X_SYNTAX);
-      $wheres = ['txs' => "uid1 $uidCrit AND uid2 $uidCrit ORDER BY xid", 'grants' => "uid $uidCrit ORDER BY id", 'tx_requests' => "payer $uidCrit AND payee $uidCrit ORDER BY nvid", 'app_tokens' => "uid $uidCrit ORDER BY id", 'users' => "uid $uidCrit ORDER BY uid"];
+      $wheres = ['txs' => "uid1 $uidCrit AND uid2 $uidCrit ORDER BY xid", 'grants' => "uid $uidCrit ORDER BY id", 'tx_requests' => "payer $uidCrit AND payee $uidCrit ORDER BY nvid", 'app_tokens' => "uid $uidCrit ORDER BY id", 'users' => "uid $uidCrit ORDER BY uid", 'changes' => "`table`='users' AND rid $uidCrit ORDER BY id"];
       if (!$where = nni($wheres, $table)) return exitJust(X_SYNTAX);
       try {
-        $rows = db\rows('*', $table, $where);
+        $rows = db\rows($table == 'users' ? 'uid,name,fullName,flags,steps,data,activated,tickle,floor,balance' : '*', $table, $where); // not the encrypted blobs: they are not JSON-safe
         if ($table == 'txs') $rows = json_decode(str_replace('actorId', 'actorUid', json_encode($rows))); // we really ought to rename the field
         return exitJson($rows, X_OK);
       } catch (\Exception $er) {
@@ -538,7 +539,7 @@ function testops($params) {
       foreach (ray('table keyedValues') as $k) if (!$$k = nni($params, $k)) return exitJust(X_SYNTAX);
       if (!in($table, 'users app_tokens')) return exitJust(X_SYNTAX);
       if (!$ray = json_decode($keyedValues)) return exitJust(X_SYNTAX);
-      $special = SECURE_FLDS . ' ' . VSECURE_FLDS; // encrypted fields (bankAccount, for example) go through the account object
+      $special = SECURE_FLDS . ' ' . VSECURE_FLDS . ' ' . DATA_FLDS . ' ' . B_LIST; // encrypted fields (bankAccount, for example), fields kept in the data field (task, stepsLeft, snap) and flag bits by name go through the account object
       foreach ($ray as $row) {
         $row = (array) $row;
         if ($sp = just($special, $row)) r\acct($row['uid'])->update($sp);
@@ -666,6 +667,11 @@ function decodeDevice($device) {
 }
 
 /**
+ * Say whether short test device ids (devA) are given out and accepted: only in tests and on a developer's own machine.
+ */
+function testDevices() {return test() or isLOCAL;}
+
+/**
  * Return the customer's account photo.
  */
 function photoReturn($pic) {
@@ -698,7 +704,7 @@ function authOk($arg, $params, $requireActive, $noBox = FALSE) {
   if ($deviceId = nni($params, 'deviceId')) { // identify user if deviceId specified
     if (!$actorId = nni($params, 'actorId')) return exitJust(X_SYNTAX);
     if (!$mya = getAcct($actorId, FALSE, $requireActive)) return exitJust(X_UNAUTH);
-    if ($deviceId == 'dev' . $mya->fullName[0] and !isPRODUCTION) { // for example devA
+    if ($deviceId == 'dev' . $mya->fullName[0] and testDevices()) { // for example devA
       // accept it when testing
     } else {
       list ($qid, $two) = decodeDevice($deviceId); // pre 40200 app had just time/fullName (now qid/time/fullName)

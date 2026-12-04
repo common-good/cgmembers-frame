@@ -354,11 +354,10 @@ function charge($args, $type = 'charge') {
   $code = $a->cardCode();
   $hashOfTx = u\hash($wanted = "$mya->mainQid$amount$member$code$created");
   if ($proof != $hashOfTx) if (!$force or $a->badOldProof($proof, $wanted, $created)) {
-    r\tellAdmin('bad proof', compact(ray('version proof hashOfTx agent amount member code created force')));
+    r\tellAdmin('bad proof', compact(ray('version agent amount member created force')));
     if (test() or $version > 218 ) {
       if (test()) f('t.output', "Should be proof of $wanted");
-      $err = test() ? t('bad proof') : t('bad proof (wanted %hashOfTx as hash of %wanted', compact('hashOfTx', 'wanted'));
-      return badTx($args, $name, $err);
+      return badTx($args, $name, t('bad proof'));
     }
   }
 
