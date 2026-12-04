@@ -1647,7 +1647,7 @@ function createUsdTransfer($a, $amount, $options = []) {
   u\EXPECT(compact(ray('a amount options')), 'acct int|float assoc');
   global $channel; 
   
-  extract(just('created completed pid cat purpose deposit bankAccount recursId flags', $options, NULL));
+  extract(just('created completed pid cat purpose deposit bankAccount recursId flags txCreated', $options, NULL));
 
   $payee = $a->id;
   u\setDft($created, now());
@@ -1660,7 +1660,7 @@ function createUsdTransfer($a, $amount, $options = []) {
   : [E_BANK, 0, $amount >= 0 ? UID_BANK : UID_BANK, nni($a->vsecure, 'bankAccount', NULL)];
   if (!($bankAccount or $deposit or ($pid and $amount < 0))) u\FAIL('bad bank account in bank transfer request: ' . pr($options + compact('payee')));
 
-  $tx0 = ray('goods flags actorId actorAgentId channel created recursId', FOR_USD, $flags ?: 0, $payee, $payee, $channel, $created, $recursId);
+  $tx0 = ray('goods flags actorId actorAgentId channel created recursId', FOR_USD, $flags ?: 0, $payee, $payee, $channel, $txCreated ?: $created, $recursId); // txCreated: when the member asked, if offline (the request counts as made when it arrives)
   $tx = new r\Tx($tx0);
   $cat1 = u\getBit($flags, B_CC) ? r\nick2cat('POOL-A') : NULL; // set this here because bank and outer are not handled by form setCats and be\setCat()
   $cat2 = is_array($cat) ? $cat[1] : $cat;

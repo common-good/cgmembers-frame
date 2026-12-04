@@ -311,7 +311,8 @@ function transactions($params) {
   foreach (ray('pending offline') as $k) $params[$k] = $$k = ($$k == 'true'); // make these bool, modify params for error
   if (test()) $proof = $proof ? u\hash($gotProof = $proof) : $proof;
 
-  $a = getAcct($otherId, FALSE, FALSE, $err); // an inactive account is still named in a refused offline transaction's record
+  $err = '';
+  $a = ($bank = r\acct(UID_BANK) and $otherId === $bank->mainQid) ? $bank : getAcct($otherId, FALSE, FALSE, $err); // an inactive account is still named in a refused offline transaction's record; the bank: a transfer (see bankTx)
   if ($a and !$a->ok) $err = t('That account is not active.');
   if ($err) return $offline ? badTx($a, $params, $err) : postErr($err);
   $cardCode = $a->cardCode();
@@ -335,6 +336,8 @@ function transactions($params) {
     return badTx($a, $params, t('bad proof'), X_SYNTAX);
   }
   
+  if (r\isBank($a->id)) return bankTx($amount, $created, !$proofOk and !$proofOkPay);
+
   $goods = nni($params, 'cash') ? FOR_USD : FOR_GOODS; $selfhelp = FALSE; // cash: an exchange for cash (only from the store app)
   $info = ray('created uid1 uid2 amt goods for2', $created, $a->id, $mya->id, $amount, $goods, $description);
   
@@ -380,6 +383,31 @@ function transactions($params) {
   $balance = ($z->ok and !$pending and !$a->secret) ? ['balance' => round($a->balance, 2)] : []; // the other account's new balance, for the cashier to tell a customer who has only a card
   return exitJson(ray('ok message', $z->ok, $selfhelp ? 'selfhelp tx' : $z->msg) + $balance, X_OK);
 }
+
+/**
+ * A transfer between the account and its bank, sent like a transaction (from the store app; amount positive: from the bank, negative: to it).
+ * A request sent again (same account, amount and created) makes no second transfer. A transfer is canceled (see cancelTransfers), never undone.
+ */
+function bankTx($amount, $created, $undo) {
+  global $mya;
+  if ($undo) return postErr(t('A bank transfer can be canceled while it waits, but not undone.'));
+  $amount = round($amount, 2);
+  if (db\exists('tx_hdrs h JOIN txs2 t USING(xid)', 'h.actorId=:id AND h.created=:created AND t.amount=:amount', ray('id created amount', $mya->id, $created, $amount))) return exitJson(ray('ok message', TRUE, t('Your transfer request is in.')), X_OK);
+  return bankRequest($mya, $amount, $created);
+}
+
+/**
+ * Ask for a transfer between the account and its bank, if the rules allow it (see transferErr), and reply {ok, message} as /api/transactions does.
+ * @param int $created: when the member asked, if not now (a request the store app took offline)
+ */
+function bankRequest($a, $amount, $created = NULL) {
+  include_once R_ROOT . '/forms/get.inc';
+  if ($err = transferErr($a, $amount)) return postErr(plainMsg(tr($err[0], $err[1])));
+  list ($xid, , , $report) = $a->bank($amount, t('as soon as possible'), ray('explicit txCreated', TRUE, $created));
+  return exitJson(ray('ok message xid', TRUE, plainMsg($report), (int) $xid), X_OK);
+}
+
+function plainMsg($s) {return trim(html_entity_decode(strip_tags($s), ENT_QUOTES));}
 
 /**
  * POST /info (CQP, count)
