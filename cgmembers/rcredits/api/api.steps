@@ -46,6 +46,7 @@ function extraSetup() {
  *     MAKE accounts ALegacyAgentSignsInToTheApp
  *     MAKE appcard Setup
  *     MAKE cgpay Setup
+ *     MAKE appmigrate Setup
  *     MAKE appsignin Setup
  *     MAKE cgpaysignupverify Setup
  *     MAKE info Setup
@@ -105,6 +106,14 @@ function balances($list) {return t\balances($list);}
  *     MAKE cgpay TheNodeAppCompletesAResetTooLate
  *     MAKE cgpay TheNodeAppCompletesAVerifiedResetWithAShortPassword
  *     MAKE cgpay TheNodeAppCompletesAVerifiedResetWithAWeakPassword
+ *     MAKE appmigrate Setup
+ *     TEST appmigrate ALegacyDeviceAsksToMoveToTheStoreApp
+ *     TEST appmigrate ACompanysCashRegisterKeepsItsMode
+ *     TEST appmigrate ACompanysSelfserveCashRegisterStaysSelfserve
+ *     TEST appmigrate ACompanyDeviceThatCouldAlwaysPayBecomesOwneroperated
+ *     TEST appmigrate TheStoreAppClaimsTheCode
+ *     TEST appmigrate AMovedCashRegisterLocksToItsCompany
+ *     TEST appmigrate ABrowserClaimsTheCodeForTheLiveDashboard
  *     MAKE cgpay TheNodeAppsSixthNoticeAboutAMemberInAnHourIsRefused
  *     MAKE appsignin Setup
  *     TEST appsignin AMemberSignsInToTheApp
@@ -222,6 +231,23 @@ function appGetsWith($url, $params, $method = 'get') {
  *     MAKE accounts AMemberTriesToSignInWithoutANonexistentAccountIdentifier
  *     MAKE accounts AMemberTriesToSignInWithoutATotallyBadIdentifier
  *     MAKE accounts AMemberTriesToSignInWithoutABadPassword
+ *     MAKE appmigrate ALegacyDeviceAsksToMoveToTheStoreApp
+ *     MAKE appmigrate ALegacyDeviceWithTheWrongCardCodeCannotMove
+ *     MAKE appmigrate AskingAgainReplacesTheCode
+ *     MAKE appmigrate ACompanysCashRegisterKeepsItsMode
+ *     MAKE appmigrate ACompanysSelfserveCashRegisterStaysSelfserve
+ *     MAKE appmigrate ACompanyDeviceThatCouldAlwaysPayBecomesOwneroperated
+ *     MAKE appmigrate SomeoneWhoDoesNotManageTheCompanyCannotMoveItsDevice
+ *     MAKE appmigrate TheStoreAppClaimsTheCode
+ *     MAKE appmigrate TheStoreAppClaimsACashRegistersCode
+ *     MAKE appmigrate AMovedCashRegisterLocksToItsCompany
+ *     MAKE appmigrate ACodeIsClaimedOnlyOnceAndTheDeviceMovesNoMore
+ *     MAKE appmigrate ACodeExpiresAfterADay
+ *     MAKE appmigrate TheClaimedTokenOpensNoOtherAccount
+ *     MAKE appmigrate TheStoreAppClaimsByItsNonce
+ *     MAKE appmigrate AskingToMoveDoesNotCountAsUsingTheLegacyApp
+ *     MAKE appmigrate ABrowserClaimsTheCodeForTheLiveDashboard
+ *     MAKE appmigrate ABrowserCannotClaimACashRegistersCodeWhichStaysGoodForTheStoreApp
  *     MAKE info TheAppAsksForRecentTransactions
  *     MAKE info TheAppAsksForRecentTransactionsWithAMissingParameter
  *     MAKE info TheAppAsksForRecentTransactionsWithABadActorId
@@ -404,6 +430,8 @@ function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs)
  *     TEST cgpay TheNodeAppCompletesAResetForTheWrongAccount
  *     TEST cgpay TheNodeAppCompletesAResetTooLate
  *     TEST cgpay TheNodeAppCompletesAVerifiedResetWithAShortPassword
+ *     TEST appmigrate ALegacyDeviceWithTheWrongCardCodeCannotMove
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupForAMemberWhoAcceptedTheAgreementAtSignup
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
  *     TEST info TheAppAsksForRecentTransactionsWithABadActorId
@@ -432,6 +460,7 @@ function memberStepsLeft($id, $left0) { return t\stepsLeft($id, $left0); }
  * in: MAKE accounts Setup
  *     MAKE accounts ALegacyAgentSignsInToTheApp
  *     MAKE appcard Setup
+ *     MAKE appmigrate Setup
  *     MAKE appsignin Setup
  *     MAKE cgpaysignupverify Setup
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
@@ -473,6 +502,19 @@ function testOpWith($op, $args) {
  *     TEST appcard ARealCardIsRefusedOnDemo
  *     TEST appcard ACardWithAWrongCardCodeIsRefused
  *     TEST appcard ATokenFromAnotherServerIsRefused
+ *     TEST appmigrate ALegacyDeviceAsksToMoveToTheStoreApp
+ *     TEST appmigrate AskingAgainReplacesTheCode
+ *     TEST appmigrate SomeoneWhoDoesNotManageTheCompanyCannotMoveItsDevice
+ *     TEST appmigrate TheStoreAppClaimsTheCode
+ *     TEST appmigrate TheStoreAppClaimsACashRegistersCode
+ *     TEST appmigrate AMovedCashRegisterLocksToItsCompany
+ *     TEST appmigrate ACodeIsClaimedOnlyOnceAndTheDeviceMovesNoMore
+ *     TEST appmigrate ACodeExpiresAfterADay
+ *     TEST appmigrate TheClaimedTokenOpensNoOtherAccount
+ *     TEST appmigrate TheStoreAppClaimsByItsNonce
+ *     TEST appmigrate ANonceClaimsNothingBeforeTheLegacyAppAsks
+ *     TEST appmigrate ABrowserClaimsTheCodeForTheLiveDashboard
+ *     TEST appmigrate ABrowserCannotClaimACashRegistersCodeWhichStaysGoodForTheStoreApp
  *     TEST cgpay TheNodeAppsSixthNoticeAboutAMemberInAnHourIsRefused
  *     TEST appsignin AMemberSignsInToTheApp
  *     TEST appsignin AMemberSignsInByEmailAddress
@@ -581,6 +623,9 @@ function weReplyWithJSONValues($wantStatus, $want) {
  *     TEST cgpay TheNodeAppCompletesAResetThatWasNeverVerified
  *     TEST cgpay TheNodeAppCompletesAVerifiedResetWithAShortPassword
  *     TEST cgpay TheNodeAppCompletesAVerifiedResetWithAWeakPassword
+ *     TEST appmigrate ALegacyDeviceWithTheWrongCardCodeCannotMove
+ *     TEST appmigrate AskingAgainReplacesTheCode
+ *     TEST appmigrate AskingToMoveDoesNotCountAsUsingTheLegacyApp
  *     TEST appsignin AMemberSignsInToTheApp
  *     TEST appsignin AWrongPasswordGetsNoToken
  *     TEST appsignin AnUnknownAccountGetsNoToken
@@ -713,6 +758,17 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE cgpay TheNodeAppCompletesAResetTooLate
  *     MAKE cgpay TheNodeAppCompletesAVerifiedResetWithAShortPassword
  *     MAKE cgpay TheNodeAppCompletesAVerifiedResetWithAWeakPassword
+ *     MAKE appmigrate AskingAgainReplacesTheCode
+ *     MAKE appmigrate TheStoreAppClaimsTheCode
+ *     MAKE appmigrate TheStoreAppClaimsACashRegistersCode
+ *     MAKE appmigrate AMovedCashRegisterLocksToItsCompany
+ *     MAKE appmigrate ACodeIsClaimedOnlyOnceAndTheDeviceMovesNoMore
+ *     MAKE appmigrate ACodeExpiresAfterADay
+ *     MAKE appmigrate TheClaimedTokenOpensNoOtherAccount
+ *     MAKE appmigrate TheStoreAppClaimsByItsNonce
+ *     MAKE appmigrate ANonceClaimsNothingBeforeTheLegacyAppAsks
+ *     MAKE appmigrate ABrowserClaimsTheCodeForTheLiveDashboard
+ *     MAKE appmigrate ABrowserCannotClaimACashRegistersCodeWhichStaysGoodForTheStoreApp
  *     MAKE cgpay TheNodeAppTellsTheStaffSomethingAboutAMember
  *     MAKE cgpay TheNodeAppsSixthNoticeAboutAMemberInAnHourIsRefused
  *     MAKE appsignin AMemberSignsInToTheApp
@@ -863,6 +919,15 @@ function weEmailToMemberWithSubs($key, $email, $subs) {return t\findEmail($key, 
  * reply (ARG) is kept as var (ARG)
  *
  * in: MAKE appcard ThePasscodeAfterACompanyCardKeepsTheCompany
+ *     MAKE appmigrate AskingAgainReplacesTheCode
+ *     MAKE appmigrate TheStoreAppClaimsTheCode
+ *     MAKE appmigrate TheStoreAppClaimsACashRegistersCode
+ *     MAKE appmigrate AMovedCashRegisterLocksToItsCompany
+ *     MAKE appmigrate ACodeIsClaimedOnlyOnceAndTheDeviceMovesNoMore
+ *     MAKE appmigrate ACodeExpiresAfterADay
+ *     MAKE appmigrate TheClaimedTokenOpensNoOtherAccount
+ *     MAKE appmigrate ABrowserClaimsTheCodeForTheLiveDashboard
+ *     MAKE appmigrate ABrowserCannotClaimACashRegistersCodeWhichStaysGoodForTheStoreApp
  *     MAKE appsignin TheRightPasscodeSignsTheAppIn
  *     MAKE appsignin APasscodeHandleSignsTheAppInOnlyOnce
  *     MAKE appsignin APasscodeHandleExpiresAfterTenMinutes
@@ -1093,7 +1158,8 @@ function memberOnetimePasswordIs($id, $pass) {
 /**
  * the time now is (ARG)
  *
- * in: MAKE appsignin APasscodeHandleExpiresAfterTenMinutes
+ * in: MAKE appmigrate ACodeExpiresAfterADay
+ *     MAKE appsignin APasscodeHandleExpiresAfterTenMinutes
  *     MAKE appsignin ATokenNotUsedForDaysStopsWorking
  *     MAKE appsignin ATokenInUseKeepsWorkingPastDays
  *     MAKE appregister AnUnlockEndsAfterTwoMinutesWithoutUse
@@ -1105,7 +1171,9 @@ function theTimeNowIs($tm) {return t\timeIs($tm);}
 /**
  * reply list (ARG) is: (ARG)
  *
- * in: TEST appregister AManagerGetsTheCompanyWithTheirOwnAccount
+ * in: TEST appmigrate TheStoreAppClaimsTheCode
+ *     TEST appmigrate TheStoreAppClaimsACashRegistersCode
+ *     TEST appregister AManagerGetsTheCompanyWithTheirOwnAccount
  *     TEST appregister SomeoneWhoMayBuyForACompanyButNotManageItDoesNotGetTheCompany
  *     TEST appregister AManagerMakesTheAppTheCompanysCashRegister
  *     TEST appregister ALockedTokenGetsOnlyTheCompanysCredentialsAndItsMembersName

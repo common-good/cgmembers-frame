@@ -1844,6 +1844,7 @@ function clear($ch = 0) {
     'r_usd2',             // tx_hdrs
     'r_user_industries',  // r_industries, users
     'app_codes',          // users
+    'app_migrations',     // users
     'device_trust',       // users
     'app_tokens',         // users
     'reset_codes',        // users
