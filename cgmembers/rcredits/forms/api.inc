@@ -438,7 +438,7 @@ function resetTestAccts($uidMin, $uidMax) {
   $in = "BETWEEN $uidMin AND $uidMax";
   $ours = "uid $in OR uid=" . DEMO_CTTY; // the accounts and the community account they belong to
   $own = ['users' => $ours, 'u_photo' => $ours, 'u_company' => $ours, 'admins' => $ours, 'u_relations' => "main $in OR other $in"]; // what makeTestAccounts() makes
-  $more = ['r_boxes', 'sessions', 'r_ips', 'grants', 'reset_codes', 'app_tokens', 'app_codes']; // what scenarios add (all keyed by uid)
+  $more = ['r_boxes', 'sessions', 'r_ips', 'grants', 'reset_codes', 'app_tokens', 'app_codes', 'device_trust']; // what scenarios add (all keyed by uid)
   $db = db\q('SELECT DATABASE()')->fetchField();
   $f = sys_get_temp_dir() . '/cg-test-accts-' . md5(R_ROOT . $db) . '.ser';
   $v = md5(join(array_map(fn($k) => md5_file(R_ROOT . "/$k"), ray('admin/admin.inc classes/acct.class cg.inc'))) . serialize([$own, $more])); // the copy is stale when the accounts' code or the list of tables changes
@@ -588,7 +588,7 @@ function testops($params) {
 
     case 'clearSignups': // delete the accounts a scenario made by signing up
       foreach (db\col('uid', 'users', $signups) as $uid) {
-        foreach (ray('sessions r_boxes app_tokens app_codes users') as $t) db\q("DELETE FROM $t WHERE uid=:uid", compact('uid'));
+        foreach (ray('sessions r_boxes app_tokens app_codes device_trust users') as $t) db\q("DELETE FROM $t WHERE uid=:uid", compact('uid'));
         db\q('DELETE FROM u_relations WHERE main=:uid OR other=:uid2', ['uid' => $uid, 'uid2' => $uid]);
       }
       break;

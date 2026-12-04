@@ -539,16 +539,17 @@ function iCardAcct($code0, &$iCode = NULL) {
  * @param string $value: value of cookie (NULL is converted to '')
  * @param int $expires: time when cookie expires (defaults to never -- about 1000 years from now) 0=end of session
  * @param bool $raw: <suppress URL-encoding>
+ * @param bool $private: <scripts on the page cannot read it, and it goes only over https when the site uses https>
  * @return: the value
  */
-function setCook($key, $value = '', $expires = NULL, $raw = FALSE) {
+function setCook($key, $value = '', $expires = NULL, $raw = FALSE, $private = FALSE) {
   u\EXPECT(($len = mb_strlen(rawurlencode("$key=$value"))) <= 4096, "cookie too long len=$len"); // 4094 not 4096 (browser bug?)
   if (isset($value)) $_COOKIE[$key] = $value; else unset($_COOKIE[$key]); // make it available also before going to a new page
   if (test()) return $value;
 
   u\setDft($expires, COOK_NO_EXPIRE);
   $func = $raw ? 'setrawcookie' : 'setcookie';
-  $res = $func($key, nn($value), (int) $expires, '/'); // make it easy (fails without '/')
+  $res = $func($key, nn($value), ['expires' => (int) $expires, 'path' => '/'] + ($private ? ['httponly' => TRUE, 'secure' => !empty($GLOBALS['is_https']), 'samesite' => 'Lax'] : [])); // make it easy (fails without '/')
   u\EXPECT($res, 'cookie failed');
   return $value;
 }
