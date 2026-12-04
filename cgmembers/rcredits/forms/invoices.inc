@@ -71,7 +71,7 @@ function pendingList($toMe, $starting, $ending, $states, $url, $download) {
   $order = $download ? 'nvid' : '(i.status>2), nvid DESC';
 
   $sql = <<<EOF
-    SELECT DISTINCT nvid, i.created, u.fullName AS other, i.purpose, i.amount, i.reversesXid, i.status AS status0, i.data, t.xid
+    SELECT DISTINCT nvid, i.payer, i.created, u.fullName AS other, i.purpose, i.amount, i.reversesXid, i.status AS status0, i.data, t.xid
     FROM tx_requests i 
     LEFT JOIN users u ON u.uid=i.$yu
     LEFT JOIN tx_hdrs t ON t.xid=i.status
@@ -91,15 +91,10 @@ EOF;
     $row = array($nvid, fmtDt($created, $download ? 'yyyy-MM-dd' : DATE_FMT), $other, $purpose, $amount);
     $status = $status1 = be\statusDesc($status0);
 
-    $data = unserialize(nn($data)) ?: [];
-    $reason = nni($data, 'reason') ?: nni($data, 'whyNot'); // whyNot is deprecated (maybe convert it?)
-    if ($reason) $status = tags('a', w\popHelp($status, t('Reason: ') . $reason));
+    $history = join(' / ', be\invHistory(ray('payer amount created status data', $payer, $tx['amount'], $created, $status0, $data)));
+    if ($history) $status = tags('a', w\popHelp($status, $history));
 
-    $buttons = "<div class='txs-buttons'>$status</div>";
-    
-    $row[] = $download
-    ? ($status0 == $reason ? "$status1: $reason" : $status)
-    : $buttons;
+    $row[] = $download ? ($history ? "$status1 ($history)" : $status1) : "<div class='txs-buttons'>$status</div>";
     $rows[] = $row;
   }
   if ($tx and $q->fetchAssoc()) say('transaction list truncated'); // there was more than we could show

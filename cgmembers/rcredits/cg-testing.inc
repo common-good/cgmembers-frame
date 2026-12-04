@@ -1314,6 +1314,7 @@ function postToPage($page, $args) {
 function memberVisitsPage($id, $page) { // pass options in URL
   global $testOnly; if ($testOnly) return FALSE;
   if (!t\login($id)) return FALSE;
+  global $testOp; $testOp = NULL; // a visit is not a post
   fixTestVars($page);
   t\pageForm($page);
   return TRUE;
