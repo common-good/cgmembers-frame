@@ -61,6 +61,16 @@ Scenario: A member types the wrong password
   | .ZZA   | a2   |
   Then we say "error": "bad login"
 
+Scenario: The administrator types the wrong password
+  Given members have:
+  | uid | pass |*
+  | 1   | a1   |
+  When member "?" confirms form "signin" with values:
+  | qid   | pass |*
+  | admin | a2   |
+  Then we say "error": "bad login"
+  And member is logged out
+
 Scenario: A member types an unknown username/ID
   When member "?" confirms form "signin" with values:
   | qid   | pass |*

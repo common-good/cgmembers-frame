@@ -92,7 +92,7 @@ define('STRIPE_SECRET', config('stripeSecret'));
 define('QBO_CREDS', config('qboCreds'));
 define('CLICKUP_CREDS', config('clickupCreds'));
 define('CGPAY_SSO_SECRET', config('cgpaySsoSecret', '')); // shared secret for the SvelteKit cgpay POC /cgpay/sso handoff; empty disables the endpoint
-define('CGPAY_URL', config('cgpayUrl', '')); // SvelteKit POC dashboard URL — if set, /dashboard redirects there so the new dashboard becomes the canonical landing place
+define('CGPAY_URL', rtrim(config('cgpayUrl', ''), '/')); // SvelteKit POC dashboard URL — if set, /dashboard redirects there so the new dashboard becomes the canonical landing place
 define('TURNSTILE_SECRET', config('turnstileSecret', '')); // Cloudflare Turnstile server-side secret used by /cgpay-signup to verify the captcha token; empty disables verification (fail-open for dev)
 define('TURNSTILE_SITEKEY', config('turnstileSitekey', '')); // Cloudflare Turnstile client-side sitekey; informational on PHP since the widget runs on node, but kept with the secret so both live in one place
 
@@ -183,6 +183,7 @@ const SLOGANS = 'for truth and justice,for community power,for community democra
 define('R_LAUNCH', strtotime('12/15/2013')); // original launch date
 const EMAIL_DOMAIN = CG_DOMAIN; // replace this with CG_DOMAIN when ready
 const SYS_EMAIL = 'system@' . EMAIL_DOMAIN; // old address so we don't get marked as spam (later at REGION_DOMAIN)
+const SUPPORT_EMAIL = 'support@' . EMAIL_DOMAIN; // replies to automatic emails go here
 const BOUNCE_EMAIL = 'bounce@' . EMAIL_DOMAIN; // old address so we don't get marked as spam (later at REGION_DOMAIN)
 const APP_URL = 'cg4.us/pay';
 const APP_SOCKET_URL = R_ROOT . '/rcron/app-socket.php';
@@ -842,6 +843,7 @@ $GLOBALS['emailSubjects'] = array(
   'annual-gift' => t('your chosen annual gift to %PROJECT'),
   'renew-backing' => t('your %PROJECT backing is ready to renew'),
   'confirm-signin' => t('Your One-time Passcode'),
+  'legacy-use' => t('Old CGPay apps: %total devices in the last 30 days'),
   'confirm-post' => t('Confirm your post to Offers & Needs'),
   'confirm-message' => t('Confirm your message'),
   'post-message' => t('Response to your Offers & Needs post'),

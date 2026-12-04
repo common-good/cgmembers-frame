@@ -2824,3 +2824,11 @@ function memberHasFailedSignins($id, $n) {return t\failedSignins($id, $n);}
  *     MAKE queries AVisitorOpensALinkWithASavedSQLQuery
  */
 function memberOpensALinkWithSavedQuery($id, $sql) {return t\memberVisitsPage($id, 'community/data/code=' . u\cryRay(compact('sql')));}
+
+/**
+ * we do not tell admin (ARG)
+ *
+ * in: TEST page-not-found AMembersIPhoneAsksForTheHomeScreenIcon
+ *     TEST page-not-found AMembersIPhoneAsksForThePrecomposedHomeScreenIcon
+ */
+function weDoNotTellAdmin($topic) {return !t\weTellAdmin($topic);}
