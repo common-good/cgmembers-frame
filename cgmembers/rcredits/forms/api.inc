@@ -467,7 +467,7 @@ function resetTestAccts($uidMin, $uidMax) {
   $in = "BETWEEN $uidMin AND $uidMax";
   $ours = "uid $in OR uid=" . DEMO_CTTY; // the accounts and the community account they belong to
   $own = ['users' => $ours, 'u_photo' => $ours, 'u_company' => $ours, 'admins' => $ours, 'u_relations' => "main $in OR other $in"]; // what makeTestAccounts() makes
-  $more = ['r_boxes', 'sessions', 'r_ips', 'grants', 'reset_codes', 'app_tokens', 'app_codes', 'app_migrations', 'device_trust']; // what scenarios add (all keyed by uid)
+  $more = ['r_boxes', 'sessions', 'r_ips', 'grants', 'reset_codes', 'app_tokens', 'app_codes', 'tx_disputes', 'app_migrations', 'device_trust']; // what scenarios add (all keyed by uid)
   $db = db\q('SELECT DATABASE()')->fetchField();
   $f = sys_get_temp_dir() . '/cg-test-accts-' . md5(R_ROOT . $db) . '.ser';
   $v = md5(join(array_map(fn($k) => md5_file(R_ROOT . "/$k"), ray('admin/admin.inc classes/acct.class cg.inc'))) . serialize([$own, $more])); // the copy is stale when the accounts' code or the list of tables changes
@@ -545,10 +545,11 @@ function testops($params) {
       
     case 'rows':
       foreach (ray('fieldList table') as $k) if (!$$k = nni($params, $k)) return exitJust(X_SYNTAX);
-      $wheres = ['txs' => "uid1 $uidCrit AND uid2 $uidCrit ORDER BY xid", 'grants' => "uid $uidCrit ORDER BY id", 'tx_requests' => "payer $uidCrit AND payee $uidCrit ORDER BY nvid", 'app_tokens' => "uid $uidCrit ORDER BY id", 'app_migrations' => "uid $uidCrit ORDER BY id", 'users' => "uid $uidCrit ORDER BY uid", 'changes' => "`table`='users' AND rid $uidCrit ORDER BY id"];
+      $wheres = ['txs' => "uid1 $uidCrit AND uid2 $uidCrit ORDER BY xid", 'grants' => "uid $uidCrit ORDER BY id", 'tx_requests' => "payer $uidCrit AND payee $uidCrit ORDER BY nvid", 'app_tokens' => "uid $uidCrit ORDER BY id", 'app_migrations' => "uid $uidCrit ORDER BY id", 'users' => "uid $uidCrit ORDER BY uid", 'txs2' => "payee $uidCrit ORDER BY txid", 'tx_disputes' => "uid $uidCrit ORDER BY id", 'changes' => "`table`='users' AND rid $uidCrit ORDER BY id"];
       if (!$where = nni($wheres, $table)) return exitJust(X_SYNTAX);
       try {
-        $rows = db\rows($table == 'users' ? 'uid,name,fullName,flags,steps,data,activated,tickle,floor,balance' : '*', $table, $where); // not the encrypted blobs: they are not JSON-safe
+        $fields = ['txs2' => 'txid,amount,payee,created,completed,deposit,channel,xid', 'users' => 'uid,name,fullName,flags,steps,data,activated,tickle,floor,balance'];
+        $rows = db\rows(nni($fields, $table, '*'), $table, $where); // not the encrypted columns: they are not JSON-safe
         if ($table == 'txs') $rows = json_decode(str_replace('actorId', 'actorUid', json_encode($rows))); // we really ought to rename the field
         return exitJson($rows, X_OK);
       } catch (\Exception $er) {

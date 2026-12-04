@@ -68,6 +68,7 @@ function extraSetup() {
  *     MAKE identity TheAppAsksToIdentifyACustomerAsOneOfSeveralLegacyAgentsOfACompany
  *     MAKE apptx Setup
  *     MAKE appregister Setup
+ *     MAKE appundo Setup
  */
 function members($list) {return t\members($list);}
 
@@ -152,6 +153,16 @@ function balances($list) {return t\balances($list);}
  *     TEST appregister ALockedCashRegisterDoesNotPay
  *     TEST appregister AManagersCardLetsALockedCashRegisterPayOffline
  *     TEST appregister APaymentFromAnUnlockedCashRegisterNamesTheManagerWhoUnlockedIt
+ *     MAKE appundo Setup
+ *     BOTH appundo TheAppUndoesAPaymentThePayeesBalanceCovers
+ *     BOTH appundo TheAppUndoesAPaymentThePayeesBalanceDoesNotCover
+ *     MAKE appundo TheAppUndoesAPaymentMadeMoreThanMinutesAgo
+ *     MAKE appundo TheAppGivesBackAPaymentReceivedLongAgo
+ *     MAKE appundo TheAppUndoesAChargeACompanyMadeOnTheMember
+ *     BOTH appundo TheWebsiteUndoesAPaymentForACompanyTheMemberManages
+ *     MAKE appundo TheAppUndoesABankTransfer
+ *     MAKE appundo TheAppUndoesSomeoneElsesTransaction
+ *     MAKE appundo TheAppUndoesATransactionTwice
  */
 function these($thing, $list) {return t\these($thing, $list);}
 
@@ -396,6 +407,7 @@ function memberHasPhoto($id, $photo) {return t\hasPic($id, $photo);}
  *     TEST test TheAppAsksToDeleteTheAccountsMadeBySigningUp
  *     MAKE identity TheAppAsksToIdentifyACustomerWithAnIdForAnInactiveAccount
  *     MAKE apptx TheAppChargesACustomerWhoKeepsTheirBalanceSecret
+ *     MAKE appundo TheAppUndoesAPaymentThePayeesBalanceDoesNotCover
  */
 function membersHave($list) {return t\membersHave($list);}
 
@@ -573,6 +585,16 @@ function testOpWith($op, $args) {
  *     TEST appregister TheCardOfSomeoneWhoDoesNotManageTheCompanyDoesNotLetItPay
  *     TEST appregister AManagersProofMadeWithAnotherCardDoesNotLetItPay
  *     TEST appregister ACashRegisterActsOnlyForItsCompany
+ *     TEST appundo TheAppUndoesAPaymentThePayeesBalanceCovers
+ *     TEST appundo TheAppUndoesAPaymentThePayeesBalanceDoesNotCover
+ *     TEST appundo TheAppUndoesAPaymentMadeMoreThanMinutesAgo
+ *     TEST appundo TheAppGivesBackAPaymentReceivedLongAgo
+ *     TEST appundo TheAppUndoesAChargeACompanyMadeOnTheMember
+ *     TEST appundo TheWebsiteUndoesAPaymentForACompanyTheMemberManages
+ *     TEST appundo TheWebsiteUndoesWithNoSession
+ *     TEST appundo TheAppUndoesABankTransfer
+ *     TEST appundo TheAppUndoesSomeoneElsesTransaction
+ *     TEST appundo TheAppUndoesATransactionTwice
  */
 function weReplyWithJSONValues($wantStatus, $want) {
   global $testOnly, $testVars; if (!$testOnly) return FALSE; // maybe combine this with weExitShowing?
@@ -631,6 +653,11 @@ function weReplyWithJSONValues($wantStatus, $want) {
  *     TEST appregister ALockedCashRegisterDoesNotPay
  *     TEST appregister TheCardOfSomeoneWhoDoesNotManageTheCompanyDoesNotLetItPay
  *     TEST appregister ACashRegisterActsOnlyForItsCompany
+ *     TEST appundo TheAppUndoesAPaymentThePayeesBalanceCovers
+ *     TEST appundo TheAppUndoesAPaymentThePayeesBalanceDoesNotCover
+ *     TEST appundo TheAppUndoesAPaymentMadeMoreThanMinutesAgo
+ *     TEST appundo TheAppUndoesAChargeACompanyMadeOnTheMember
+ *     TEST appundo TheAppUndoesATransactionTwice
  */
 function countIs($what, $count) {return t\count($what, $count);}
 
@@ -834,6 +861,16 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appregister TheCardOfSomeoneWhoDoesNotManageTheCompanyDoesNotLetItPay
  *     MAKE appregister AManagersProofMadeWithAnotherCardDoesNotLetItPay
  *     MAKE appregister ACashRegisterActsOnlyForItsCompany
+ *     MAKE appundo TheAppUndoesAPaymentThePayeesBalanceCovers
+ *     MAKE appundo TheAppUndoesAPaymentThePayeesBalanceDoesNotCover
+ *     MAKE appundo TheAppUndoesAPaymentMadeMoreThanMinutesAgo
+ *     MAKE appundo TheAppGivesBackAPaymentReceivedLongAgo
+ *     MAKE appundo TheAppUndoesAChargeACompanyMadeOnTheMember
+ *     MAKE appundo TheWebsiteUndoesAPaymentForACompanyTheMemberManages
+ *     MAKE appundo TheWebsiteUndoesWithNoSession
+ *     MAKE appundo TheAppUndoesABankTransfer
+ *     MAKE appundo TheAppUndoesSomeoneElsesTransaction
+ *     MAKE appundo TheAppUndoesATransactionTwice
  */
 function cgpayPostsWith($op, $args) {
   global $testOnly; if ($testOnly) return FALSE;
@@ -1030,6 +1067,8 @@ function replyStartsWithThisServersTag($field) {
  *     MAKE appclose ADemoMemberAsksToCloseTheAccount
  *     MAKE appcard ATokenFromAnotherServerIsRefused
  *     MAKE apptx Setup
+ *     MAKE appundo Setup
+ *     MAKE appundo TheAppUndoesAChargeACompanyMadeOnTheMember
  */
 function memberHasATokenFromServerKeptAsVar($who, $env, $var) {
   global $testOnly, $testVars; if ($testOnly) return FALSE;
@@ -1235,6 +1274,17 @@ function abesPasswordIs($pass) {
   global $testOnly; if (!$testOnly) return FALSE;
   require_once DRUPAL_ROOT . '/includes/password.inc';
   return user_check_password($pass, (object) ['pass' => db\get('pass', 'users', ['uid' => t\uid('.ZPA')])]);
+}
+
+/**
+ * member (ARG) has a live-site session for (ARG) kept as var (ARG)
+ *
+ * in: MAKE appundo TheWebsiteUndoesAPaymentForACompanyTheMemberManages
+ */
+function memberHasALivesiteSessionForKeptAsVar($who, $acct, $var) {
+  global $testOnly, $testVars; if ($testOnly) return FALSE;
+  $testVars[$var] = $ssid = bin2hex(random_bytes(16));
+  return (bool) db\insert('sessions', ['sid' => "s$ssid", 'ssid' => $ssid, 'uid' => t\uid($who), 'acct' => t\uid($acct), 'hostname' => 'x', 'timestamp' => now()], 'sid');
 }
 
 /**
