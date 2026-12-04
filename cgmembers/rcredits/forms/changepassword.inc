@@ -36,6 +36,12 @@ function formChangePassword_submit($form, &$sta) {
   extract($info = just('pw', $sta['input']));
   global $mya;
   $mya->update('pass', $pw);
+  endOtherSessions($mya->id);
   say(t('Your new password has been saved.'));
   return w\go('dashboard');
 }
+
+/**
+ * Sign the account out everywhere but here (after its password changes).
+ */
+function endOtherSessions($uid) {db\q('DELETE FROM sessions WHERE uid=:uid AND :sid NOT IN (sid, ssid)', ['uid' => $uid, 'sid' => session_id()]);}

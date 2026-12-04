@@ -22,6 +22,14 @@ Scenario: Geoposition gets calculated
   | pid  | latitude  | longitude |*
   | 1    | %GFLD_LAT | %GFLD_LON |
 
+# Rule: A quiet account gets no notice about it
+Scenario: A member has had no transactions for 90 days
+  Given these "txs":
+  | xid | created    | amount | payer | payee | purpose |*
+  |   1 | %today-90d |     10 | .ZZA  | .ZZC  | food    |
+  When cron runs "everyDay"
+  Then count "r_notices" is 0
+
 Scenario: A member has a big day
   Given these "txs":
   | xid | created    | amount | payer | payee | purpose |*
@@ -31,3 +39,29 @@ Scenario: A member has a big day
   When cron runs "biggies"
   Then we tell admin "Big Transfers on %mdY" with ray:
   | Bea Two | 1100 |
+
+# Rule: Every day, a cached balance that differs from the account's transactions is fixed, and staff get one list of the fixes
+Scenario: A member's cached balance is wrong
+  Given these "txs":
+  | xid | created    | amount | payer | payee | purpose |*
+  |   1 | %yesterday |     40 | .ZZA  | .ZZC  | food    |
+  And members have:
+  | uid  | balance |*
+  | .ZZA | 50      |
+  When cron runs "checkBalances"
+  Then members have:
+  | uid  | balance |*
+  | .ZZA | -40     |
+  | .ZZC | 40      |
+  And we tell admin "Balances fixed" with subs: ""
+
+Scenario: Every cached balance is right
+  Given these "txs":
+  | xid | created    | amount | payer | payee | purpose |*
+  |   1 | %yesterday |     40 | .ZZA  | .ZZC  | food    |
+  When cron runs "checkBalances"
+  Then members have:
+  | uid  | balance |*
+  | .ZZA | -40     |
+  | .ZZC | 40      |
+  And we do not tell admin "Balances fixed"

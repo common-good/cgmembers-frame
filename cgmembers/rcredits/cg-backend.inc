@@ -1767,3 +1767,45 @@ function balChange($info) {
 
 function invPayments($nvid) {return db\sum('amt', 'txs', "relType='I' AND rel=:nvid", compact('nvid'));}
 function invRemains($nvid) {return round(db\get('amount', 'tx_requests', compact('nvid')) - invPayments($nvid), 2);}
+
+/**
+ * Add an entry (now, who, what was done, the note) to an invoice's history and return the invoice's data, serialized.
+ * The latest note stays in "reason" too.
+ * @param int $by: who did it (the agent, when signed in)
+ * @param string $did: cancel, paid (marked paid), reopen, or deny
+ */
+function invLog($nvid, $by, $did, $note = '') {
+  $inv = db\get('*', 'tx_requests', compact('nvid'));
+  $data = unserialize(nn($inv['data'])) ?: [];
+  $data['history'] = array_merge(invEntries($inv), [[now(), $by, $did, $note]]);
+  if ($did == 'reopen') unset($data['reason']); else $data['reason'] = $note;
+  return serialize($data);
+}
+
+/**
+ * Return an invoice's history entries: [date, who, did, note], oldest first (date and who are NULL when not recorded).
+ * Invoices closed before history was kept have only a note; their date comes from the notice the payer got, if any.
+ */
+function invEntries($inv) {
+  extract(just('payer amount created status data', $inv, NULL));
+  $data = unserialize(nn($data)) ?: [];
+  if ($h = nni($data, 'history')) return $h;
+  if (!$note = nni($data, 'reason') ?: nni($data, 'whyNot')) return [];
+  $did = nni(ray(TX_CANCELED . ':cancel,' . TX_DENIED . ':deny,' . TX_PAID . ':paid'), $status) ?: 'note';
+  $done = ray('cancel:canceled,paid:marked PAID');
+  $dt = isset($done[$did]) ? db\get('MAX(created)', 'r_notices', 'uid=:payer AND created>=:created AND message LIKE :m1 AND message LIKE :m2', ray('payer created m1 m2', $payer, $created, "%has $done[$did] the following%", '%' . fmtDt($created) . ' ' . u\fmtAmt($amount) . '%')) : NULL;
+  return [[$dt ?: NULL, NULL, $did, $note]];
+}
+
+/**
+ * Return an invoice's history, one line of plain text per entry, oldest first.
+ */
+function invHistory($inv) {
+  $dids = ray('cancel paid reopen deny note', t('canceled'), t('marked paid'), t('reopened'), t('disputed'), t('note'));
+  $lines = [];
+  foreach (invEntries($inv) as list ($dt, $by, $did, $note)) {
+    $subs = ray('date did who', $dt ? fmtDt($dt) : t('(date not recorded)'), $dids[$did], $by ? r\acct($by)?->fullName : '');
+    $lines[] = t($by ? '%date: %did by %who' : '%date: %did', $subs) . ($note === '' ? '' : ": $note");
+  }
+  return $lines;
+}
