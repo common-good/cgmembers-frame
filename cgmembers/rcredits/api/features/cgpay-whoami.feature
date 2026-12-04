@@ -17,25 +17,38 @@ Scenario: Messages waiting in the session go to node
   | status | Your grant request has been submitted! |
   | error  | You cannot display this QR code.       |
   When cgpay posts "whoami" with:
-  | ssid |*
-  | live |
+  | ssid | messages |*
+  | live | 1        |
   Then reply list "messages" is:
   | type   | text                                   |*
   | status | Your grant request has been submitted! |
   | error  | You cannot display this QR code.       |
   And session "live" has no messages
+
+  When cgpay posts "whoami" with:
+  | ssid | messages |*
+  | live | 1        |
+  Then reply list "messages" is empty
+
+Scenario: Messages stay in the session when node does not ask for them
+  Given session "live" has messages:
+  | type   | text                                   |*
+  | status | Your grant request has been submitted! |
   When cgpay posts "whoami" with:
   | ssid |*
   | live |
   Then reply list "messages" is empty
+  And session "live" has messages:
+  | type   | text                                   |*
+  | status | Your grant request has been submitted! |
 
 Scenario: Messages with markup reach node as plain text
   Given session "live" has messages:
   | type   | text                                  |*
   | status | Go <b>now</b> &amp; see <a href="x">it</a> |
   When cgpay posts "whoami" with:
-  | ssid |*
-  | live |
+  | ssid | messages |*
+  | live | 1        |
   Then reply list "messages" is:
   | type   | text            |*
   | status | Go now & see it |

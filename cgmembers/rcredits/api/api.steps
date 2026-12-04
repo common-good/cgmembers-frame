@@ -717,6 +717,7 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appdemo AnAddressThatMadeDemoAccountsThisHourGetsNoMore
  *     MAKE appdemo AfterDemoAccountsInADayNobodyGetsAnother
  *     MAKE cgpaywhoami MessagesWaitingInTheSessionGoToNode
+ *     MAKE cgpaywhoami MessagesStayInTheSessionWhenNodeDoesNotAskForThem
  *     MAKE cgpaywhoami MessagesWithMarkupReachNodeAsPlainText
  *     MAKE apptx TheAppChargesACustomerForACompany
  *     MAKE apptx TheAppPaysACustomerFromTheMembersOwnAccount
@@ -1162,13 +1163,15 @@ function abesPasswordIs($pass) {
  * session (ARG) has messages: (ARG)
  *
  * in: MAKE cgpaywhoami MessagesWaitingInTheSessionGoToNode
+ *     BOTH cgpaywhoami MessagesStayInTheSessionWhenNodeDoesNotAskForThem
  *     MAKE cgpaywhoami MessagesWithMarkupReachNodeAsPlainText
  */
 function sessionHasMessages($sid, $msgs) {
-  global $testOnly; if ($testOnly) return FALSE;
+  global $testOnly;
   require_once R_ROOT . '/forms/cgpay/whoami.inc';
   foreach ($msgs as $m) $data['messages'][$m['type']][] = $m['text'];
-  return db\q('UPDATE sessions SET session=:s WHERE ssid=:sid', ['s' => \CG\Web\sessionBlob($data), 'sid' => $sid]);
+  $blob = \CG\Web\sessionBlob($data);
+  return $testOnly ? t\eq('session', $blob, db\get('session', 'sessions', compact('sid'))) : db\q('UPDATE sessions SET session=:blob WHERE ssid=:sid', compact('blob', 'sid'));
 }
 
 /**
@@ -1187,6 +1190,7 @@ function sessionHasNoMessages($sid) {
  * reply list (ARG) is empty
  *
  * in: TEST cgpaywhoami MessagesWaitingInTheSessionGoToNode
+ *     TEST cgpaywhoami MessagesStayInTheSessionWhenNodeDoesNotAskForThem
  */
 function replyListIsEmpty($field) {
   global $testOnly; if (!$testOnly) return FALSE;

@@ -14,14 +14,14 @@ use CG\Db as db;
  * Flow:
  *   POC POST /cgpay/whoami
  *     X-CG-Internal-Token: <shared secret>
- *     body: {"ssid": "<value of the SSESS... cookie>"}
+ *     body: {"ssid": "<value of the SSESS... cookie>", "messages": <bool>}
  *   200 {"uid": <int>, "name": "<bestName>", "sponsored": <bool>,
  *        "admin": <bool>, "menu": [...], "messages": [{"type", "text"}, ...]}
  *   401 no matching session, or bad/missing shared secret
  *   400 missing ssid
  *
- * messages are the ones PHP said (say()) and has not shown yet, as plain text; they
- * leave the session here, so node shows each once (eg after a go('dashboard', $msg)).
+ * messages (only when asked for) are the ones PHP said (say()) and has not shown yet, as plain
+ * text; they leave the session here, so node shows each once (eg after a go('dashboard', $msg)).
  *
  * Shared secret is CGPAY_SSO_SECRET (config.json `cgpaySsoSecret`); same key as
  * /cgpay/sso and /cgpay/lookup. Fails closed when either side has an empty value.
@@ -73,7 +73,7 @@ function cgpayWhoami() {
     'admin'     => $isAdmin,
     'menu'      => $menu,
     'register'  => $register, // a cash register's session: it cannot change account, and ends when the register locks again
-    'messages'  => takeMessages($ssid, (string) $row->session),
+    'messages'  => empty($body['messages']) ? [] : takeMessages($ssid, (string) $row->session),
   ], X_OK);
 }
 
