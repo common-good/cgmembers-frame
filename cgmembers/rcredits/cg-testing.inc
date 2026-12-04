@@ -345,7 +345,7 @@ function doThing($info, $thing, $key = 'id') {
 
   $table = $thing = strtolower($thing);
 //  if (!in($thing, 'people txs2') and !strhas($thing, '_') and substr($thing, -1, 1) != 's') $table .= 's';
-  foreach (ray('u_photo:uid, u_company:uid, u_shout:uid, tx_hdrs:xid') as $tnm => $k) if ($table == $tnm) $key = $k;
+  foreach (ray('u_photo:uid, u_company:uid, u_shout:uid, tx_hdrs:xid, sessions:sid') as $tnm => $k) if ($table == $tnm) $key = $k;
   if ($table == 'ofac') $key = 'nm';
 
   // NO!  if (@$info['id']) {$info['uid'] = $info['id']; unset($info['id']);}
@@ -881,6 +881,11 @@ function count($what, $count) {
       return eq($desc, $count, db\count($what));
   }
 }
+
+/**
+ * Say whether there is no session with the given id.
+ */
+function noSession($sid) {return eq(t('sessions with that id'), 0, db\count('sessions', ':sid IN (sid, ssid)', compact('sid')));}
 
 /**
  * Pretend the account has completed the given steps or see if it has.
@@ -2288,6 +2293,14 @@ function fixTestVars(&$parm) {
 function itsLater() {return timeIs(now() + 1);}
 function timeIs($tm) {global $testOnly, $tTime; return $testOnly ? FALSE : ($tTime = $tm);}
 function floodOn() {global $testOnly; if ($testOnly) return FALSE; $on = &\drupal_static('testFlood'); return $on = TRUE;}
+
+/**
+ * Record this many reset codes sent to the account today.
+ */
+function resetsSent($id, $n) {
+  for ($i = 0; $i < $n; $i++) \flood_register_event('cgpay_reset_deliver', DAY_SECS, t\uid($id));
+  return TRUE;
+}
 
 /**
  * Record this many failed sign-ins for the account (from this address), or for this address alone when the account is empty.

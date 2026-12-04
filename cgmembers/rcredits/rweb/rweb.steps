@@ -2826,6 +2826,14 @@ function memberHasFailedSignins($id, $n) {return t\failedSignins($id, $n);}
 function memberOpensALinkWithSavedQuery($id, $sql) {return t\memberVisitsPage($id, 'community/data/code=' . u\cryRay(compact('sql')));}
 
 /**
+ * no session (ARG)
+ *
+ * in: TEST newpassword AMemberChangesPassword
+ *     TEST newpassword AMemberResetsPassword
+ */
+function noSession($sid) {return t\noSession($sid);}
+
+/**
  * we do not tell admin (ARG)
  *
  * in: TEST page-not-found AMembersIPhoneAsksForTheHomeScreenIcon
