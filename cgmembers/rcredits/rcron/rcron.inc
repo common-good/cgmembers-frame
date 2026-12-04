@@ -234,13 +234,6 @@ X;
     unset($DBTX);
   }
   db\q('DELETE FROM x_txs2 WHERE amount=0'); // no need to track these
-  
-  // Nudge accounts that haven't had a transaction recently
-  $qtrAgo = strtotime('today -90 days');
-  foreach (ray('NEWARJ NEWBWN NEWCGO') as $qid) $omitUids[] = r\qo($qid)->id; // people who don't want to see the "whats up" message
-  $omitUids = join(',', $omitUids);
-  
-  queueEach('whatsup', "SELECT DISTINCT uid, u.:IS_CO as co, MAX(t.created) AS lastTx, activated FROM users u LEFT JOIN tx_entries e USING(uid) JOIN tx_hdrs t USING(xid) WHERE uid>:UID_CANON9 AND uid NOT IN ($omitUids) AND u.:IS_OK GROUP BY uid HAVING UNIX_TIMESTAMP(DATE(FROM_UNIXTIME(IFNULL(lastTx, activated)))) = $qtrAgo"); // do this just once per gap: inquire if no tx in 90 days
 }
 
 /**
@@ -846,14 +839,7 @@ X;
   if ($col = db\col('uid', 'users', 'NOT :IS_OK AND balance<>0')) r\tellAdmin(t('Closed account(s) with non-zero balance'), ray('uids', join(',', $col)));
 }
 
-/**
- * Ask the member what's up, if they haven't done anything for a month or more.
- */
-function whatsup($item) {
-  extract(just('uid lastTx co', $item));
-  $msg = 'whats up' . ($co ? '|co promo' : '');
-  r\acct($uid)->tellMisc($msg, ray('lastTx', fmtDt($lastTx)));
-}
+function whatsup($item) {} // no longer sent; kept so a task queued before the deploy does not stop the cron queue
 
 /**
  * Yearly

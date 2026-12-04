@@ -22,6 +22,14 @@ Scenario: Geoposition gets calculated
   | pid  | latitude  | longitude |*
   | 1    | %GFLD_LAT | %GFLD_LON |
 
+# Rule: A quiet account gets no notice about it
+Scenario: A member has had no transactions for 90 days
+  Given these "txs":
+  | xid | created    | amount | payer | payee | purpose |*
+  |   1 | %today-90d |     10 | .ZZA  | .ZZC  | food    |
+  When cron runs "everyDay"
+  Then count "r_notices" is 0
+
 Scenario: A member has a big day
   Given these "txs":
   | xid | created    | amount | payer | payee | purpose |*

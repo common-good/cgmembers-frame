@@ -16,6 +16,10 @@ function formPageNotFound($form, &$sta, $arg = '') {
   $subtext = t('The page you requested does not exist (%page).', compact('page'));
 
   if ($page and $page[0] == '/') $page = substr($page, 1); // ignore leading slash
+  if (preg_match('~(^|/)apple-touch-icon(-precomposed)?(-[0-9]+x[0-9]+)?\.png$~', strtok($page, '?'))) { // iPhones ask for it at the site root
+    if (!test()) header('Content-Type: image/png');
+    return exitJust(test() ? 'apple-touch-icon.png' : file_get_contents(R_ROOT . '/images/favicons/apple-touch-icon.png'));
+  }
   if ($mya) {
     if (!$page) return go('dashboard');
     if (in(substr($page, -4), '.jpg jpeg .png')) {

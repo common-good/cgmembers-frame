@@ -256,6 +256,7 @@ function changeUid($oldUid, $newUid = 0, $variant = 'change') {
     'app_codes:uid:D',
     'app_codes:account:D',
     'app_tokens:uid:D',
+    'device_trust:uid:D',
     'changes:rid:D', // sometimes rid is a uid
     'changes:changedBy:D',
     'grants:uid',

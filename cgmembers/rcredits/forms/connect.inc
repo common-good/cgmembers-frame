@@ -70,7 +70,11 @@ function formConnect($form, &$sta, $args = '') {
   
     $connectFields = fieldSet('connectFields2', compact(ray('routingNumber bankAccount cashout autopay autoboxes refills targetFields')), BARE);
 //    $submit = submit(t('Connect'));
-    $fields = 'title subtext connect connectFields chox';
+    if ($mya->minimum + 0 or $mya->saveWeekly + 0) { // left from an earlier bank connection
+      $clear = submi(t('Clear'), '', 'xs', ['parents' => ['clear']]);
+      $oldTarget = item(u\fmtAmt($mya->minimum ?: 0) . ($mya->saveWeekly + 0 ? t(' (plus %amt weekly)', 'amt', u\fmtAmt($mya->saveWeekly)) : '') . ' &nbsp; ', t('Target Bal:'), t('Your target balance does nothing without a connected bank account.'), w\suffix(\render($clear)));
+    } else $oldTarget = NULL;
+    $fields = 'title subtext oldTarget connect connectFields chox';
   }
 
   if ($mya->depends) {
@@ -94,6 +98,7 @@ function formConnect_validate($form, &$sta) {
     $$k = $sta['input'][$k];
   } // must be before return because params are always present and must have "$" removed by amtErr()
 
+  if (op($sta) == 'clear') return;
   if (op($sta) == 'remove') {
     if (db\exists('txs2_bank', ray('deposit payee', 0, $mya->id))) {
       return go('/get', t('You must cancel your pending transfers before you can disconnect.'), 'err');
@@ -122,6 +127,10 @@ function formConnect_validate($form, &$sta) {
 function formConnect_submit($form, &$sta) {
   global $mya;
 
+  if (op($sta) == 'clear') {
+    $mya->update(ray('minimum saveWeekly', 0, 0));
+    return say('info saved');
+  }
   $remove = (op($sta) == 'remove');
   extract(just('connect routingNumber bankAccount cashout autopay autoboxes refills target achMin saveWeekly chox', $sta['input'], NULL));
 
@@ -139,6 +148,7 @@ function formConnect_submit($form, &$sta) {
   } else { // removing or choosing not to connect
     $bankAccount = $last4bank = '';
     $achMin = $mya->achMin ?: R_ACHMIN_DEFAULT;
+    $minimum = $saveWeekly = 0; // a target means nothing without a bank
   }
 
   $refill = ($connect and $refills);
