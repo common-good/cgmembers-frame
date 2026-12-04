@@ -445,10 +445,11 @@ function txCatIs($xid, $catNum, $v) {
 function fieldsOfMatch($xtnm) {
   global $testOnly; if (!$testOnly) return FALSE;
   $tnm = str_replace('x_', in($xtnm, 'x_txs2 x_users') ? '' : 'u_', $xtnm);
-  $xFlds = db\cols($xtnm);
-  if (nni($xFlds, 0) != 'deleted') return t\err(t('Missing field "deleted" at start of table ') . $xtnm);
+  $cols = function ($t) {global $db_name; return db\col('CONCAT_WS(CHAR(32), COLUMN_NAME, COLUMN_TYPE)', 'INFORMATION_SCHEMA.COLUMNS', 'TABLE_SCHEMA=:db_name AND TABLE_NAME=:t', compact(ray('t db_name')));};
+  $xFlds = $cols($xtnm);
+  if (!u\starts(nni($xFlds, 0), 'deleted ')) return t\err(t('Missing field "deleted" at start of table ') . $xtnm);
   array_shift($xFlds);
-  return t\eq("$xtnm fields", db\cols($tnm), $xFlds);
+  return t\eq("$xtnm fields", $cols($tnm), $xFlds);
 }
 
 /**

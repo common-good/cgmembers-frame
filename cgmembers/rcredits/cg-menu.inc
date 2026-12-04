@@ -121,6 +121,7 @@ function menu($submenu = '') {
     'settings/proxies' => ['sub', t('Proxies'), 'Proxies', 'manage -co -depends linkable', '', t(), 'thumbs-up'],
 
     'reset' => ['call', t('Choose New Password'), 'ResetPassword 1', ANY],
+    'settings/step-done' => ['call', t('Step Done'), '', 'manage -depends', 'goStepDone'], // the node app saved a step; go to the next one (or finish the task)
     'settings/skip' => ['call', t('Skip Step'), '', 'manage', 'skipStep'],
     'settings/ssn' => ['call', t('Correct SSN'), 'Ssn 2', 'manage linkable'],
     'settings/password' => ['call', t('Request New Password'), 'Pass 2', ANY],
@@ -269,6 +270,7 @@ function menu($submenu = '') {
     'cgpay/identity' => ['call', 'CGPay Identity', '', ANY, 'cgpayIdentity'], // server-to-server: store app token -> the scanned account's name, location and limit
     'cgpay/feedback' => ['call', 'CGPay Feedback', '', ANY, 'cgpayFeedback'], // server-to-server: a member's feedback from the store app (token, with the app's log) or node's website form (uid)
     'cgpay/photo' => ['call', 'CGPay Photo', '', ANY, 'cgpayPhoto'], // server-to-server: store app token -> the scanned account's photo
+    'cgpay/tell' => ['call', 'CGPay Tell', '', ANY, 'cgpayTell'], // server-to-server: SvelteKit cgpay tells the staff something (a notice to the admin)
     'cgpay/tx' => ['call', 'CGPay Tx', '', ANY, 'cgpayTx'], // server-to-server: store app token -> a transaction (or its undo), as /api/transactions
     'cc' => ['call', 'Credit Card Donation', 'Pay 1', ANY],
     'update-card' => ['call', t('Update Card'), 'UpdateCard 1', ANY], // non-member donor replaces the card for recurring donations (link from cardLink())
