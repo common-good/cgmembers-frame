@@ -501,6 +501,7 @@ function testops($params) {
   $uidMin = r\qo('NEWZPA')->id; $uidMax = r\qo('NEWZPI')->id;
   $uidCrit = "BETWEEN $uidMin AND $uidMax";
   $signups = 'uid BETWEEN ' . -r\uidRegion($uidMin) . ' AND ' . ($uidMin - 1) . ' AND NOT :IS_CO'; // new personal accounts get the first free uids of the test accounts' region
+  $signups = "uid IN (SELECT uid FROM users WHERE $signups) OR uid IN (SELECT main FROM u_relations WHERE other IN (SELECT uid FROM users WHERE $signups))"; // and the companies they manage
 
   switch ($op) {
     case 'initialize': 
@@ -581,13 +582,14 @@ function testops($params) {
         $a = r\acct($uid);
         $rows[] = ['uid' => $uid, 'qid' => $a->mainQid] + (array) $a->account('fullName zip signed signedBy helper source')
         + ['email' => $a->email, 'phone' => $a->phone, 'task' => $a->task, 'flags' => $names($a->flags, B_LIST), 'risks' => $names($a->risks, K_ACCT_RISKS),
-           'steps' => $names($a->steps, S_ALL, ' '), 'stepsLeft' => join(' ', $a->stepsLeft ?: []), 'code' => nni($a->oneTimePass ?: [], 'pass')];
+           'steps' => $names($a->steps, S_ALL, ' '), 'stepsLeft' => join(' ', $a->stepsLeft ?: []), 'code' => nni($a->oneTimePass ?: [], 'pass'),
+           'manager' => $a->co ? db\get('u.fullName', 'u_relations r JOIN users u ON u.uid=r.other', 'r.main=:uid AND r.permission>=:perm', ['uid' => $uid, 'perm' => r\perm(B_MANAGE)]) : ''];
       }
       return exitJson($rows, X_OK);
 
     case 'clearSignups': // delete the accounts a scenario made by signing up
       foreach (db\col('uid', 'users', $signups) as $uid) {
-        foreach (ray('sessions r_boxes app_tokens app_codes users') as $t) db\q("DELETE FROM $t WHERE uid=:uid", compact('uid'));
+        foreach (ray('sessions r_boxes app_tokens app_codes u_company users') as $t) db\q("DELETE FROM $t WHERE uid=:uid", compact('uid'));
         db\q('DELETE FROM u_relations WHERE main=:uid OR other=:uid2', ['uid' => $uid, 'uid2' => $uid]);
       }
       break;
