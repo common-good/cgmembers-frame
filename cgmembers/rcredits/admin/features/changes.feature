@@ -19,9 +19,9 @@ Setup:
   | .ZZD |           | seeAccts,seeChanges |
   
 Scenario: A member changes some settings
-  Given member ".ZZA" completes form "settings/preferences" with values:
-  | roundup | statements | secretBal |*
-  |       0 | paper      |         0 |
+  Given members have:
+  | uid  | paper |*
+  | .ZZA |     1 |
   And member ".ZZA" has done step "fund"
   And member ".ZZA" completes form "settings/fund" with values:
   | connect | routingNumber | bankAccount | bankAccount2 | cashout | refills | target | achMin | saveWeekly |*
