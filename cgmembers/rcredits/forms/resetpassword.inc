@@ -49,6 +49,7 @@ function formResetPassword_submit($form, &$sta) {
   if ($pw) {
     say('pass saved');
     $mya->update('pass', $pw);
+    endOtherSessions($mya->id);
   }
 
   return w\go($mya->admin ? 'sadmin/followup' : 'dashboard');

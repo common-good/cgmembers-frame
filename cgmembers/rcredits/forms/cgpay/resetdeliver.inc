@@ -7,11 +7,13 @@ use CG\Util as u;
  * @file
  * Server-to-server: deliver a password reset code that the node app made and stored (hashed).
  *
- * POST {uid, channel: email|sms, code} with X-CG-Internal-Token. Node owns the codes and every limit;
- * this only sends the message. Replies {channel} naming the channel actually used, or {channel: null}
+ * POST {uid, channel: email|sms, code} with X-CG-Internal-Token. Node owns the codes and their limits;
+ * this only sends the message, with a daily cap per account in case a caller skips those limits. Replies {channel} naming the channel actually used, or {channel: null}
  * when nothing was sent (no such account, company-only account, or the send failed). Node shows the
  * member the same thing either way. A text that cannot be sent falls back to email.
  */
+const RESET_DELIVERS_PER_DAY = 12; // a little above node's own limit (MAX_PER_DAY in cgpay's reset.ts), which normally decides
+
 function cgpayResetDeliver() {
   global $channel; $channel = TX_API;
   if (nni($_SERVER, 'REQUEST_METHOD') !== 'POST') return exitJust(X_SYNTAX);
@@ -31,6 +33,8 @@ function cgpayResetDeliver() {
   $a = r\acct($uid);
   $none = ['channel' => NULL];
   if (!$a or ($a->co and !$a->trialco)) return exitJson($none, X_OK); // same rule as the web form: companies reset through their managers
+  if (!\flood_is_allowed('cgpay_reset_deliver', RESET_DELIVERS_PER_DAY, DAY_SECS, $uid)) return exitJson($none, X_OK);
+  \flood_register_event('cgpay_reset_deliver', DAY_SECS, $uid);
 
   if ($by == 'sms') {
     require_once R_ROOT . '/cg-sms.inc';
