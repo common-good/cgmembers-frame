@@ -34,7 +34,7 @@ YEARLY
  */
 
 // Calculate risks twice, to take into account connections with scoundrels
-const DAILY_OPS = 'START eachAcct setNear cttyStats trust acctRisk acctRiskFinish txRisk biggies tickle annualGift renewBacking lessOften recurs adjustFS nudges payInvoices getFunds completeUsdTxs notices END'; // getFunds, completeUsdTxs, and notices should probably always be the last 3 things
+const DAILY_OPS = 'START checkBalances eachAcct setNear cttyStats trust acctRisk acctRiskFinish txRisk biggies tickle annualGift renewBacking lessOften recurs adjustFS nudges payInvoices getFunds completeUsdTxs notices END'; // getFunds, completeUsdTxs, and notices should probably always be the last 3 things
 const LOGLESS_OPS = 'acctHourly oneAcct whatsUp tickleStep activeWeekly activeMonthly recur'; // don't log these calls
 const POST_DETAIL_MAXLEN = 256; // maximum number of characters to show in post detail
 include_once R_ROOT . '/rcron/rcron-subs.inc';
@@ -234,6 +234,28 @@ X;
     unset($DBTX);
   }
   db\q('DELETE FROM x_txs2 WHERE amount=0'); // no need to track these
+}
+
+/**
+ * Fix any account whose cached balance differs from the sum of its transaction entries (both partners' for a joint account),
+ * and send staff one list of what was fixed.
+ */
+function checkBalances() {
+  $sql = <<<X
+    WITH s AS (SELECT uid, SUM(amount) AS amt FROM tx_entries GROUP BY uid)
+    SELECT u.uid, u.balance, ROUND(IFNULL(s1.amt, 0) + IFNULL(s2.amt, 0), 2) AS correct
+    FROM users u LEFT JOIN s s1 ON s1.uid=u.uid LEFT JOIN s s2 ON s2.uid=u.jid
+    HAVING correct<>u.balance
+X;
+  $list = [];
+  foreach (db\q($sql)->fetchAll() as $row) {
+    extract((array) $row);
+    $a = r\acct($uid);
+    db\update('users', ray('uid balance', $uid, $correct), 'uid');
+    $list["$a->fullName ($a->mainQid)"] = tr('was %old, now %new (difference %diff)', 'old new diff', u\fmtAmt($balance), u\fmtAmt($correct), u\fmtAmt($correct - $balance));
+  }
+  if ($list) r\tellAdmin(t('Balances fixed'), compact('list'));
+  queueNext();
 }
 
 /**

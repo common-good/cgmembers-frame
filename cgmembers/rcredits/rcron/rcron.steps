@@ -101,6 +101,7 @@ function members($list) {return t\members($list);}
  *     TEST joint Setup
  *     TEST joint AJointAccountNeedsRefilling
  *     MAKE joint AJointAccountDoesNotNeedRefilling
+ *     TEST joint AJointAccountsCachedBalanceIsWrong
  *     TEST recurs Setup
  *     TEST adjustsponsor Setup
  */
@@ -140,6 +141,7 @@ function weNoticeToMember($notice, $id) {return t\notice($notice, $id);}
  * we tell admin (ARG) with subs: (ARG)
  *
  * in: TEST monthly PaperStatementWarningsAreSent
+ *     TEST daily AMembersCachedBalanceIsWrong
  *     TEST recurs ASecondRecurringPaymentFromANonmemberByCardFails
  *     TEST recurs APausedRecurringPaymentFromANonmemberByCardEndsWhenTheCardupdateLinkExpires
  */
@@ -240,6 +242,8 @@ function weMessageMemberWithTopicAndSubs($id, $topic, $subs) {
  *     MAKE weekly AMemberCashesOutAutomatically
  *     TEST risk Setup
  *     TEST daily GeopositionGetsCalculated
+ *     BOTH daily AMembersCachedBalanceIsWrong
+ *     TEST daily EveryCachedBalanceIsRight
  *     TEST bank AMemberIsBarelyBelowTarget
  *     MAKE bank AnAccountHasATargetButNoRefills
  *     BOTH bank AMembersBankAccountGetsVerified
@@ -247,6 +251,7 @@ function weMessageMemberWithTopicAndSubs($id, $topic, $subs) {
  *     BOTH bank ADormantJointMemberWithANegativeBalanceHasntHadWentNegSetYet
  *     MAKE bank MemberHasNegativeBalanceAnApprovedInvoiceAndAUsableCreditLine
  *     MAKE communitybits CommunityBansSpendingBelowZero
+ *     MAKE joint AJointAccountsCachedBalanceIsWrong
  *     MAKE recurs ARecurringTransactionCannotBeCompletedBecauseTargetAccountIsClosed
  */
 function membersHave($list) {return t\membersHave($list);}
@@ -436,6 +441,8 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *     TEST daily GeopositionGetsCalculated
  *     MAKE daily AMemberHasHadNoTransactionsForDays
  *     MAKE daily AMemberHasABigDay
+ *     MAKE daily AMembersCachedBalanceIsWrong
+ *     MAKE daily EveryCachedBalanceIsRight
  *     BOTH bank AMemberIsBarelyBelowTarget
  *     TEST bank AMemberGetsCreditForTheBankTransferImmediately
  *     BOTH bank AMemberWithLowCreditLineGetsCreditForTheBankTransferAfterEnoughTime
@@ -453,6 +460,7 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *     MAKE legacyuse CronCountsTheDevicesStillUsingTheOldApps
  *     MAKE joint Setup
  *     BOTH joint AJointAccountNeedsRefilling
+ *     MAKE joint AJointAccountsCachedBalanceIsWrong
  *     MAKE recurs Setup
  *     BOTH recurs ABrandNewRecurringPaymentCanBeCompleted
  *     MAKE recurs ANewRecurringPaymentIsNotToBeCompletedYet
@@ -590,6 +598,8 @@ function riskThresholdPercentIs($pct) {
  *     MAKE daily GeopositionGetsCalculated
  *     MAKE daily AMemberHasHadNoTransactionsForDays
  *     MAKE daily AMemberHasABigDay
+ *     MAKE daily AMembersCachedBalanceIsWrong
+ *     MAKE daily EveryCachedBalanceIsRight
  *     MAKE bank AMemberIsBarelyBelowTarget
  *     MAKE bank AMemberGetsCreditForTheBankTransferImmediately
  *     MAKE bank AMemberWithLowCreditLineGetsCreditForTheBankTransferAfterEnoughTime
@@ -613,6 +623,7 @@ function riskThresholdPercentIs($pct) {
  *     MAKE legacyuse LaterWeeksWithNoDevicesSendNothing
  *     MAKE joint AJointAccountNeedsRefilling
  *     MAKE joint AJointAccountDoesNotNeedRefilling
+ *     MAKE joint AJointAccountsCachedBalanceIsWrong
  *     MAKE recurs ABrandNewRecurringPaymentCanBeCompleted
  *     MAKE recurs ANewRecurringPaymentIsNotToBeCompletedYet
  *     MAKE recurs ARecurringSweepCanBeCompleted
@@ -720,6 +731,13 @@ function nextCcPaymentWillFail() {
   global $testCCFail; $testCCFail = 'invalid card';
   return TRUE;
 }
+
+/**
+ * we do not tell admin (ARG)
+ *
+ * in: TEST daily EveryCachedBalanceIsRight
+ */
+function weDoNotTellAdmin($topic) {return !t\weTellAdmin($topic);}
 
 /**
  * the (ARG) email to (ARG) replies to (ARG)
