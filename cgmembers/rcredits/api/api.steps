@@ -102,6 +102,7 @@ function balances($list) {return t\balances($list);}
  *     MAKE cgpay TheNodeAppCompletesAResetTooLate
  *     MAKE cgpay TheNodeAppCompletesAVerifiedResetWithAShortPassword
  *     MAKE cgpay TheNodeAppCompletesAVerifiedResetWithAWeakPassword
+ *     MAKE cgpay TheNodeAppsSixthNoticeAboutAMemberInAnHourIsRefused
  *     MAKE appsignin Setup
  *     TEST appsignin AMemberSignsInToTheApp
  *     TEST appsignin TheRightPasscodeSignsTheAppIn
@@ -253,6 +254,7 @@ function appPostsWith($url, $params) {return appGetsWith($url, $params, 'post');
  *     TEST cgpay TheNodeAppAsksToSendACodeToACompanyonlyAccount
  *     TEST cgpay TheNodeAppAsksToSendACodeToANonexistentAccount
  *     TEST cgpay TheNodeAppCompletesAVerifiedReset
+ *     TEST cgpay TheNodeAppTellsTheStaffSomethingAboutAMember
  *     TEST test TheAppAsksToInitializeTheTestData
  *     TEST test TheAppAsksToDeleteTheAccountsMadeBySigningUp
  *     TEST identity TheAppAsksToIdentifyACustomer
@@ -371,6 +373,7 @@ function membersHave($list) {return t\membersHave($list);}
  * we tell Admin (ARG) with subs: (ARG)
  *
  * in: TEST transactions TheAppAsksToChargeACustomerWithABadOtherIdOffline
+ *     TEST cgpay TheNodeAppTellsTheStaffSomethingAboutAMember
  */
 function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs);}
 
@@ -453,6 +456,7 @@ function testOpWith($op, $args) {
  *     TEST appcard ARealCardIsRefusedOnDemo
  *     TEST appcard ACardWithAWrongCardCodeIsRefused
  *     TEST appcard ATokenFromAnotherServerIsRefused
+ *     TEST cgpay TheNodeAppsSixthNoticeAboutAMemberInAnHourIsRefused
  *     TEST appsignin AMemberSignsInToTheApp
  *     TEST appsignin AMemberSignsInByEmailAddress
  *     TEST appsignin AWrongPasswordGetsNoToken
@@ -672,6 +676,8 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE cgpay TheNodeAppCompletesAResetTooLate
  *     MAKE cgpay TheNodeAppCompletesAVerifiedResetWithAShortPassword
  *     MAKE cgpay TheNodeAppCompletesAVerifiedResetWithAWeakPassword
+ *     MAKE cgpay TheNodeAppTellsTheStaffSomethingAboutAMember
+ *     MAKE cgpay TheNodeAppsSixthNoticeAboutAMemberInAnHourIsRefused
  *     MAKE appsignin AMemberSignsInToTheApp
  *     MAKE appsignin AMemberSignsInByEmailAddress
  *     MAKE appsignin AWrongPasswordGetsNoToken
