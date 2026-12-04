@@ -159,6 +159,7 @@ Scenario: The app asks to charge a customer with a bad proof
   | deviceId | amount | actorId | otherId | description | created | proof | pending | offline |*
   | devC     | 123    | K6VMDCC | K6VMDCB | stuff       | %now    | ccX   | false   | false   |
   Then we reply "syntax" with: "?"
+  And no email has "ccB"
 
 Scenario: The app asks to charge a customer who has insufficient funds
   When app posts "transactions" with:

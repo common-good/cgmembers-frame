@@ -20,6 +20,19 @@ Scenario: Admin deletes an account
   | uid  | fullName | deleted |*
   | .ZZD | Dee Four | %now    |
 
+Scenario: Admin deletes a company account founded long ago
+  Given members:
+  | uid  | fullName | flags  |*
+  | .ZZC | Cor Pub  | ok,co  |
+  And these "u_company":
+  | uid  | founded        |*
+  | .ZZC | %daystart-150y |
+  When member ".ZZB" visits page "sadmin/delete-account/NEWZZC"
+  Then these "x_company":
+  | uid  | founded        | deleted |*
+  | .ZZC | %daystart-150y | %now    |
+  And count "u_company" is 2
+
 Scenario: Deleted table fields are always the same as the source table fields
   Then fields of "x_company" match
   And fields of "x_photo" match

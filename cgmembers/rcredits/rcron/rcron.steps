@@ -55,6 +55,7 @@ function extraSetup($feature) {
  *     MAKE weekly Setup
  *     MAKE risk Setup
  *     MAKE notices Setup
+ *     MAKE notices AMemberWithACreditLineSeesItInNotices
  *     MAKE rules Setup
  *     MAKE daily Setup
  *     MAKE bank Setup
@@ -63,6 +64,7 @@ function extraSetup($feature) {
  *     MAKE bank AnUnbankedMemberWithZeroTargetHasBalanceBelowTarget
  *     MAKE bank ANonmemberHasATargetAndRefills
  *     MAKE communitybits Setup
+ *     MAKE legacyuse Setup
  *     MAKE joint Setup
  *     MAKE recurs Setup
  *     MAKE adjustsponsor Setup
@@ -139,6 +141,7 @@ function weNoticeToMember($notice, $id) {return t\notice($notice, $id);}
  *
  * in: TEST monthly PaperStatementWarningsAreSent
  *     TEST recurs ASecondRecurringPaymentFromANonmemberByCardFails
+ *     TEST recurs APausedRecurringPaymentFromANonmemberByCardEndsWhenTheCardupdateLinkExpires
  */
 function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs);}
 
@@ -159,7 +162,10 @@ function weTellCOWithSubs($id, $topic, $subs) {return t\weTellAdmin($topic, $sub
  *     TEST tickle ANonmemberHasNotAcceptedTheInvitation
  *     TEST notices AMemberGetsSomeNotices
  *     TEST notices AMemberGetsSomeWeeklyNotices
+ *     TEST notices AMemberWithACreditLineSeesItInNotices
  *     TEST notices AMemberGetsPostNotices
+ *     TEST legacyuse CronCountsTheDevicesStillUsingTheOldApps
+ *     TEST legacyuse TheFirstWeekWithNoDevicesStillSaysSo
  *     TEST recurs ASecondRecurringPaymentFromANonmemberByCardFails
  */
 function weEmailToMemberWithSubs($key, $email, $subs) {return t\findEmail($key, $email, $subs);}
@@ -301,6 +307,8 @@ function memberHasNoPhotoIDRecorded($id) {return t\noPhotoId($id);}
  *
  * in: MAKE aaSeldomNotices Setup
  *     MAKE notices Setup
+ *     MAKE notices AMemberGetsSomeNotices
+ *     MAKE notices AMemberGetsSomeWeeklyNotices
  */
 function communityEmailForMemberIs($id, $email) {
   global $testOnly; if ($testOnly) return FALSE;
@@ -352,6 +360,7 @@ function weDoNotNoticeToMember($id) {return !t\notice([], $id);}
  * we do not email (ARG)
  *
  * in: TEST tickle ANonmemberHasNotAcceptedTheInvitationFromANotyetactiveMember
+ *     TEST legacyuse LaterWeeksWithNoDevicesSendNothing
  */
 function weDoNotEmail($email) {return t\noEmailTo($email);}
 
@@ -417,6 +426,7 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *     MAKE notices Setup
  *     BOTH notices AMemberGetsSomeNotices
  *     BOTH notices AMemberGetsSomeWeeklyNotices
+ *     MAKE notices AMemberWithACreditLineSeesItInNotices
  *     MAKE notices AMemberGetsPostNotices
  *     MAKE notices AMemberGetsOnlyTodaysPostNotices
  *     MAKE rules Setup
@@ -424,6 +434,7 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *     MAKE rules AnEndedTemplateHasNoEffect
  *     MAKE daily Setup
  *     TEST daily GeopositionGetsCalculated
+ *     MAKE daily AMemberHasHadNoTransactionsForDays
  *     MAKE daily AMemberHasABigDay
  *     BOTH bank AMemberIsBarelyBelowTarget
  *     TEST bank AMemberGetsCreditForTheBankTransferImmediately
@@ -439,6 +450,7 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *     MAKE bank ADormantJointMemberWithANegativeBalanceHasntHadWentNegSetYet
  *     BOTH bank MemberHasNegativeBalanceAnApprovedInvoiceAndAUsableCreditLine
  *     MAKE communitybits CommunityBansSpendingBelowZero
+ *     MAKE legacyuse CronCountsTheDevicesStillUsingTheOldApps
  *     MAKE joint Setup
  *     BOTH joint AJointAccountNeedsRefilling
  *     MAKE recurs Setup
@@ -451,6 +463,8 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *     BOTH recurs ASecondRecurringPaymentCanBeCompletedFromANonmemberByACH
  *     BOTH recurs ASecondRecurringPaymentCanBeCompletedFromANonmemberByCard
  *     BOTH recurs ASecondRecurringPaymentFromANonmemberByCardFails
+ *     BOTH recurs APausedRecurringPaymentFromANonmemberByCardIsNotCharged
+ *     BOTH recurs APausedRecurringPaymentFromANonmemberByCardEndsWhenTheCardupdateLinkExpires
  *     MAKE recurs ARecurringPaymentHappenedYesterday
  *     BOTH recurs ARecurringPaymentHappenedLongEnoughAgoToRepeat
  *     MAKE recurs ADelayedPaymentDoesNotHappenImmediately
@@ -475,6 +489,7 @@ function these($thing, $list) {return t\these($thing, $list);}
  *     TEST monthly CrumbsAreInvoiced
  *     TEST rules RulesGetInstantiated
  *     TEST rules AnEndedTemplateHasNoEffect
+ *     TEST daily AMemberHasHadNoTransactionsForDays
  *     TEST bank ANonmemberHasATargetAndRefills
  *     TEST bank AMembersBankAccountGetsVerified
  *     TEST bank AMemberHasANegativeBalanceAndChoseToDisallowIt
@@ -482,6 +497,8 @@ function these($thing, $list) {return t\these($thing, $list);}
  *     TEST recurs ABrandNewRecurringPaymentCanBeCompleted
  *     TEST recurs ANewRecurringPaymentIsNotToBeCompletedYet
  *     TEST recurs ARecurringBankTransferCanBeCompleted
+ *     TEST recurs APausedRecurringPaymentFromANonmemberByCardIsNotCharged
+ *     TEST recurs APausedRecurringPaymentFromANonmemberByCardEndsWhenTheCardupdateLinkExpires
  *     TEST recurs ARecurringPaymentHappenedYesterday
  *     TEST recurs ARecurringPaymentHappenedLongEnoughAgoToRepeat
  *     TEST recurs ADelayedPaymentDoesNotHappenImmediately
@@ -565,11 +582,13 @@ function riskThresholdPercentIs($pct) {
  *     MAKE risk WeCalculateRisks
  *     MAKE notices AMemberGetsSomeNotices
  *     MAKE notices AMemberGetsSomeWeeklyNotices
+ *     MAKE notices AMemberWithACreditLineSeesItInNotices
  *     MAKE notices AMemberGetsPostNotices
  *     MAKE notices AMemberGetsOnlyTodaysPostNotices
  *     MAKE rules RulesGetInstantiated
  *     MAKE rules AnEndedTemplateHasNoEffect
  *     MAKE daily GeopositionGetsCalculated
+ *     MAKE daily AMemberHasHadNoTransactionsForDays
  *     MAKE daily AMemberHasABigDay
  *     MAKE bank AMemberIsBarelyBelowTarget
  *     MAKE bank AMemberGetsCreditForTheBankTransferImmediately
@@ -589,6 +608,9 @@ function riskThresholdPercentIs($pct) {
  *     MAKE bank ADormantJointMemberWithANegativeBalanceHasntHadWentNegSetYet
  *     MAKE bank MemberHasNegativeBalanceAnApprovedInvoiceAndAUsableCreditLine
  *     MAKE communitybits CommunityBansSpendingBelowZero
+ *     MAKE legacyuse CronCountsTheDevicesStillUsingTheOldApps
+ *     MAKE legacyuse TheFirstWeekWithNoDevicesStillSaysSo
+ *     MAKE legacyuse LaterWeeksWithNoDevicesSendNothing
  *     MAKE joint AJointAccountNeedsRefilling
  *     MAKE joint AJointAccountDoesNotNeedRefilling
  *     MAKE recurs ABrandNewRecurringPaymentCanBeCompleted
@@ -600,6 +622,8 @@ function riskThresholdPercentIs($pct) {
  *     MAKE recurs ASecondRecurringPaymentCanBeCompletedFromANonmemberByACH
  *     MAKE recurs ASecondRecurringPaymentCanBeCompletedFromANonmemberByCard
  *     MAKE recurs ASecondRecurringPaymentFromANonmemberByCardFails
+ *     MAKE recurs APausedRecurringPaymentFromANonmemberByCardIsNotCharged
+ *     MAKE recurs APausedRecurringPaymentFromANonmemberByCardEndsWhenTheCardupdateLinkExpires
  *     MAKE recurs ARecurringPaymentHappenedYesterday
  *     MAKE recurs ARecurringPaymentHappenedLongEnoughAgoToRepeat
  *     MAKE recurs ADelayedPaymentDoesNotHappenImmediately
@@ -681,6 +705,8 @@ function onlyThese($thing, $list) { return (t\count($thing, count($list)) and t\
  * variable (ARG) is (ARG)
  *
  * in: MAKE eachacct AUserBecomesAnInternationalCriminal
+ *     MAKE legacyuse TheFirstWeekWithNoDevicesStillSaysSo
+ *     MAKE legacyuse LaterWeeksWithNoDevicesSendNothing
  */
 function variableIs($k, $v) {return t\varIs($k, $v);}
 
@@ -694,3 +720,12 @@ function nextCcPaymentWillFail() {
   global $testCCFail; $testCCFail = 'invalid card';
   return TRUE;
 }
+
+/**
+ * the (ARG) email to (ARG) replies to (ARG)
+ *
+ * in: TEST notices AMemberGetsSomeNotices
+ *     TEST notices AMemberGetsSomeWeeklyNotices
+ *     TEST notices AMemberGetsPostNotices
+ */
+function theEmailToRepliesTo($index, $email, $reply) {return t\emailReplyTo($index, $email, $reply);}
