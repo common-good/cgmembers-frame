@@ -2815,3 +2815,11 @@ function floodControlIsOn() {return t\floodOn();}
  *     MAKE signin AnAddressWithTooManyFailedSigninsIsBlockedEvenForAnUnknownAccount
  */
 function memberHasFailedSignins($id, $n) {return t\failedSignins($id, $n);}
+
+/**
+ * we do not tell admin (ARG)
+ *
+ * in: TEST page-not-found AMembersIPhoneAsksForTheHomeScreenIcon
+ *     TEST page-not-found AMembersIPhoneAsksForThePrecomposedHomeScreenIcon
+ */
+function weDoNotTellAdmin($topic) {return !t\weTellAdmin($topic);}
