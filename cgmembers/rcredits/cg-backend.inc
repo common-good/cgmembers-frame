@@ -425,7 +425,7 @@ function posUndo($mya, $xid, $force = FALSE, $where = 1) {
 /**
  * Undo the given transaction.
  * Situations:
- *     I paid someone (byMe):            REVERSE (invoice)
+ *     I paid someone (byMe):            REVERSE within UNDO_WINDOW if the payee's balance covers it, else a refund request (invoice)
  *     I charged someone (toMe/byMe):    REVERSE (pay back)
  *     Someone paid me (toMe):           REVERSE (pay back)
  *     Someone invoiced me and I approved it: DISPUTED
@@ -438,8 +438,6 @@ function posUndo($mya, $xid, $force = FALSE, $where = 1) {
  * @return a txRet object
  */
 function undoTx($mya, $xid, $where = '1', $subs = [], $force = FALSE) {
-  global $channel;
-
   u\EXPECT('int string assoc bool', $xid, $where, $subs, $force);
 
   $xidSub = compact('xid');
@@ -452,15 +450,19 @@ function undoTx($mya, $xid, $where = '1', $subs = [], $force = FALSE) {
   $otherE = $tx->otherEntry;
   $byMe = $mya->isMe($tx->actorId);
   $toMe = $tx->getAmount($mya) > 0;
-  $posUndo = ($channel == TX_APP and $tx->created >= now() - APP_REVERSE_WINDOW);
   $donUndo = ($tx->uid2 == UID_REGULARS 
     and ($tx->created >= now() - DON_REVERSE_WINDOW or ($mya0 = r\acct() and in($mya0->id, r\cgsOwnUids()) and $mya0->can(B_REFUND)))
   );
 
-  if ($toMe or $posUndo or $donUndo) { // someone paid me (at my initiative or theirs) or just charged me at POS or I recently made a recurring donation
+  if ($toMe or $donUndo) { // someone paid me (at my initiative or theirs) or I recently made a recurring donation
     return reverse($xid, $mya); // create an offsetting transaction
   } elseif ($byMe) { // I paid someone (on my initiative)
-///    debug("other=$tx->otherId actor=$tx->actorId amt=$otherE->amount posUndo=$posUndo toMe=$toMe");
+    if ($tx->created >= now() - UNDO_WINDOW) {
+      $DBTX = \db_transaction();
+      $payeeBalance = db\q('SELECT balance FROM users WHERE uid=:uid FOR UPDATE', ['uid' => $tx->otherId])->fetchField(); // held until the reversal is in, so two undos cannot both count the same balance
+      if ($payeeBalance >= $tx->getAmount($tx->otherA)) return reverse($xid, $mya); // a reversal never takes the payee below zero (credit line not counted)
+      unset($DBTX);
+    }
     return invoice($tx->actorA, $tx->otherA, $otherE->amount, $otherE->description, $tx->goods, ray('reversesXid', $xid), $tx->recursId);
   } else { // !$toMe and !$byMe: someone charged me (either unilaterally or I approved it)
     if (db\exists('tx_disputes', compact('xid'))) return txErr(t('already reverse requested', $xidSub), $subs);
@@ -1645,7 +1647,7 @@ function createUsdTransfer($a, $amount, $options = []) {
   u\EXPECT(compact(ray('a amount options')), 'acct int|float assoc');
   global $channel; 
   
-  extract(just('created completed pid cat purpose deposit bankAccount recursId flags', $options, NULL));
+  extract(just('created completed pid cat purpose deposit bankAccount recursId flags txCreated', $options, NULL));
 
   $payee = $a->id;
   u\setDft($created, now());
@@ -1658,7 +1660,7 @@ function createUsdTransfer($a, $amount, $options = []) {
   : [E_BANK, 0, $amount >= 0 ? UID_BANK : UID_BANK, nni($a->vsecure, 'bankAccount', NULL)];
   if (!($bankAccount or $deposit or ($pid and $amount < 0))) u\FAIL('bad bank account in bank transfer request: ' . pr($options + compact('payee')));
 
-  $tx0 = ray('goods flags actorId actorAgentId channel created recursId', FOR_USD, $flags ?: 0, $payee, $payee, $channel, $created, $recursId);
+  $tx0 = ray('goods flags actorId actorAgentId channel created recursId', FOR_USD, $flags ?: 0, $payee, $payee, $channel, $txCreated ?: $created, $recursId); // txCreated: when the member asked, if offline (the request counts as made when it arrives)
   $tx = new r\Tx($tx0);
   $cat1 = u\getBit($flags, B_CC) ? r\nick2cat('POOL-A') : NULL; // set this here because bank and outer are not handled by form setCats and be\setCat()
   $cat2 = is_array($cat) ? $cat[1] : $cat;
@@ -1765,3 +1767,45 @@ function balChange($info) {
 
 function invPayments($nvid) {return db\sum('amt', 'txs', "relType='I' AND rel=:nvid", compact('nvid'));}
 function invRemains($nvid) {return round(db\get('amount', 'tx_requests', compact('nvid')) - invPayments($nvid), 2);}
+
+/**
+ * Add an entry (now, who, what was done, the note) to an invoice's history and return the invoice's data, serialized.
+ * The latest note stays in "reason" too.
+ * @param int $by: who did it (the agent, when signed in)
+ * @param string $did: cancel, paid (marked paid), reopen, or deny
+ */
+function invLog($nvid, $by, $did, $note = '') {
+  $inv = db\get('*', 'tx_requests', compact('nvid'));
+  $data = unserialize(nn($inv['data'])) ?: [];
+  $data['history'] = array_merge(invEntries($inv), [[now(), $by, $did, $note]]);
+  if ($did == 'reopen') unset($data['reason']); else $data['reason'] = $note;
+  return serialize($data);
+}
+
+/**
+ * Return an invoice's history entries: [date, who, did, note], oldest first (date and who are NULL when not recorded).
+ * Invoices closed before history was kept have only a note; their date comes from the notice the payer got, if any.
+ */
+function invEntries($inv) {
+  extract(just('payer amount created status data', $inv, NULL));
+  $data = unserialize(nn($data)) ?: [];
+  if ($h = nni($data, 'history')) return $h;
+  if (!$note = nni($data, 'reason') ?: nni($data, 'whyNot')) return [];
+  $did = nni(ray(TX_CANCELED . ':cancel,' . TX_DENIED . ':deny,' . TX_PAID . ':paid'), $status) ?: 'note';
+  $done = ray('cancel:canceled,paid:marked PAID');
+  $dt = isset($done[$did]) ? db\get('MAX(created)', 'r_notices', 'uid=:payer AND created>=:created AND message LIKE :m1 AND message LIKE :m2', ray('payer created m1 m2', $payer, $created, "%has $done[$did] the following%", '%' . fmtDt($created) . ' ' . u\fmtAmt($amount) . '%')) : NULL;
+  return [[$dt ?: NULL, NULL, $did, $note]];
+}
+
+/**
+ * Return an invoice's history, one line of plain text per entry, oldest first.
+ */
+function invHistory($inv) {
+  $dids = ray('cancel paid reopen deny note', t('canceled'), t('marked paid'), t('reopened'), t('disputed'), t('note'));
+  $lines = [];
+  foreach (invEntries($inv) as list ($dt, $by, $did, $note)) {
+    $subs = ray('date did who', $dt ? fmtDt($dt) : t('(date not recorded)'), $dids[$did], $by ? r\acct($by)?->fullName : '');
+    $lines[] = t($by ? '%date: %did by %who' : '%date: %did', $subs) . ($note === '' ? '' : ": $note");
+  }
+  return $lines;
+}

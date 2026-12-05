@@ -325,15 +325,13 @@ function rMail($index, $to0, $subs = [], $reply0 = NULL, $attachment = NULL) {
 
   if (!$toEmailSimple = is_array($toEmail) ? key($toEmail) : $toEmail) return FALSE; // no email address, no way to send
   $subs['emailCoded'] = urlencode(u\cry('P', $toEmailSimple));
-  
-  $testEmails[] = compact(ray('index toEmail subs'));
 
   if (!is_array($reply = $reply0) and !is_object($reply0) and !strpos(nn($reply0), '@')) {
-    $reply = (!nn($reply0) or $reply0 == 'region') ? [CGF_EMAIL => PROJECT] // standard
-      : ($reply0 == 'ctty' ? $toA->cttyA : r\acct($reply0)); // get account object
+    $reply = (!nn($reply0) or in($reply0, 'region ctty')) ? [SUPPORT_EMAIL => PROJECT . t(' Support')] + (nn($toA) ? cttyRep($toA) : []) : r\acct($reply0);
   }
 
   if (is_object($replyA = $reply)) $reply = [$replyA->email => $replyA->fullName];
+  $testEmails[] = compact(ray('index toEmail subs')) + ['reply' => eAddr($reply)];
 
   foreach ($subs as $k0 => $v) if (!is_object($v) and !is_array($v)) {
     $k = "%$k0";
@@ -541,16 +539,17 @@ function iCardAcct($code0, &$iCode = NULL) {
  * @param string $value: value of cookie (NULL is converted to '')
  * @param int $expires: time when cookie expires (defaults to never -- about 1000 years from now) 0=end of session
  * @param bool $raw: <suppress URL-encoding>
+ * @param bool $private: <scripts on the page cannot read it, and it goes only over https when the site uses https>
  * @return: the value
  */
-function setCook($key, $value = '', $expires = NULL, $raw = FALSE) {
+function setCook($key, $value = '', $expires = NULL, $raw = FALSE, $private = FALSE) {
   u\EXPECT(($len = mb_strlen(rawurlencode("$key=$value"))) <= 4096, "cookie too long len=$len"); // 4094 not 4096 (browser bug?)
   if (isset($value)) $_COOKIE[$key] = $value; else unset($_COOKIE[$key]); // make it available also before going to a new page
   if (test()) return $value;
 
   u\setDft($expires, COOK_NO_EXPIRE);
   $func = $raw ? 'setrawcookie' : 'setcookie';
-  $res = $func($key, nn($value), (int) $expires, '/'); // make it easy (fails without '/')
+  $res = $func($key, nn($value), ['expires' => (int) $expires, 'path' => '/'] + ($private ? ['httponly' => TRUE, 'secure' => !empty($GLOBALS['is_https']), 'samesite' => 'Lax'] : [])); // make it easy (fails without '/')
   u\EXPECT($res, 'cookie failed');
   return $value;
 }
@@ -913,14 +912,16 @@ function noticeArgs($uid, $having = '1', $weekly = FALSE, $monthly = FALSE, $at 
 }
 
 /**
- * Return an account's balance and credit line, formatted.
+ * Return an account's balance and credit line, formatted, and the credit line sentence for emails (empty if the account has none).
  */
 function balAndCred($a) {
   $balance = u\fmtAmt($a->balance);
+  $hasCredit = (!$a->underage and $a->debt);
   $creditLine = $a->underage ? t('disabled')
-  : ($a->debt ? u\fmtAmt(-$a->floor) . t(' (based on your monthly activity)') 
+  : ($hasCredit ? u\fmtAmt(-$a->floor) . t(' (based on your monthly activity)') 
   : t('disabled (sign in and see Settings / Preferences / Advanced)')); // (<%a>click here</a> to enable it)', '_a', 
-  return compact(ray('balance creditLine'));
+  $creditSentence = $hasCredit ? tr('<br><b style="color:darkgreen;">Your credit line</b> is %creditLine.', compact('creditLine')) : '';
+  return compact(ray('balance creditLine creditSentence'));
 }
 
 /**
@@ -1583,7 +1584,15 @@ function cardCode() {return u\randomString(R_CARDCODE_LEN, 'word');}
 function adminCanBit($k) {$bit = array_search($k, ray(A_LIST)); return $bit === FALSE ? u\FAIL('bad admin permission') : u\bit($bit);}
 function annualAmt() {return "tm.amount * IF(tm.period='day', 365, IF(tm.period='week', 52 / tm.periods, IF(tm.period='month', 12 / tm.periods, IF(period='quarter', 4 / tm.periods, 1))))";}
 //function eAddr($x) {return is_array($x) ? new Address(key($x), reset($x)) : $x;}
-function eAddr($x) {return is_array($x) ? '"' . reset($x) . '" <' . key($x) . '>' : $x;}
+function eAddr($x) {if (!is_array($x)) return $x; foreach ($x as $k => $v) $res[] = "\"$v\" <$k>"; return join(', ', $res);}
+
+/**
+ * Return the account's community rep as [email => name], or [] if its community has none (its address is one of ours).
+ */
+function cttyRep($a) {
+  if (!$cA = $a->cttyA or !$email = $cA->email) return [];
+  return in(strtolower($email), array_map('strtolower', [CGF_EMAIL, R_ADMIN_EMAIL, SUPPORT_EMAIL])) ? [] : [$email => $cA->fullName];
+}
 function nick2cat($nick) {return db\get('id', 'tx_cats', compact('nick'));}
 function qbCat($id) {return db\get('externalId', 'tx_cats', ray(is_numeric($id) ? 'id' : 'nick', $id));}
 function setQbOk($xid, $set = TRUE) {return db\setFlag('tx_hdrs', $xid, B_QBOK, $set);}

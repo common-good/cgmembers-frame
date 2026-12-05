@@ -19,12 +19,9 @@ use CG\Db as db;
  *   ecode:   the account's email security code (deprecated. delete 10/1/2020)
  *   mo:      month that the link should expire, relative to first rdo (see rdoMonth()) (deprecated. delete 10/1/2020)
  *   v:       an amount or identifier, specific to the operation
- *   sql:     a database request, if any
- *   subs:    substitutions for the database request
  *   
  * Possible values for op:
  *   min: change minimum to $v
- *   sql: do the database operation in $sql
  *   addr: show an address for account QID $v (for shipping or thank-you card)
  *   inv: pay invoice number $v
  *   confirmInvite: confirm an invitation
@@ -42,7 +39,7 @@ function rdo($code) {
     list ($op, $code) = explode('~', $code);
     if (!$code and $op == 'doDonate') return w\go('cc'); // special case for donations from nonmembers
     $info = u\decryRay($code);
-    extract(just('qid expire v sql subs', $info, NULL));
+    extract(just('qid expire v', $info, NULL));
     extract(just('op', $info)); // overwrite op, if op is specified
     if (!$qid or !$a = r\acct($qid)) {
       $nonMemberErr = t('That link is only for current members. <%a>Click here to sign up!</a>', '_a', atag('/signup'));
@@ -50,9 +47,9 @@ function rdo($code) {
     }
   } else { // normal email link
     if (!$info = u\decryRay($code)) return doErr(t('That link is archaic.'));
-    extract(just('op qid expire v sql subs', $info, NULL));
+    extract(just('op qid expire v', $info, NULL));
     $a = $qid ? r\acct($qid) : NULL;
-    if (in($op, 'nosecret debtok rsv sql addr inv confirmInvite vote yesno join') and !$a) return doErr(t('That link does not correspond to a %PROJECT account.'));
+    if (in($op, 'nosecret debtok rsv addr inv confirmInvite vote yesno join') and !$a) return doErr(t('That link does not correspond to a %PROJECT account.'));
   }
   
   if (nn($expire) and now() >= $expire) return doErr(t('link expired'));
@@ -73,7 +70,6 @@ function rdo($code) {
   if ($op == 'nosecret') $res = $a->setBit(B_SECRET, FALSE);
   if ($op == 'debtok') $res = $a->setBit(B_DEBT, TRUE);
   if ($op == 'rsv') {return w\go("savings/qid=$qid&ecode=$ecode");}
-  if ($op == 'sql') $res = db\q($sql, $subs);
 
   if ($op == 'survey') {
       extract(just('email amt', $_GET, NULL));

@@ -2831,3 +2831,28 @@ function weRedirectToNodeSignupForCompany($company) {
   $info = u\decryRay(nni($frag, 'co'));
   return (nni($frag, 'coName') == $company and nni($info, 'fullName') == $company and nni($info, 'federalId') == '043849283') ?: t\output('bad company answers: ' . pr(compact('frag', 'info')));
 }
+
+/**
+ * member (ARG) opens a link with saved query (ARG)
+ *
+ * in: MAKE queries AnAdminOpensALinkWithASavedSQLQuery
+ *     MAKE queries AMemberOpensALinkWithASavedSQLQuery
+ *     MAKE queries AVisitorOpensALinkWithASavedSQLQuery
+ */
+function memberOpensALinkWithSavedQuery($id, $sql) {return t\memberVisitsPage($id, 'community/data/code=' . u\cryRay(compact('sql')));}
+
+/**
+ * no session (ARG)
+ *
+ * in: TEST newpassword AMemberChangesPassword
+ *     TEST newpassword AMemberResetsPassword
+ */
+function noSession($sid) {return t\noSession($sid);}
+
+/**
+ * we do not tell admin (ARG)
+ *
+ * in: TEST page-not-found AMembersIPhoneAsksForTheHomeScreenIcon
+ *     TEST page-not-found AMembersIPhoneAsksForThePrecomposedHomeScreenIcon
+ */
+function weDoNotTellAdmin($topic) {return !t\weTellAdmin($topic);}

@@ -33,6 +33,15 @@ Scenario: The node app asks to text a reset code but texting is not available
   | code   |*
   | 123456 |
 
+Scenario: The node app asks to send a code to an account that had many today
+  Given member ".ZPB" was sent 12 reset codes today
+  When cgpay posts "reset-deliver" with:
+  | uid  | channel | code   |*
+  | .ZPB | email   | 123456 |
+  Then we reply "ok" with JSON:
+  | channel |*
+  | %NUL    |
+
 Scenario: The node app asks to send a code to a company-only account
   When cgpay posts "reset-deliver" with:
   | uid  | channel | code   |*
@@ -119,3 +128,31 @@ Scenario: The node app completes a verified reset with a weak password
   | 7       | .ZPB | newpass99   |
   Then we reply "syntax" with field error "newPassword": "weak pass"
   And count "reset_codes" is 1
+
+# Rule: The node app's notices to the staff about one member are limited to 5 an hour
+
+Scenario: The node app tells the staff something about a member
+  When cgpay posts "tell" with:
+  | to    | message           | topic       | uid  |*
+  | admin | Bea changed prefs | preferences | .ZPB |
+  Then we reply "ok" with JSON:
+  | sent |*
+  | 1    |
+  And we tell Admin "preferences" with subs:
+  | topic       | uid  |*
+  | preferences | .ZPB |
+
+Scenario: The node app's sixth notice about a member in an hour is refused
+  Given these "flood":
+  | event      | identifier | timestamp | expiration |*
+  | cgpay_tell | .ZPB       | %now      | %now+1h    |
+  | cgpay_tell | .ZPB       | %now      | %now+1h    |
+  | cgpay_tell | .ZPB       | %now      | %now+1h    |
+  | cgpay_tell | .ZPB       | %now      | %now+1h    |
+  | cgpay_tell | .ZPB       | %now      | %now+1h    |
+  When cgpay posts "tell" with:
+  | to    | message           | topic       | uid  |*
+  | admin | Bea changed prefs | preferences | .ZPB |
+  Then we reply "toomany" with JSON values:
+  | error    |*1
+  | flooding |

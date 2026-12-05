@@ -56,7 +56,7 @@ function api($arg = null) {
 
 
   fixVersion($params);
-  if (!$ok = authOk($arg, $params, $requireActive)) return; // return is for testing -- any error triggers exitJust()
+  if (!$ok = authOk($arg, $params, $requireActive, $arg == 'migrate')) return; // return is for testing -- any error triggers exitJust(); a moving device's last calls do not count as use (see r_boxes.access)
   return $func($params); // functions ignore $params unless they optionally accept a POSTed array
 }
 
@@ -104,6 +104,35 @@ function accounts($params) {
 }
 
 /**
+ * POST /migrate
+ * Move a legacy app's device to the store app: return a one-time code, good for a day, that the store app trades for a token (/cgpay/claim)
+ * reaching only this device's account, in the same mode. Each call replaces the code; once one is claimed, the device moves no more.
+ * @param string $cardCode: the card code the device keeps for the account (with deviceId and actorId, proof that this is the device)
+ * @param string $selfServe, $payOk: the device's settings (a company's self-serve or owner-operated cash register)
+ * @param string $nonce: (optional) the random value the store app made when it opened the legacy app itself (Android), so it can claim by it
+ * @return JSON {code, link (the address that opens the store app with the code)}, or 403 {error: migrated | not-allowed}
+ *   not-allowed: the agent does not manage the company, and only a manager can use a company's account in the store app.
+ */
+function migrate($params) {
+  global $mya;
+  require_once R_ROOT . '/forms/cgpay/token.inc';
+  if (!hash_equals((string) $mya->cardCode(), (string) nni($params, 'cardCode'))) return exitJust(X_UNAUTH);
+  if (!appMayAct($uid = $mya->agentId, $account = $mya->id)) return exitJson(['error' => 'not-allowed'], X_FORBIDDEN);
+  $deviceHash = appHash($params['deviceId']);
+  if (db\exists('app_migrations', 'deviceHash=:deviceHash AND claimed IS NOT NULL', compact('deviceHash'))) return exitJson(['error' => 'migrated'], X_FORBIDDEN);
+  $yes = fn($k) => in((string) nni($params, $k), 'true 1');
+  $selfServe = $mya->co && $yes('selfServe');
+  $mode = json_encode(['lockAccount' => TRUE, 'lockSettings' => TRUE, 'selfServe' => $selfServe, 'ownerOperated' => $mya->co && !$selfServe && nni($params, 'payOk') == 'always']);
+  $code = bin2hex(random_bytes(16)); $codeHash = appHash($code);
+  $nonce = (string) nni($params, 'nonce');
+  $nonceHash = preg_match('/^[0-9a-f]{32,64}$/', $nonce) ? appHash($nonce) : NULL;
+  $now = now(); $expires = $now + DAY_SECS;
+  db\q('INSERT INTO app_migrations (uid, account, deviceHash, codeHash, nonceHash, mode, created, expires) VALUES (:uid, :account, :deviceHash, :codeHash, :nonceHash, :mode, :now, :expires)
+    ON DUPLICATE KEY UPDATE uid=VALUES(uid), account=VALUES(account), codeHash=VALUES(codeHash), nonceHash=VALUES(nonceHash), mode=VALUES(mode), expires=VALUES(expires)', compact(ray('uid account deviceHash codeHash nonceHash mode now expires')));
+  return exitJson(['code' => $code, 'link' => CGPAY_URL . "/moved?c=$code"], X_OK);
+}
+
+/**
  * Build the description of one account for a device (shared by /accounts and /handoff).
  * @param acct $a: the account (with the signed-in agent already set)
  * @param string $name: the name to show for the account
@@ -119,7 +148,7 @@ function accountInfo($a, $name, $version) {
   $accountId = qr\url($a, 'main');
   $cardCode = $a->cardCode();
   $toCry = (+$version < 40200 ? '' : "$a->mainQid/") . now() . "/$name"; // < 40200 is for testing conversion
-  $deviceId = (isDEV or isDEMO) ? (nn($nextCode) ?: 'dev' . $a->fullName[0]) : base64_encode(u\cryPP($toCry, 'private')); // prove to customer who they're dealing with when offline
+  $deviceId = testDevices() ? (nn($nextCode) ?: 'dev' . $a->fullName[0]) : base64_encode(u\cryPP($toCry, 'private')); // prove to customer who they're dealing with when offline
   $qr = myQr($a);
   $selling = $isCo ? explode("\n", $a->selling) : NULL;
   require_once R_ROOT . '/forms/cgpay/token.inc';
@@ -282,7 +311,8 @@ function transactions($params) {
   foreach (ray('pending offline') as $k) $params[$k] = $$k = ($$k == 'true'); // make these bool, modify params for error
   if (test()) $proof = $proof ? u\hash($gotProof = $proof) : $proof;
 
-  $a = getAcct($otherId, FALSE, FALSE, $err); // an inactive account is still named in a refused offline transaction's record
+  $err = '';
+  $a = ($bank = r\acct(UID_BANK) and $otherId === $bank->mainQid) ? $bank : getAcct($otherId, FALSE, FALSE, $err); // an inactive account is still named in a refused offline transaction's record; the bank: a transfer (see bankTx)
   if ($a and !$a->ok) $err = t('That account is not active.');
   if ($err) return $offline ? badTx($a, $params, $err) : postErr($err);
   $cardCode = $a->cardCode();
@@ -301,11 +331,13 @@ function transactions($params) {
   }
 
   if (!$anyProof) { // bad proof
-    r\tellAdmin('bad proof', compact(ray('version testProofWanted testProofWantedUndo testProofWantedPay testProofWantedPayUndo actorId amount otherId cardCode created offline')));
+    r\tellAdmin('bad proof', compact(ray('version actorId amount otherId created offline')));
     if (test()) f('t.output', "Wanted proof: $testProofWanted or $testProofWantedUndo or $testProofWantedPay or $testProofWantedPayUndo, got: $gotProof");
     return badTx($a, $params, t('bad proof'), X_SYNTAX);
   }
   
+  if (r\isBank($a->id)) return bankTx($amount, $created, !$proofOk and !$proofOkPay);
+
   $goods = nni($params, 'cash') ? FOR_USD : FOR_GOODS; $selfhelp = FALSE; // cash: an exchange for cash (only from the store app)
   $info = ray('created uid1 uid2 amt goods for2', $created, $a->id, $mya->id, $amount, $goods, $description);
   
@@ -351,6 +383,31 @@ function transactions($params) {
   $balance = ($z->ok and !$pending and !$a->secret) ? ['balance' => round($a->balance, 2)] : []; // the other account's new balance, for the cashier to tell a customer who has only a card
   return exitJson(ray('ok message', $z->ok, $selfhelp ? 'selfhelp tx' : $z->msg) + $balance, X_OK);
 }
+
+/**
+ * A transfer between the account and its bank, sent like a transaction (from the store app; amount positive: from the bank, negative: to it).
+ * A request sent again (same account, amount and created) makes no second transfer. A transfer is canceled (see cancelTransfers), never undone.
+ */
+function bankTx($amount, $created, $undo) {
+  global $mya;
+  if ($undo) return postErr(t('A bank transfer can be canceled while it waits, but not undone.'));
+  $amount = round($amount, 2);
+  if (db\exists('tx_hdrs h JOIN txs2 t USING(xid)', 'h.actorId=:id AND h.created=:created AND t.amount=:amount', ray('id created amount', $mya->id, $created, $amount))) return exitJson(ray('ok message', TRUE, t('Your transfer request is in.')), X_OK);
+  return bankRequest($mya, $amount, $created);
+}
+
+/**
+ * Ask for a transfer between the account and its bank, if the rules allow it (see transferErr), and reply {ok, message} as /api/transactions does.
+ * @param int $created: when the member asked, if not now (a request the store app took offline)
+ */
+function bankRequest($a, $amount, $created = NULL) {
+  include_once R_ROOT . '/forms/get.inc';
+  if ($err = transferErr($a, $amount)) return postErr(plainMsg(tr($err[0], $err[1])));
+  list ($xid, , , $report) = $a->bank($amount, t('as soon as possible'), ray('explicit txCreated', TRUE, $created));
+  return exitJson(ray('ok message xid', TRUE, plainMsg($report), (int) $xid), X_OK);
+}
+
+function plainMsg($s) {return trim(html_entity_decode(strip_tags($s), ENT_QUOTES));}
 
 /**
  * POST /info (CQP, count)
@@ -438,7 +495,7 @@ function resetTestAccts($uidMin, $uidMax) {
   $in = "BETWEEN $uidMin AND $uidMax";
   $ours = "uid $in OR uid=" . DEMO_CTTY; // the accounts and the community account they belong to
   $own = ['users' => $ours, 'u_photo' => $ours, 'u_company' => $ours, 'admins' => $ours, 'u_relations' => "main $in OR other $in"]; // what makeTestAccounts() makes
-  $more = ['r_boxes', 'sessions', 'r_ips', 'grants', 'reset_codes', 'app_tokens', 'app_codes']; // what scenarios add (all keyed by uid)
+  $more = ['r_boxes', 'sessions', 'r_ips', 'grants', 'reset_codes', 'app_tokens', 'app_codes', 'tx_disputes', 'app_migrations', 'device_trust']; // what scenarios add (all keyed by uid)
   $db = db\q('SELECT DATABASE()')->fetchField();
   $f = sys_get_temp_dir() . '/cg-test-accts-' . md5(R_ROOT . $db) . '.ser';
   $v = md5(join(array_map(fn($k) => md5_file(R_ROOT . "/$k"), ray('admin/admin.inc classes/acct.class cg.inc'))) . serialize([$own, $more])); // the copy is stale when the accounts' code or the list of tables changes
@@ -450,6 +507,7 @@ function resetTestAccts($uidMin, $uidMax) {
   db\q('DELETE h,e FROM tx_hdrs_all h INNER JOIN tx_entries_all e USING (xid) WHERE uid ' . $in); // including txs that were deleted before
   foreach ($own as $t => $where) db\q("DELETE FROM $t WHERE $where");
   foreach ($more as $t) if (db\q('SHOW TABLES LIKE :t', ['t' => $t])->fetchField()) db\q("DELETE FROM $t WHERE uid $in");
+  db\q("DELETE FROM changes WHERE `table`='users' AND rid $in"); // what the accounts' updates logged
   if (nni($snap, 'v') == $v) {
     foreach ($snap['rows'] as $t => $rows) foreach ($rows as $row) {
       if ($t == 'admins') unset($row['id']); // a counter only, and a row outside the test accounts may hold it by now
@@ -516,10 +574,11 @@ function testops($params) {
       
     case 'rows':
       foreach (ray('fieldList table') as $k) if (!$$k = nni($params, $k)) return exitJust(X_SYNTAX);
-      $wheres = ['txs' => "uid1 $uidCrit AND uid2 $uidCrit ORDER BY xid", 'grants' => "uid $uidCrit ORDER BY id", 'tx_requests' => "payer $uidCrit AND payee $uidCrit ORDER BY nvid", 'app_tokens' => "uid $uidCrit ORDER BY id", 'users' => "uid $uidCrit ORDER BY uid"];
+      $wheres = ['txs' => "uid1 $uidCrit AND uid2 $uidCrit ORDER BY xid", 'grants' => "uid $uidCrit ORDER BY id", 'tx_requests' => "payer $uidCrit AND payee $uidCrit ORDER BY nvid", 'app_tokens' => "uid $uidCrit ORDER BY id", 'app_migrations' => "uid $uidCrit ORDER BY id", 'users' => "uid $uidCrit ORDER BY uid", 'txs2' => "payee $uidCrit ORDER BY txid", 'tx_disputes' => "uid $uidCrit ORDER BY id", 'changes' => "`table`='users' AND rid $uidCrit ORDER BY id"];
       if (!$where = nni($wheres, $table)) return exitJust(X_SYNTAX);
       try {
-        $rows = db\rows('*', $table, $where);
+        $fields = ['txs2' => 'txid,amount,payee,created,completed,deposit,channel,xid', 'users' => 'uid,name,fullName,flags,steps,data,activated,tickle,floor,balance'];
+        $rows = db\rows(nni($fields, $table, '*'), $table, $where); // not the encrypted columns: they are not JSON-safe
         if ($table == 'txs') $rows = json_decode(str_replace('actorId', 'actorUid', json_encode($rows))); // we really ought to rename the field
         return exitJson($rows, X_OK);
       } catch (\Exception $er) {
@@ -539,7 +598,7 @@ function testops($params) {
       foreach (ray('table keyedValues') as $k) if (!$$k = nni($params, $k)) return exitJust(X_SYNTAX);
       if (!in($table, 'users app_tokens')) return exitJust(X_SYNTAX);
       if (!$ray = json_decode($keyedValues)) return exitJust(X_SYNTAX);
-      $special = SECURE_FLDS . ' ' . VSECURE_FLDS; // encrypted fields (bankAccount, for example) go through the account object
+      $special = SECURE_FLDS . ' ' . VSECURE_FLDS . ' ' . DATA_FLDS . ' ' . B_LIST; // encrypted fields (bankAccount, for example), fields kept in the data field (task, stepsLeft, snap) and flag bits by name go through the account object
       foreach ($ray as $row) {
         $row = (array) $row;
         if ($sp = just($special, $row)) r\acct($row['uid'])->update($sp);
@@ -589,7 +648,7 @@ function testops($params) {
 
     case 'clearSignups': // delete the accounts a scenario made by signing up
       foreach (db\col('uid', 'users', $signups) as $uid) {
-        foreach (ray('sessions r_boxes app_tokens app_codes u_company users') as $t) db\q("DELETE FROM $t WHERE uid=:uid", compact('uid'));
+        foreach (ray('sessions r_boxes app_tokens app_codes app_migrations device_trust u_company users') as $t) db\q("DELETE FROM $t WHERE uid=:uid", compact('uid'));
         db\q('DELETE FROM u_relations WHERE main=:uid OR other=:uid2', ['uid' => $uid, 'uid2' => $uid]);
       }
       break;
@@ -668,6 +727,11 @@ function decodeDevice($device) {
 }
 
 /**
+ * Say whether short test device ids (devA) are given out and accepted: only in tests and on a developer's own machine.
+ */
+function testDevices() {return test() or isLOCAL;}
+
+/**
  * Return the customer's account photo.
  */
 function photoReturn($pic) {
@@ -700,7 +764,7 @@ function authOk($arg, $params, $requireActive, $noBox = FALSE) {
   if ($deviceId = nni($params, 'deviceId')) { // identify user if deviceId specified
     if (!$actorId = nni($params, 'actorId')) return exitJust(X_SYNTAX);
     if (!$mya = getAcct($actorId, FALSE, $requireActive)) return exitJust(X_UNAUTH);
-    if ($deviceId == 'dev' . $mya->fullName[0] and !isPRODUCTION) { // for example devA
+    if ($deviceId == 'dev' . $mya->fullName[0] and testDevices()) { // for example devA
       // accept it when testing
     } else {
       list ($qid, $two) = decodeDevice($deviceId); // pre 40200 app had just time/fullName (now qid/time/fullName)

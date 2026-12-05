@@ -213,7 +213,6 @@ class Acct {
       case 'lastTxDt': return ($tx = $a->lastTx) ? fmtDt($tx->created, 'yyyy-MM-dd') : FALSE;
       case 'achName': return str_replace('_', ' ', ($a->sponsored and !$a->ourOwn) ? $a->fullName : $a->legalName); // for ACHs, including u\parseName of names like Jay di_Fiori
       // NOTE: when money comes into a sponsored account, the account belongs to CG (legalName). When money goes out, the account belongs to the sponsored entity (fullName).
-      case 'trustCook': return "trust-$a->mainQid"; // cookie name of device trust
       case 'owns': return !$a->risk('rents');
       case 'creditLine': return -$a->floor;
       case 'hasFid': return $a->hasVSecure('federalId');
@@ -540,6 +539,7 @@ class Acct {
     if (isset($info['pass'])) {
       if ($info['pass'] !== '') $info['pass'] = r\passHash($info['pass']);
       db\q('UPDATE app_tokens SET trusted=0, revoked=IFNULL(revoked, :now) WHERE uid=:uid', ['now' => now(), 'uid' => $a->id]); // a new password signs the store app out everywhere and ends MFA trust
+      db\del('device_trust', 'uid', $a->id); // and ends every browser's trust
     }
     if (isset($info['dob']) and !$a->co) { // use new dob to adjust yob and underage flag
       $dob = $info['dob'] ?: ($a->yob ? strtotime("$a->yob-12-31 11:59:59pm") : ($a->created ?: now()));
@@ -1199,13 +1199,13 @@ EOF;
     $a = $this;
     if ($a->oneTimePass) {
       extract(just('pass expires', $a->oneTimePass));
-      if ($password == nn($pass)) return ($a->admin or now() < nn($expires)) ?: !($err = 'pass expired');
+      if (strlen($pass = (string) nn($pass)) and hash_equals($pass, (string) $password)) return ($a->admin or now() < nn($expires)) ?: !($err = 'pass expired');
     }
 
     if (!strlen($a->$passFieldName??'')) return !$err = 'password required';
     require_once DRUPAL_ROOT . '/includes/password.inc';
     $hash = \_password_crypt('sha512', $password, $a->$passFieldName);
-    return ($hash and $a->$passFieldName == $hash) ?: (!$err = t('bad login', '_a', w\atag('/settings/password')));
+    return ($hash and hash_equals((string) $a->$passFieldName, (string) $hash)) ?: (!$err = t('bad login', '_a', w\atag('/settings/password')));
   }
   
   /**
@@ -1337,6 +1337,7 @@ o;
    *   explicit: <user requested this transfer explicitly>
    *   recursId: the tx_timed ID if this transfer is recurring
    *   cat: the expense category, if this account is sponsored
+   *   txCreated: when the member asked for it, if not now (a request the store app took offline)
    *
    * @return [xid, amtDone, report] where:
    *   xid: the transfer transaction ID
@@ -1347,7 +1348,7 @@ o;
   public function bank($amount, $why, $info = []) {
     $a = $this;
     u\EXPECT($a->hasBank, 'banking with no bank');
-    extract(just('explicit recursId cat', $info, [FALSE, NULL, NULL]));
+    extract(just('explicit recursId cat txCreated', $info, [FALSE, NULL, NULL, NULL]));
 
     $report = '';
     if (!$amount = round($amount, 2)) return [NULL, 0, NULL, NULL]; // no zero requests at this time (to pre-verify bank account)
@@ -1383,7 +1384,7 @@ o;
     if (!$combined) {
       u\setDft($created, $okNow ? now() : strtotime('+7 days')); // delay long enough to identify and address problems
       u\setDft($completed, ($amount < 0 or ($okNow and $amount + $waiting <= -$a->floor)) ? $created : 0);
-      $xid = be\createUsdTransfer($a, $amount, compact(ray('completed created recursId cat')))->xid;
+      $xid = be\createUsdTransfer($a, $amount, compact(ray('completed created recursId cat txCreated')))->xid;
       if ($fuMsg = be\usdTxFollowup($xid, FALSE)) $fuMsg = '|' . $fuMsg; // fuMsg is not needed here (use 'available now' instead)
       u\EXPECT($xid, 'saving usd record');
     }

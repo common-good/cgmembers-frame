@@ -257,7 +257,7 @@ function changeWho($zot, $args = '') {
   }
 
   require_once R_ROOT . '/forms/cgpay/token.inc';
-  if (($only = appSessionOnly()) and $mya->id != $only) return w\go($page, t('This device is a cash register. It can act only for its company.'));
+  if (($only = appSessionOnly()) and $mya->id != $only) return w\go($page, r\acct($only)->co ? t('This device is a cash register. It can act only for its company.') : t('This device can act only for its own account.'));
 
   r\setAcct($mya); // set new current account
 

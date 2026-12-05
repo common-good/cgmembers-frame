@@ -91,3 +91,18 @@ function appAs($row, $a) {
   $mya = $a;
   $a->boxId($row->deviceHash ?: "app$row->id", APP_API_VERSION);
 }
+
+/**
+ * Act for the account a call names, and return TRUE; or reply with the error and return FALSE. Two kinds of caller:
+ *   the store app: {token, actorId}, as for /cgpay/tx (see appActor());
+ *   node's website: {ssid}, the member's live-site session cookie, which names the account and the signed-in agent (as /cgpay/whoami reads it).
+ */
+function appWho($in) {
+  global $mya;
+  if (nni($in, 'token')) return ($row = appRow($in['token'])) and appActor($row, nni($in, 'actorId'));
+  $row = ($ssid = (string) nni($in, 'ssid')) ? db\row('sessions', 'ssid=:ssid', compact('ssid')) : NULL;
+  if ($row and $row->appToken and !appSessionRow($row->appToken)) $row = NULL;
+  if (!$row or !$uid = (int) ($row->acct ?: $row->uid) or !$a = r\acct($uid, (int) $row->uid ?: $uid)) {appErr('bad-session', X_UNAUTH); return FALSE;}
+  $mya = $a;
+  return TRUE;
+}

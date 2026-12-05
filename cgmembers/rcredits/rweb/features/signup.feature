@@ -107,19 +107,10 @@ Scenario: A member gives contact info
   | tenure     | 27             |
   | risks      |                |
   # owns, so no rents risk
-  Then we show "Account Preferences"
   And we say "status": "info saved|step completed"
   And member ".ZZB" steps left "preferences donate fund verifyemail"
+  And we redirect offsite to "/settings/preferences"
   
-Scenario: A member sets preferences
-  Given member ".ZZB" has "person" steps done: "signup agree verifyid photo contact"
-  When member ".ZZB" completes form "settings/preferences" with values:
-  | roundup | statements | nosearch | secretBal |*
-  |       1 | electronic |        0 |         1 |
-  Then we show "Donate to %PROJECT"
-  And we say "status": "info saved|step completed"
-  And member ".ZZB" steps left "donate fund verifyemail"
-
 Scenario: A member donates
   Given member ".ZZB" has "person" steps done: "signup agree verifyid photo contact preferences"
   When member ".ZZB" completes form "community/donate" with values:

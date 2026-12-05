@@ -345,7 +345,7 @@ function doThing($info, $thing, $key = 'id') {
 
   $table = $thing = strtolower($thing);
 //  if (!in($thing, 'people txs2') and !strhas($thing, '_') and substr($thing, -1, 1) != 's') $table .= 's';
-  foreach (ray('u_photo:uid, u_company:uid, u_shout:uid, tx_hdrs:xid') as $tnm => $k) if ($table == $tnm) $key = $k;
+  foreach (ray('u_photo:uid, u_company:uid, u_shout:uid, tx_hdrs:xid, sessions:sid') as $tnm => $k) if ($table == $tnm) $key = $k;
   if ($table == 'ofac') $key = 'nm';
 
   // NO!  if (@$info['id']) {$info['uid'] = $info['id']; unset($info['id']);}
@@ -883,6 +883,11 @@ function count($what, $count) {
 }
 
 /**
+ * Say whether there is no session with the given id.
+ */
+function noSession($sid) {return eq(t('sessions with that id'), 0, db\count('sessions', ':sid IN (sid, ssid)', compact('sid')));}
+
+/**
  * Pretend the account has completed the given steps or see if it has.
  */
 function doneStep($id, $step) {
@@ -1164,6 +1169,15 @@ function noSuchEmail($index, $email) {
 }
 
 /**
+ * Say whether no email sent in this test includes the given text (in its parameters).
+ */
+function noEmailHas($text) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  foreach (nn($GLOBALS['testEmails']) ?: [] as $one) if (strhas(json_encode($one), $text)) return t\output("An email includes $text: " . pr($one));
+  return TRUE;
+}
+
+/**
  * See whether the specified email has been sent (by searching the log file)
  * @param string $index: email message index
  * @param string $email: the email address to find
@@ -1246,6 +1260,21 @@ function findEmail($index, $email, $subs) {
 }
 
 /**
+ * Say whether the given email to the given account or address has the expected reply-to address.
+ */
+function emailReplyTo($index, $email, $want) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  global $testEmails;
+
+  $email = strhas($email, '@') ? fixEmail($email) : r\acct(t\uid($email))->email;
+  foreach (nn($testEmails) ?: [] as $one) {
+    $to = is_array($one['toEmail']) ? key($one['toEmail']) : $one['toEmail'];
+    if ($one['index'] == $index and fixEmail($to) == $email) return eq('reply', strtolower($want), strtolower(preg_match_all('/<([^>]*)>/', $one['reply'], $m) ? join(', ', $m[1]) : $one['reply']));
+  }
+  return output("no \"$index\" email to $email");
+}
+
+/**
  * Say whether any email was sent to the given address.
  * @return FALSE if any email was sent, else TRUE.
  */
@@ -1290,6 +1319,7 @@ function postToPage($page, $args) {
 function memberVisitsPage($id, $page) { // pass options in URL
   global $testOnly; if ($testOnly) return FALSE;
   if (!t\login($id)) return FALSE;
+  global $testOp; $testOp = NULL; // a visit is not a post
   fixTestVars($page);
   t\pageForm($page);
   return TRUE;
@@ -1814,6 +1844,8 @@ function clear($ch = 0) {
     'r_usd2',             // tx_hdrs
     'r_user_industries',  // r_industries, users
     'app_codes',          // users
+    'app_migrations',     // users
+    'device_trust',       // users
     'app_tokens',         // users
     'reset_codes',        // users
     'semaphore',          // -
@@ -2262,6 +2294,14 @@ function fixTestVars(&$parm) {
 function itsLater() {return timeIs(now() + 1);}
 function timeIs($tm) {global $testOnly, $tTime; return $testOnly ? FALSE : ($tTime = $tm);}
 function floodOn() {global $testOnly; if ($testOnly) return FALSE; $on = &\drupal_static('testFlood'); return $on = TRUE;}
+
+/**
+ * Record this many reset codes sent to the account today.
+ */
+function resetsSent($id, $n) {
+  for ($i = 0; $i < $n; $i++) \flood_register_event('cgpay_reset_deliver', DAY_SECS, t\uid($id));
+  return TRUE;
+}
 
 /**
  * Record this many failed sign-ins for the account (from this address), or for this address alone when the account is empty.

@@ -34,7 +34,7 @@ YEARLY
  */
 
 // Calculate risks twice, to take into account connections with scoundrels
-const DAILY_OPS = 'START eachAcct setNear cttyStats trust acctRisk acctRiskFinish txRisk biggies tickle annualGift renewBacking lessOften recurs adjustFS nudges payInvoices getFunds completeUsdTxs notices END'; // getFunds, completeUsdTxs, and notices should probably always be the last 3 things
+const DAILY_OPS = 'START checkBalances eachAcct setNear cttyStats trust acctRisk acctRiskFinish txRisk biggies tickle annualGift renewBacking lessOften recurs adjustFS nudges payInvoices getFunds completeUsdTxs notices END'; // getFunds, completeUsdTxs, and notices should probably always be the last 3 things
 const LOGLESS_OPS = 'acctHourly oneAcct whatsUp tickleStep activeWeekly activeMonthly recur'; // don't log these calls
 const POST_DETAIL_MAXLEN = 256; // maximum number of characters to show in post detail
 include_once R_ROOT . '/rcron/rcron-subs.inc';
@@ -234,13 +234,28 @@ X;
     unset($DBTX);
   }
   db\q('DELETE FROM x_txs2 WHERE amount=0'); // no need to track these
-  
-  // Nudge accounts that haven't had a transaction recently
-  $qtrAgo = strtotime('today -90 days');
-  foreach (ray('NEWARJ NEWBWN NEWCGO') as $qid) $omitUids[] = r\qo($qid)->id; // people who don't want to see the "whats up" message
-  $omitUids = join(',', $omitUids);
-  
-  queueEach('whatsup', "SELECT DISTINCT uid, u.:IS_CO as co, MAX(t.created) AS lastTx, activated FROM users u LEFT JOIN tx_entries e USING(uid) JOIN tx_hdrs t USING(xid) WHERE uid>:UID_CANON9 AND uid NOT IN ($omitUids) AND u.:IS_OK GROUP BY uid HAVING UNIX_TIMESTAMP(DATE(FROM_UNIXTIME(IFNULL(lastTx, activated)))) = $qtrAgo"); // do this just once per gap: inquire if no tx in 90 days
+}
+
+/**
+ * Fix any account whose cached balance differs from the sum of its transaction entries (both partners' for a joint account),
+ * and send staff one list of what was fixed.
+ */
+function checkBalances() {
+  $sql = <<<X
+    WITH s AS (SELECT uid, SUM(amount) AS amt FROM tx_entries GROUP BY uid)
+    SELECT u.uid, u.balance, ROUND(IFNULL(s1.amt, 0) + IFNULL(s2.amt, 0), 2) AS correct
+    FROM users u LEFT JOIN s s1 ON s1.uid=u.uid LEFT JOIN s s2 ON s2.uid=u.jid
+    HAVING correct<>u.balance
+X;
+  $list = [];
+  foreach (db\q($sql)->fetchAll() as $row) {
+    extract((array) $row);
+    $a = r\acct($uid);
+    db\update('users', ray('uid balance', $uid, $correct), 'uid');
+    $list["$a->fullName ($a->mainQid)"] = tr('was %old, now %new (difference %diff)', 'old new diff', u\fmtAmt($balance), u\fmtAmt($correct), u\fmtAmt($correct - $balance));
+  }
+  if ($list) r\tellAdmin(t('Balances fixed'), compact('list'));
+  queueNext();
 }
 
 /**
@@ -824,14 +839,7 @@ X;
   if ($col = db\col('uid', 'users', 'NOT :IS_OK AND balance<>0')) r\tellAdmin(t('Closed account(s) with non-zero balance'), ray('uids', join(',', $col)));
 }
 
-/**
- * Ask the member what's up, if they haven't done anything for a month or more.
- */
-function whatsup($item) {
-  extract(just('uid lastTx co', $item));
-  $msg = 'whats up' . ($co ? '|co promo' : '');
-  r\acct($uid)->tellMisc($msg, ray('lastTx', fmtDt($lastTx)));
-}
+function whatsup($item) {} // no longer sent; kept so a task queued before the deploy does not stop the cron queue
 
 /**
  * Yearly
