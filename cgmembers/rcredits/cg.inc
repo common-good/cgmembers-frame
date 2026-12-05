@@ -482,9 +482,28 @@ function tellAdmin($index, $subs = [], $uid = NULL, $attachment = NULL) {
   ksort($subs); // put the keys in a predictable order, for testing and easy reading
   $body = u\seeAssoc($subs);
   $info = $subs + compact('body');
-  r\rMail('tell-staff', $email, $info, $replyTo, $attachment);
+  if (newAlert($email, $message, $body)) r\rMail('tell-staff', $email, $info, $replyTo, $attachment);
   $tellingAdmin = 0;
   return FALSE;
+}
+
+/**
+ * Record a staff alert and say whether to email it: only the first time, or again once it has gone unseen
+ * for STAFF_ALERT_GONE. Repeats are counted, and listed once a day by alertDigest().
+ * If the database fails, say yes, so the alert still goes out.
+ */
+function newAlert($email, $message, $body) {
+  try {
+    $hash = md5("$email\n$body");
+    $now = now();
+    if ($row = db\get('id,last', 'staff_alerts', compact('hash'))) {
+      extract($row);
+      if ($last > $now - STAFF_ALERT_GONE) return !db\q('UPDATE staff_alerts SET count=count+1, last=:now WHERE id=:id', compact('now', 'id'));
+      db\q('DELETE FROM staff_alerts WHERE id=:id', compact('id'));
+    }
+    db\insert('staff_alerts', ray('hash email message first last count', $hash, $email, $message, $now, $now, 1));
+  } catch (\Throwable $e) {}
+  return TRUE;
 }
 
 /**

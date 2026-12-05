@@ -1159,6 +1159,15 @@ function weTellAdmin($topic, $subs = [], $coUid = FALSE) {
 function weTellPromo($topic, $subs = []) { return weTellAdmin($topic, $subs, 'info@' . CG_DOMAIN); }
 
 /**
+ * Return the staff alert emails sent so far with the given topic (or the given field of each).
+ */
+function staffEmails($topic, $fld = NULL) {
+  global $testEmails;
+  foreach (nn($testEmails, []) as $one) if ($one['index'] == 'tell-staff' and nni($one['subs'], 'topic') == $topic) $res[] = $fld ? nni($one['subs'], $fld) : $one;
+  return nn($res, []);
+}
+
+/**
  * Say whether any such email has been sent to the specified address.
  */
 function noSuchEmail($index, $email) {
@@ -1859,6 +1868,7 @@ function clear($ch = 0) {
     'tx_timed',           // users, u_groups, r_industries
     'txs2',               // tx_hdrs, users
     'r_boxes',            // users
+    'staff_alerts',       // -
     'u_company',          // users
     'u_focuses',          // users
     'u_groupies',         // u_groups, users

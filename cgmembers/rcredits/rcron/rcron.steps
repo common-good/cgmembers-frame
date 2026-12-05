@@ -747,3 +747,63 @@ function weDoNotTellAdmin($topic) {return !t\weTellAdmin($topic);}
  *     TEST notices AMemberGetsPostNotices
  */
 function theEmailToRepliesTo($index, $email, $reply) {return t\emailReplyTo($index, $email, $reply);}
+
+/**
+ * staff are alerted (ARG) (ARG) times
+ *
+ * in: MAKE staffalerts ARepeatingAlertIsEmailedOnlyTheFirstTime
+ *     MAKE staffalerts DifferentAlertsAreEachEmailed
+ *     MAKE staffalerts AnAlertThatWentQuietIsEmailedAgainWhenItReturns
+ *     MAKE staffalerts StaffGetOneDailyListOfTheAlertsStillRepeating
+ *     MAKE staffalerts TheDailyRunForgetsAlertsThatWentQuiet
+ */
+function staffAreAlertedTimes($msg, $n) {
+  global $testOnly; if ($testOnly) return FALSE;
+  for ($i = 0; $i < $n; $i++) r\tellAdmin($msg);
+  return TRUE;
+}
+
+/**
+ * we email staff (ARG) (ARG) times
+ *
+ * in: TEST staffalerts ARepeatingAlertIsEmailedOnlyTheFirstTime
+ *     TEST staffalerts DifferentAlertsAreEachEmailed
+ *     TEST staffalerts AnAlertThatWentQuietIsEmailedAgainWhenItReturns
+ *     TEST staffalerts AnAddressThatCannotBeGeocodedIsTriedOnceUntilItChanges
+ */
+function weEmailStaffTimes($topic, $n) {return count(t\staffEmails($topic)) == $n;}
+
+/**
+ * staff alerts were last seen (ARG) days ago
+ *
+ * in: MAKE staffalerts AnAlertThatWentQuietIsEmailedAgainWhenItReturns
+ *     MAKE staffalerts TheDailyRunForgetsAlertsThatWentQuiet
+ */
+function staffAlertsWereLastSeenDaysAgo($n) {
+  global $testOnly; if ($testOnly) return FALSE;
+  return (bool) db\q('UPDATE staff_alerts SET first=first-:secs, last=last-:secs', ['secs' => $n * DAY_SECS]);
+}
+
+/**
+ * the daily staff list says (ARG)
+ *
+ * in: TEST staffalerts StaffGetOneDailyListOfTheAlertsStillRepeating
+ */
+function theDailyStaffListSays($text) {return strhas(join("\n", t\staffEmails('Staff alerts still repeating', 'message')), $text);}
+
+/**
+ * the daily staff list does not say (ARG)
+ *
+ * in: TEST staffalerts StaffGetOneDailyListOfTheAlertsStillRepeating
+ */
+function theDailyStaffListDoesNotSay($text) {return !theDailyStaffListSays($text);}
+
+/**
+ * the city of person (ARG) is (ARG)
+ *
+ * in: MAKE staffalerts AnAddressThatCannotBeGeocodedIsTriedOnceUntilItChanges
+ */
+function theCityOfPersonIs($pid, $city) {
+  global $testOnly; if ($testOnly) return FALSE;
+  return (bool) db\q('UPDATE people SET city=:city WHERE pid=:pid', compact('pid', 'city'));
+}
