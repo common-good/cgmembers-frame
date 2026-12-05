@@ -490,19 +490,18 @@ function tellAdmin($index, $subs = [], $uid = NULL, $attachment = NULL) {
 /**
  * Record a staff alert and say whether to email it: only the first time, or again once it has gone unseen
  * for STAFF_ALERT_GONE. Repeats are counted, and listed once a day by alertDigest().
- * If the database fails, say yes, so the alert still goes out.
+ * Uses qTry, so a failure neither aborts the caller's transaction nor hides the alert (it is then emailed).
  */
 function newAlert($email, $message, $body) {
-  try {
-    $hash = md5("$email\n$body");
-    $now = now();
-    if ($row = db\get('id,last', 'staff_alerts', compact('hash'))) {
-      extract($row);
-      if ($last > $now - STAFF_ALERT_GONE) return !db\q('UPDATE staff_alerts SET count=count+1, last=:now WHERE id=:id', compact('now', 'id'));
-      db\q('DELETE FROM staff_alerts WHERE id=:id', compact('id'));
-    }
-    db\insert('staff_alerts', ray('hash email message first last count', $hash, $email, $message, $now, $now, 1));
-  } catch (\Throwable $e) {}
+  $hash = md5("$email\n$body");
+  $now = now();
+  if (!$q = db\qTry('SELECT id,last FROM staff_alerts WHERE hash=:hash', compact('hash'))) return TRUE;
+  if ($row = $q->fetchAssoc()) {
+    extract($row);
+    if ($last > $now - STAFF_ALERT_GONE) return !db\qTry('UPDATE staff_alerts SET count=count+1, last=:now WHERE id=:id', compact('now', 'id'));
+    db\qTry('DELETE FROM staff_alerts WHERE id=:id', compact('id'));
+  }
+  db\qTry('INSERT INTO staff_alerts (hash,email,message,first,last,count) VALUES (:hash,:email,:message,:first,:last,1)', compact(ray('hash email message')) + ray('first last', $now, $now));
   return TRUE;
 }
 

@@ -31,6 +31,6 @@ function formStaffAlerts($form, &$sta) {
 
 function formStaffAlerts_submit($form, &$sta) {
   if (!$ids = array_filter(array_map('intval', (array) nni($sta['input'], 'dismiss', [])))) return say(t('Nothing checked.'));
-  db\q('DELETE FROM staff_alerts WHERE id IN (:ids)', compact('ids'));
+  db\del('staff_alerts', 'id IN (:ids)', compact('ids'));
   say(t('Alerts dismissed: %n', 'n', count($ids)));
 }

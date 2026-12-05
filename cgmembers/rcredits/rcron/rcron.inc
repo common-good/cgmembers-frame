@@ -180,7 +180,7 @@ function geocode($item) {
     } else return $a->setLocus($lat, $lon); // users
   }
   
-  if ($tnm == 'users') $a->setRisk('addrOff'); else db\q("UPDATE people SET geoFail=MD5(CONCAT_WS(',', address, city, state, zip)) WHERE pid=:id", compact('id')); // no retry until the address changes
+  if ($tnm == 'users') $a->setRisk('addrOff'); else db\update('people', ray('pid geoFail', $id, md5(join(',', array_filter([$address, $city, $state, $zip], fn($v) => !is_null($v))))), 'pid'); // no retry until the address changes (same hash as the query in periodic())
   return r\tellAdmin(t('setLocus returned no match in %tnm record %id', 'tnm id', $tnm, $id));
 }
 
@@ -242,7 +242,7 @@ X;
  * during the past day (repeats are not emailed one by one; see r\newAlert).
  */
 function alertDigest() {
-  db\q('DELETE FROM staff_alerts WHERE last<:NOW-:STAFF_ALERT_GONE');
+  db\del('staff_alerts', 'last<:cutoff', ['cutoff' => now() - STAFF_ALERT_GONE]);
   $rows = db\rows('email,message,first,last,count', 'staff_alerts', 'count>1 AND last>:NOW-:DAY_SECS ORDER BY email,last DESC');
   foreach ($rows as $row) {
     extract((array) $row);
