@@ -1167,7 +1167,7 @@ function pwScore(s, avoid) {
    * Actually no. Just return 1 for a match and 0 otherwise (for now).
    */
   function u(s, u) {
-    var us = {U:'[^\u0000-\u007f]+', A:'[A-Z]+', a:'[a-z]+', n:'[0-9]+', p:'[^[A-Za-z0-9]+'};
+    var us = {U:'[^\u0000-\u007f]+', A:'[A-Z]+', a:'[a-z]+', n:'[0-9]+', p:'[^A-Za-z0-9]+'};
     var score = {U:(256-32)/4, A:26, a:26, n:10, p:128-26-26-10-32};
 //    return (new RegExp(us[u]).test(s) ? score[u] : 1);
     return (new RegExp(us[u]).test(s) ? 1 : 0);

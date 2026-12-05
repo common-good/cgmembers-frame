@@ -64,6 +64,7 @@ Scenario: An administrator password must score higher than a member's
   | qwertyuiop12                 |        | no  |
   | aB3$efghi                    |        | no  |
   | aB3$efghij                   |        | yes |
+  | aB3[efghij                   |        | yes |
   | aB3$efghij                   | efghij | no  |
   | tnmkrhzjwpqlxyuP1           |        | yes |
   | correct horse battery staple |        | yes |
