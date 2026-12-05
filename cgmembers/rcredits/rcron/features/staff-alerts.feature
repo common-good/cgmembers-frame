@@ -1,0 +1,65 @@
+Feature: Staff Alerts
+AS a staff member
+I WANT each problem emailed once, with repeats counted and listed once a day
+SO I am told about every problem without getting the same email every few minutes.
+
+Setup:
+  Given these "people":
+  | pid | fullName | address | city       | state | zip   |*
+  | 1   | Dot Four | 4 D St. | Greenfield | MA    | 01301 |
+  | 2   | Eve Five | 5 E St. | Nowhere    | MA    | 01999 |
+
+Scenario: A repeating alert is emailed only the first time
+  When staff are alerted "Disk almost full" "3" times
+  Then we email staff "Disk almost full" "1" times
+  And these "staff_alerts":
+  | message          | email          | count |*
+  | Disk almost full | %R_ADMIN_EMAIL | 3     |
+
+Scenario: Different alerts are each emailed
+  When staff are alerted "Disk almost full" "2" times
+  And staff are alerted "Backup failed" "2" times
+  Then we email staff "Disk almost full" "1" times
+  And we email staff "Backup failed" "1" times
+  And count "staff_alerts" is 2
+
+Scenario: An alert that went quiet is emailed again when it returns
+  Given staff are alerted "Disk almost full" "2" times
+  And staff alerts were last seen "3" days ago
+  When staff are alerted "Disk almost full" "1" times
+  Then we email staff "Disk almost full" "2" times
+  And these "staff_alerts":
+  | message          | count |*
+  | Disk almost full | 1     |
+
+Scenario: Staff get one daily list of the alerts still repeating
+  Given staff are alerted "Disk almost full" "4" times
+  And staff are alerted "Backup failed" "1" times
+  When cron runs "everyDay"
+  Then the daily staff list says "Disk almost full<br>(seen 4 times"
+  And the daily staff list does not say "Backup failed"
+
+Scenario: The daily run forgets alerts that went quiet
+  Given staff are alerted "Disk almost full" "4" times
+  And staff alerts were last seen "3" days ago
+  When cron runs "everyDay"
+  Then not these "staff_alerts":
+  | message          |*
+  | Disk almost full |
+  And we do not tell admin "Staff alerts still repeating"
+
+Scenario: An address that cannot be geocoded is tried once until it changes
+  When cron runs "periodic"
+  Then we email staff "setLocus returned no match in people record 2" "1" times
+  And these "people":
+  | pid | latitude  | longitude |*
+  | 1   | %GFLD_LAT | %GFLD_LON |
+  When cron runs "periodic"
+  Then these "staff_alerts":
+  | message                                       | count |*
+  | setLocus returned no match in people record 2 | 1     |
+  When the city of person "2" is "Greenfield"
+  And cron runs "periodic"
+  Then these "people":
+  | pid | latitude  | longitude |*
+  | 2   | %GFLD_LAT | %GFLD_LON |

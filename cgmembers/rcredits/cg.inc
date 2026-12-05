@@ -482,9 +482,27 @@ function tellAdmin($index, $subs = [], $uid = NULL, $attachment = NULL) {
   ksort($subs); // put the keys in a predictable order, for testing and easy reading
   $body = u\seeAssoc($subs);
   $info = $subs + compact('body');
-  r\rMail('tell-staff', $email, $info, $replyTo, $attachment);
+  if (newAlert($email, $message, $body)) r\rMail('tell-staff', $email, $info, $replyTo, $attachment);
   $tellingAdmin = 0;
   return FALSE;
+}
+
+/**
+ * Record a staff alert and say whether to email it: only the first time, or again once it has gone unseen
+ * for STAFF_ALERT_GONE. Repeats are counted, and listed once a day by alertDigest().
+ * Uses qTry, so a failure neither aborts the caller's transaction nor hides the alert (it is then emailed).
+ */
+function newAlert($email, $message, $body) {
+  $hash = md5("$email\n$body");
+  $now = now();
+  if (!$q = db\qTry('SELECT id,last FROM staff_alerts WHERE hash=:hash', compact('hash'))) return TRUE;
+  if ($row = $q->fetchAssoc()) {
+    extract($row);
+    if ($last > $now - STAFF_ALERT_GONE) return !db\qTry('UPDATE staff_alerts SET count=count+1, last=:now WHERE id=:id', compact('now', 'id'));
+    db\qTry('DELETE FROM staff_alerts WHERE id=:id', compact('id'));
+  }
+  db\qTry('INSERT INTO staff_alerts (hash,email,message,first,last,count) VALUES (:hash,:email,:message,:first,:last,1)', compact(ray('hash email message')) + ray('first last', $now, $now));
+  return TRUE;
 }
 
 /**
