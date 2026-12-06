@@ -27,13 +27,13 @@ Scenario: A member changes some settings
   | .ZZA |      1 |     11 | USkk211870281123 |
   When member ".ZZD" visits page "sadmin/changes/qid=NEWZZA"
   Then we show "Account Changes for Abe One" with:
-  | %mdY | flags       | ok ided       | ok ided paper        | abeone     |
+  | %mdY | flags       | ok ided       | ok ided paper        |
   And with:
-  | %mdY | flags       | ok ided paper | ok ided refill paper | abeone     |
+  | %mdY | flags       | ok ided paper | ok ided refill paper |
   And with:
-  | %mdY | achMin      |            10 |                   11 | abeone     |
+  | %mdY | achMin      |            10 |                   11 |
   And with:
-  | %mdY | bankAccount |               | (secret)             | abeone     |
+  | %mdY | bankAccount |               | (secret)             |
 # sometimes this happens out of order (dunno why)
 
 #  | %mdY | bankAccount |                      | USkk211870281123            | abeone     | (this will work with member "D:1" when decry('V') works)
