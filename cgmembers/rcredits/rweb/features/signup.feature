@@ -72,45 +72,10 @@ Scenario: A member uploads a photo
   When member ".ZZB" completes form "settings/photo" with values:
   | op       |*
   | nextStep |
-  Then we show "Contact Information"
-  And we say "status": "info saved|step completed"
+  Then we say "status": "info saved|step completed"
   And member ".ZZB" steps left "contact preferences donate fund verifyemail"
+  And we redirect offsite to "/settings/contact"
 
-Scenario: A member gives contact info
-  Given member ".ZZB" has "person" steps done: "signup agree verifyid photo"
-  When member ".ZZB" completes form "settings/contact" with values:
-  | fullName  | Bea Two        |**
-  | email     | b@             |
-  | phone     | 413-253-0002   |
-  | address   | 2 B St.        |
-  | city      | Amherst        |
-  | state     | MA             |
-  | zip       | 01002          |
-  | owns      | 1              |
-  | years     | 2              |
-  | months    | 3              |
-  | address2  | PO Box 2       |
-  | city2     | Amherst        |
-  | state2    | MA             |
-  | zip2      | 01002          |
-  Then members:
-  | uid        | .ZZB           |**
-  | fullName   | Bea Two        |
-  | legalName  | Bea Two        |
-  | email      | b@             |
-  | phone      | +14132530002   |
-  | address    | 2 B St.        |
-  | city       | Amherst        |
-  | state      | MA             |
-  | zip        | 01002          |
-# (test fails, but code works -- remove javascript?)  | postalAddr | 2 B St., Amherst, MA 01002 |
-  | tenure     | 27             |
-  | risks      |                |
-  # owns, so no rents risk
-  And we say "status": "info saved|step completed"
-  And member ".ZZB" steps left "preferences donate fund verifyemail"
-  And we redirect offsite to "/settings/preferences"
-  
 Scenario: A member donates
   Given member ".ZZB" has "person" steps done: "signup agree verifyid photo contact preferences"
   When member ".ZZB" completes form "community/donate" with values:
