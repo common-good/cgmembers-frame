@@ -10,7 +10,7 @@ use CG\Db as db;
  * Display, for editing, contact info for the current account. Where the node app is configured, it has this page instead.
  */
 function formContact($form, &$sta) {
-  if ($go = w\toNode('settings/contact')) return $go;
+  if ($url = w\nodeUrl()) return w\go("$url/settings/contact");
   global $mya;
 
   $nameDesc = t('usename desc');

@@ -10,7 +10,7 @@ use CG\Db as db;
  * Connect a bank account. Where the node app is configured, it has this page instead.
  */
 function formConnect($form, &$sta, $args = '') {
-  if ($go = w\toNode('settings/fund')) return $go;
+  if ($url = w\nodeUrl()) return w\go("$url/settings/fund");
   global $rUrl;
   global $mya;
   
