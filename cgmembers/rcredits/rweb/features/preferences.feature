@@ -38,6 +38,15 @@ Scenario: A company agent visits the preferences page
   And radio "statements" is "accept electronic"
   And radio "secretBal" is "Yes"
 
+Scenario: A company agent saves preferences where the node app is off
+  Given the node app is off
+  When member "C:A" completes form "settings/preferences" with values:
+  | statements | secretBal | debtOk | balFirst |*
+  | electronic |         0 |      0 |        1 |
+  Then members:
+  | uid  | flags                 |*
+  | .ZZC | ok,member,confirmed,ided,co,balFirst |
+
 Scenario: A member changes preferences
   Given the node app is off
   And these "txs": 
