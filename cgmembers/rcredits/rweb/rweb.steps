@@ -2813,6 +2813,7 @@ function floodControlIsOn() {return t\floodOn();}
  *
  * in: MAKE preferences AMemberVisitsThePreferencesPage
  *     MAKE preferences ACompanyAgentVisitsThePreferencesPage
+ *     MAKE preferences ACompanyAgentSavesPreferencesWhereTheNodeAppIsOff
  *     MAKE preferences AMemberChangesPreferences
  *     MAKE preferences ANewMemberDoesThePreferencesStepWhereTheNodeAppIsOff
  */
