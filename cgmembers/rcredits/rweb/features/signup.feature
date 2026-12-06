@@ -38,7 +38,7 @@ Scenario: A member signs up
   And member ".AAA" is logged in
   And we show "Identity Verification"
   And we say "status": "info saved|step completed"
-  And member ".AAA" steps left "verifyid photo contact preferences donate fund verifyemail"
+  And member ".AAA" steps left "verifyid contact preferences donate fund verifyemail"
   And members have:
   | uid  | signed | signedBy |*
   | .AAA | %today | Al Aargh |
@@ -63,18 +63,15 @@ Scenario: A member verifies ID
   Then members:
   | uid  | federalId | dob       |*
   | .ZZB | 123456789 | 633848400 |
-  And we show "Photo ID Picture"
-  And we say "status": "info saved|step completed"
-  And member ".ZZB" steps left "photo contact preferences donate fund verifyemail ssn"
-
-Scenario: A member uploads a photo
-  Given member ".ZZB" has "person" steps done: "signup agree verifyid"
-  When member ".ZZB" completes form "settings/photo" with values:
-  | op       |*
-  | nextStep |
-  Then we say "status": "info saved|step completed"
-  And member ".ZZB" steps left "contact preferences donate fund verifyemail"
   And we redirect offsite to "/settings/contact"
+  And we say "status": "info saved|step completed"
+  And member ".ZZB" steps left "contact preferences donate fund verifyemail ssn"
+
+Scenario: A member's photo page is on the node app
+  Given member ".ZZB" has "card" steps done: "signup agree verifyid contact preferences donate fund verifyemail"
+  When member ".ZZB" visits page "settings/photo"
+  Then we redirect offsite to "/settings/photo"
+  And member ".ZZB" steps left "photo"
 
 Scenario: A member donates
   Given member ".ZZB" has "person" steps done: "signup agree verifyid photo contact preferences"
