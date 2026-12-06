@@ -590,6 +590,11 @@ function testops($params) {
       db\q('UPDATE users SET flags=flags | :bit WHERE uid=:uid', ['bit' => 1 << B_MFA, 'uid' => $uid]);
       break;
 
+    case 'noPhoto': // take a test account's photo away (initialize puts it back)
+      if (!$uid = (int) nni($params, 'uid') or !db\exists('users', "uid=:uid AND uid $uidCrit", compact('uid'))) return exitJust(X_SYNTAX);
+      db\q('DELETE FROM u_photo WHERE uid=:uid', compact('uid'));
+      break;
+
     case 'passcode': // the passcode that a store app sign-in handle (from /cgpay/signin) says was emailed
       if (!$ray = u\decryRay(nni($params, 'handle')) or !$nonce = nni($ray, 'nonce')) return exitJust(X_SYNTAX);
       return exitJson(compact('nonce'), X_OK);

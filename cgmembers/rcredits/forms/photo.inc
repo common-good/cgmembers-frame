@@ -7,7 +7,7 @@ use CG\Util as u;
 use CG\Db as db;
 
 /**
- * Upload a photo.
+ * Upload a photo. Members do it on the node app's page now; admins still recrop and delete photos here.
  * @later: maybe drag&drop (see http://hayageek.com/drag-and-drop-file-upload-jquery/)
  */
 function formPhoto($form, &$sta, $arg = '') {
@@ -16,6 +16,7 @@ function formPhoto($form, &$sta, $arg = '') {
 
   $chooserStyle = 'btn-md btn-primary';
   extract(just('ok err recrop', $arg, NULL));
+  if (CGPAY_URL and !$ok and !$err and !$recrop and !$mya->admManageAccts) return w\go(CGPAY_URL . '/settings/photo'); // the node app has the page; admins recrop and delete here
   
   if ($ok) {
     say('got photo');
