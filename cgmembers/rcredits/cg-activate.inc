@@ -57,6 +57,7 @@ function activate($a, $helper) {
         r\tellAdmin('eligible for grant', compact(ray('name topic')));
       }
     }
+    $a->activateWaitingCos(); // company first: a company set up before its manager's account was approved
   }
   
   unset($DBTX); 
