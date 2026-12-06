@@ -77,28 +77,3 @@ Scenario: The app asks us for the store app's sign-in tokens
   Then we reply "ok" with JSON values:
   | uid  | label | trusted |*
   | .ZPA | Pixel | 1       |
-
-Scenario: The app asks for the accounts made by signing up
-  Given members:
-  | uid  | fullName | email | flags |*
-  | .AAA | Zee Ant  | z@    |       |
-  | .AAC | Zee Co   | c@    | co    |
-  | .ZZA | Zeta1    | y@    | ok    |
-  When test op "signups" with: ""
-  Then we reply "ok" with JSON values:
-  | qid    | fullName | email         | steps  |*
-  | NEWAAA | Zee Ant  | z@example.com | signup |
-
-Scenario: The app asks to delete the accounts made by signing up
-  Given members:
-  | uid  | fullName | email | flags |*
-  | .AAA | Zee Ant  | z@    |       |
-  | .AAC | Zee Co   | c@    | co    |
-  When test op "clearSignups" with: ""
-  Then we reply "ok"
-  And members have:
-  | uid  | fullName |*
-  | .AAC | Zee Co   |
-
-  When test op "signups" with: ""
-  Then we reply "ok" with JSON: "[]"

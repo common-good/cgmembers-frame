@@ -540,10 +540,8 @@ function resetTestAccts($uidMin, $uidMax) {
  * @param string $op: the test operation (see below)
  * plust other parameters depending on the operation:
  *   initialize (): puts the standard test accounts (.ZPA to .ZPI) and the rows scenarios add for them back to the starting state
- *   clear (): removes all test data
- *   insert (table, [{keyedValues}]) where the first keyed value is the record key
  *   update (table, {keyedValues}) where the first keyed value is the record key (users, or app_tokens by uid)
- *   relate (rows: [{main, other, permission}]) relate test accounts (permission is a name in B_PERMISSIONS, like manage)
+ *   demo (on): make a developer's own server act as demo, or stop
  *   rows (fieldList, table) -> [[values]]
  *     where fieldList is '*' --  eventually maybe a comma-separated list of fields or aggregates such as COUNT(*) or SUM(amt)
 */
@@ -558,8 +556,6 @@ function testops($params) {
 
   $uidMin = r\qo('NEWZPA')->id; $uidMax = r\qo('NEWZPI')->id;
   $uidCrit = "BETWEEN $uidMin AND $uidMax";
-  $signups = 'uid BETWEEN ' . -r\uidRegion($uidMin) . ' AND ' . ($uidMin - 1) . ' AND NOT :IS_CO'; // new personal accounts get the first free uids of the test accounts' region
-  $signups = "uid IN (SELECT uid FROM users WHERE $signups) OR uid IN (SELECT main FROM u_relations WHERE other IN (SELECT uid FROM users WHERE $signups))"; // and the companies they manage
 
   switch ($op) {
     case 'initialize': 
@@ -585,15 +581,6 @@ function testops($params) {
         return exitJust(X_SYNTAX);
       }
       
-    case 'mfaOn': // turn multi-factor authentication on for a test account (initialize turns it off again)
-      if (!$uid = (int) nni($params, 'uid') or !db\exists('users', "uid=:uid AND uid $uidCrit", compact('uid'))) return exitJust(X_SYNTAX);
-      db\q('UPDATE users SET flags=flags | :bit WHERE uid=:uid', ['bit' => 1 << B_MFA, 'uid' => $uid]);
-      break;
-
-    case 'passcode': // the passcode that a store app sign-in handle (from /cgpay/signin) says was emailed
-      if (!$ray = u\decryRay(nni($params, 'handle')) or !$nonce = nni($ray, 'nonce')) return exitJust(X_SYNTAX);
-      return exitJson(compact('nonce'), X_OK);
-
     case 'update':
       foreach (ray('table keyedValues') as $k) if (!$$k = nni($params, $k)) return exitJust(X_SYNTAX);
       if (!in($table, 'users app_tokens')) return exitJust(X_SYNTAX);
@@ -606,52 +593,6 @@ function testops($params) {
       }
       break;
 
-    case 'insert': // transactions and invoices between test accounts, made the way the PHP features make them
-      foreach (ray('table keyedValues') as $k) if (!$$k = nni($params, $k)) return exitJust(X_SYNTAX);
-      if (!$func = nni(ray('txs:doTxs, tx_requests:doRequests'), $table)) return exitJust(X_SYNTAX);
-      if (!is_array($ray = json_decode($keyedValues, TRUE))) return exitJust(X_SYNTAX);
-      foreach ($ray as $row) {
-        $uids = just('uid1 uid2 payer payee', $row);
-        if (count($uids) < 2) return exitJust(X_SYNTAX);
-        foreach ($uids as $uid) if ($uid < $uidMin or $uid > $uidMax) return exitJust(X_SYNTAX);
-        try {
-          if (!call_user_func("CG\\Testing\\$func", $row)) return exitJust(X_SYNTAX);
-        } catch (\Exception $er) {return exitJust(X_SYNTAX);}
-      }
-      break;
-
-    case 'relate': // initialize removes these relations again
-      if (!$rows = json_decode((string) nni($params, 'rows'))) return exitJust(X_SYNTAX);
-      foreach ($rows as $row) {
-        extract(just('main other permission', (array) $row, NULL));
-        foreach ([$main, $other] as $uid) if (!db\exists('users', "uid=:uid AND uid $uidCrit", compact('uid'))) return exitJust(X_SYNTAX);
-        if (($perm = array_search($permission, ray(B_PERMISSIONS))) === FALSE) return exitJust(X_SYNTAX);
-        $otherNum = db\max('otherNum', 'u_relations', 'main=:main', compact('main')) + 1;
-        r\acct($main)->newRelation(ray('other permission otherNum', $other, $perm, $otherNum));
-      }
-      break;
-
-    case 'signups': // the accounts a scenario made by signing up, decoded (cgpay's tests check them)
-      $names = function ($bits, $list, $sep = ',') { // names of the bits set, from a list like B_LIST or S_ALL (name:info, ...)
-        $ks = ray($list); if (!is_int(key($ks))) $ks = array_keys($ks);
-        return join($sep, array_filter($ks, fn($i) => u\getBit($bits, $i), ARRAY_FILTER_USE_KEY));
-      };
-      $rows = [];
-      foreach (db\col('uid', 'users', $signups) as $uid) {
-        $a = r\acct($uid);
-        $rows[] = ['uid' => $uid, 'qid' => $a->mainQid] + (array) $a->account('fullName zip signed signedBy helper source')
-        + ['email' => $a->email, 'phone' => $a->phone, 'task' => $a->task, 'flags' => $names($a->flags, B_LIST), 'risks' => $names($a->risks, K_ACCT_RISKS),
-           'steps' => $names($a->steps, S_ALL, ' '), 'stepsLeft' => join(' ', $a->stepsLeft ?: []), 'code' => nni($a->oneTimePass ?: [], 'pass'),
-           'manager' => $a->co ? db\get('u.fullName', 'u_relations r JOIN users u ON u.uid=r.other', 'r.main=:uid AND r.permission>=:perm', ['uid' => $uid, 'perm' => r\perm(B_MANAGE)]) : ''];
-      }
-      return exitJson($rows, X_OK);
-
-    case 'clearSignups': // delete the accounts a scenario made by signing up
-      foreach (db\col('uid', 'users', $signups) as $uid) {
-        foreach (ray('sessions r_boxes app_tokens app_codes app_migrations device_trust u_company users') as $t) db\q("DELETE FROM $t WHERE uid=:uid", compact('uid'));
-        db\q('DELETE FROM u_relations WHERE main=:uid OR other=:uid2', ['uid' => $uid, 'uid2' => $uid]);
-      }
-      break;
 
     default: return exitJust(X_SYNTAX);
   }
