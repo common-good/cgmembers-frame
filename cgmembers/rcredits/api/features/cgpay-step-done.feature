@@ -6,7 +6,7 @@ SO the account is activated with PHP's own rules, email and first bank transfer,
 Setup:
   Given members:
   | uid  | fullName | email | phone        | flags    | helper | federalId | floor |*
-  | .ZPA | Abe One  | a@    | +14135550101 | ok,admin |        |           | 0     |
+  | .ZPA | Abe One  | a@    | +14135550101 | ok,admin | 0      |           | 0     |
   | .ZPD | Dee Four | d@    | +14135550104 | ided     | .ZPA   | 123456789 | 0     |
 
 # Rule: After the last step, the task ends and a verified member's account is activated
