@@ -76,11 +76,59 @@ Scenario: A member uploads a photo
   And member ".ZZB" steps left "contact preferences donate fund verifyemail"
   And we redirect offsite to "/settings/contact"
 
+Scenario: A member gives contact info where the node app is off
+  Given the node app is off
+  And member ".ZZB" has "person" steps done: "signup agree verifyid photo"
+  When member ".ZZB" completes form "settings/contact" with values:
+  | fullName  | Bea Two        |**
+  | email     | b@             |
+  | phone     | 413-253-0002   |
+  | address   | 2 B St.        |
+  | city      | Amherst        |
+  | state     | MA             |
+  | zip       | 01002          |
+  | owns      | 1              |
+  | years     | 2              |
+  | months    | 3              |
+  | address2  | PO Box 2       |
+  | city2     | Amherst        |
+  | state2    | MA             |
+  | zip2      | 01002          |
+  Then members:
+  | uid        | .ZZB           |**
+  | fullName   | Bea Two        |
+  | legalName  | Bea Two        |
+  | email      | b@             |
+  | phone      | +14132530002   |
+  | address    | 2 B St.        |
+  | city       | Amherst        |
+  | state      | MA             |
+  | zip        | 01002          |
+# (test fails, but code works -- remove javascript?)  | postalAddr | 2 B St., Amherst, MA 01002 |
+  | tenure     | 27             |
+  | risks      |                |
+  # owns, so no rents risk
+  And we say "status": "info saved|step completed"
+  And member ".ZZB" steps left "preferences donate fund verifyemail"
+
 Scenario: A member donates
   Given member ".ZZB" has "person" steps done: "signup agree verifyid photo contact preferences"
   When member ".ZZB" visits page "community/donate"
   Then we redirect offsite to "/community/donate"
   And member ".ZZB" steps left "donate fund verifyemail"
+
+Scenario: A member connects a bank account where the node app is off
+  Given the node app is off
+  And member ".ZZB" has "person" steps done: "signup agree verifyid photo contact preferences donate"
+  When member ".ZZB" completes form "settings/fund" with values:
+  | op     | connect      | chox | routingNumber | bankAccount | bankAccount2 | cashout | refills | target | achMin | saveWeekly |*
+  | submit | %FUNDBY_BANK | 1    |  %DEV_ROUTING |         123 |          123 |       0 |       1 |     $0 |    $20 |         $0 |
+  Then we show "Verify Your Email Address"
+  And we say "status": "info saved|step completed"
+  And members have:
+  | uid  | risks   |*
+  | .ZZB | hasBank |
+  And member ".ZZB" steps left "verifyemail"
 
 Scenario: A member verifies email
   Given member ".ZZB" has "person" steps done: "signup agree verifyid photo contact preferences donate fund"

@@ -2304,6 +2304,7 @@ function fixTestVars(&$parm) {
 function itsLater() {return timeIs(now() + 1);}
 function timeIs($tm) {global $testOnly, $tTime; return $testOnly ? FALSE : ($tTime = $tm);}
 function floodOn() {global $testOnly; if ($testOnly) return FALSE; $on = &\drupal_static('testFlood'); return $on = TRUE;}
+function nodeOff() {global $testOnly; if ($testOnly) return FALSE; $off = &\drupal_static('testNoNode'); return $off = TRUE;}
 
 /**
  * Record this many reset codes sent to the account today.
