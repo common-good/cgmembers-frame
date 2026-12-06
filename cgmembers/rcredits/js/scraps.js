@@ -801,6 +801,40 @@ function doit(what, vs) {
     $('#edit-showAdvancet').click(function () { $(this).hide(); toggleFields(vs['advancedFields'], true); });
     break;
 
+  case 'bank-prefs':
+    function showBank(show) {
+      $('#connectFields2').toggle(show);
+      require('#edit-routingnumber, #edit-bankaccount, #edit-bankaccount2, #edit-refills-0, #edit-refills-1', show, false);
+      var text = show ? vs['connectLabel'] : vs['saveLabel'];
+      $('#edit-submit, #edit-nextStep').val(text);
+      $('#edit-submit .ladda-label, #edit-nextStep .ladda-label').html(text);
+    }
+
+    if ($('#edit-connect-2')[0]) {
+      showBank($('#edit-connect-0').attr('checked') == 'checked');
+      $('#edit-connect-0').click(function () {showBank(true);});
+      $('#edit-connect-1').click(function () {showBank(false);});
+      $('#edit-connect-2').click(function () {showBank(false);});
+    } else if ($('#edit-connect-1')[0]) {
+      showBank($('#edit-connect-1').attr('checked') == 'checked');
+      $('#edit-connect-0').click(function () {showBank(false);});
+      $('#edit-connect-1').click(function () {showBank(true);});
+    }
+
+
+    function showTarget(show) {
+      $('#targetFields2').toggle(show);
+      require('#edit-target, #edit-achmin', show, false);
+    }
+    showTarget($('#edit-refills-1').attr('checked') == 'checked');
+
+    $('#edit-refills-0').click(function () {showTarget(false);});
+    $('#edit-refills-1').click(function () {
+      showTarget(true); 
+      if ($('#edit-target').val() == '$0') $('#edit-target').val('$' + vs['mindft']);
+    });
+    break;
+
   case 'work':
     suggestWho('#edit-company', ':IS_CO');
     break;

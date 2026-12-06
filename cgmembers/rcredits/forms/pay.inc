@@ -16,7 +16,7 @@ function formPay($form, &$sta, $args = NULL) {
   $mya = w\eLinkAcct($sta, $args, 'any');
   
   if (nni($args, 'op') == 'thermometer') return thermometer($args);
-  if (!nni($args, 'code') and r\acct() and CGPAY_URL) return w\go(CGPAY_URL . '/community/donate'); // a signed-in member's gift to Common Good: the node app has that page
+  if (!nni($args, 'code') and r\acct() and $url = w\nodeUrl()) return w\go("$url/community/donate"); // a signed-in member's gift to Common Good: the node app has that page
   $codeFlds = 'coId coA for isGift amount item credit period honor honored return s_amount s_item s_id s_request';
 
   if ($code = nni($args, 'code')) { // customer clicked a coded button

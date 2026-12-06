@@ -1475,6 +1475,91 @@ function nameAndEmailFlds($co, $fullName = '', $email = '', $hideEmail = FALSE, 
 }
 
 /**
+ * Return the part of the form that is (mostly) common to formContact and formSignup
+ * @param assoc $defaults: initial field values (defaults to current values) - see list at "$fields ="...
+ *   plus {partner, partnerCode, customer} for signup from partner site
+ */
+function contactFields($defaults = []) {
+  global $mya;
+
+  $step0 = !$mya->stepIsDone('contact');
+  $partnerExtras = ' partner customer partnerCode'; // add-on fields passed through only for partner signup (start with space) (even partnerCode is necessary, in case form is redrawn on error)
+  $dbFlds = 'phone address city state zip country tenure owns postalAddr source';
+  $fields = 'phone postal address2 city2 state2 zip2 postalAddr hidState hidState2 sameAddr2 address city state country zip owns tenure source';
+  foreach ($defaults as $k => $v) if (is_null($v)) unset($defaults[$k]); // needed for joint account setup
+  extract($defaults + (array) $mya->account($dbFlds));
+
+  if (nn($postalAddr)) {
+    list ($address2, $city2, $state2, $zip2) = u\parseAddr(nn($postalAddr));
+  } else foreach (ray('address city state zip') as $k) ${$k . 2} = nn($$k);
+
+  foreach (['state', 'state2'] as $k) $$k = r\stateNum($$k);
+  if (!nn($state2)) $state2 = 0; // otherwise default fails in countrys.js
+  js('states'); // required for setPostalAddr, whether or not the fields are shown
+
+  if ($step0 and nn($address) and nn($city) and nn($state) and !u\badZip($zip) 
+    and !u\poAddress($address) and u\fmtPhone($phone)
+    and nn($address2) and nn($city2) and nn($state2) and !u\badZip($zip2)) { // already got a bunch of data
+
+    $postalAddr = ''; // get it from the separate fields
+    $hidState = $state + 0;
+    $hidState2 = $state2 ?: $hidState;
+    if (nn($partner) and nn($partnerCode) and nn($customer) // customer signup 
+      and ($partnerA = r\acct($partner) and $partnerA->emailCode == $partnerCode)) { // using valid data from partner org
+      $fields .= $partnerExtras;
+      $hideNot = 'tenure owns'; // DO ask about these
+    } else $hideNot = u\badAmount($tenure, '>=0') ? 'tenure' : ''; // otherwise this is a joint Account setup or error, so DON'T ask about tenure and owns (unless tenure error)
+
+    $fieldsToHide = justNOT($hideNot, ray($fields));
+    foreach ($fieldsToHide as $k) $$k = hidFld(nn($$k));
+    
+  } else {
+    $fieldsToHide = [];
+    $state = nn($state) + 0;
+    $hidState = hidFld($state + 0); // remember this when Drupal forgets it on error
+    $hidState2 = hidFld(nn($state2) + 0);
+
+  //  js('http://ziplookup.googlecode.com/git/public/ziplookup/zipLookup.min.js', 'file', 'header');
+//    js('zipLookup.js', 'file', 'footer');
+    jsx('addr');
+    $phone = phoneFld(REQ . t('Phone:'), [t('Your phone number')], dft($phone));
+//    $faxetc = @$faxetc ? textFld(t('Fax etc:'), [t('Other contact info'),t('List other ways to contact you: fax, mobile, IM, etc. This field is NOT public.')], dft(@$faxetc)) : NULL;
+    
+    $postal = item('', t('Mailing Address'));
+    $address2 = textFld(t('Street Address:'), [t('Postal street address')], required(nn($address2)));
+    $city2 = textFld(t('City:'), [t('Postal city')], required(nn($city2)));
+    $state2 = stateFld(nn($state2));
+    $zip2 = textFld(t('Postal Code:'), [t('Postal code'), ''], required(nn($zip2)));
+    $postalAddr = hidFld();
+    
+    $sameAddr2 = ($step0 ? nn($address) : !(nn($mya) and $mya->admin)) // show box on signup (until mailing addr filled) & to admin
+    ? item('', t('Physical Address')) 
+    : w\boxFld('sameAddr', t('Physical Address'), t('same as above'), 0);
+    
+    $country = selectFld(t('Country:'), t(''), dft($country ?: US_COUNTRY_ID), r\countryList()); // can't use required() here
+    $address = textFld(REQ . t('Street Address:'), [t('Physical address')], dft(nn($address)));
+    $city = textFld(t('City:'), [t('City where you live')], required(nn($city)));
+    $state = stateFld(nn($state)); // can't use required() here
+    $zip = zipFld(nn($zip));
+    
+    if ((!nn($mya) or !$mya->co) and !nn($source)) {
+  //    $other = $step0 ? item('', t('Other Information')) : NULL;
+      $source = $step0 ? sourceFld() : NULL;
+    } else $source = hidFld(nn($source));
+  }
+
+  if (!in('tenure', $fieldsToHide) and $step0) {
+    $years = intFld(BARE, [t('Years')], suffix(t('&nbsp years + ')));
+    $months = intFld(BARE, [t('Months')], dft(nn($tenure)) + suffix(t('&nbsp months')));
+    $tenure = fieldSet('tenure2', compact('years', 'months'), t('How long:'), t('How long have you been at your current address (roughly)'));
+  } else {$tenure = NULL;}
+
+  $owns = in('owns', $fieldsToHide) ? NULL : boolFld('', '', $step0 ? nn($owns) : $mya->owns, [t('Rent'), t('Own')]); // default fails
+
+  return compact(ray($fields));
+}  
+
+/**
  * Return a keyed array of accounting category names for any fiscally sponsored account.
  * @param string $way: IN or OUT
  */
@@ -2422,6 +2507,11 @@ function goStepDone($step = '') {
   $ok = $mya && isset(r\allSteps()[$step]) && $mya->stepIsDone($step);
   return w\goNextStep($ok ? $step : '');
 }
+
+/**
+ * The node app's address (CGPAY_URL), or '' when there is none or a test scenario turned it off (t\nodeOff()).
+ */
+function nodeUrl() {return (test() and \drupal_static('testNoNode')) ? '' : CGPAY_URL;}
 
 function backButton($size = 'xs') {
   jsx('back-button'); 
