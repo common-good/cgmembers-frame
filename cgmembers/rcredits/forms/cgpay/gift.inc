@@ -25,32 +25,33 @@ function cgpayGift() {
 
   $info = ray('payer payee amount period created lastTx invoiced', $a->id, CGID, $amount, $period, now(), 0, 0);
   $was = t('no previous recurring donation');
+  $msgs = [];
   if ($period != PER_1) foreach (db\rows('id, amount, period, periods', 'tx_timed', 'action=:ACT_PAY AND `from`=:uid AND `to`=:CGID AND end IS NULL AND id<>:recursId', $rule) as $r) {
     $was = u\fmtAmt($r->amount) . ' ' . r\recurDesc($r->period, $r->periods);
     r\endRule('tm', $r->id);
-    say('prev gift canned');
+    say($k = 'prev gift canned');
+    $msgs[] = tr($k);
   }
 
   if ($amount > 0) {
     $item = t('donation');
     $z = $a->payApproved(CGID, $amount, $item, FOR_NONGOODS, ray('for button gift', 'donate', FALSE, TRUE), $recursId);
-    if (!$z->ok) return giftReply(FALSE, tr($z->index, $z->subs));
+    if (!$z->ok) return giftReply(FALSE, [tr($z->index, $z->subs)]);
     if ($a->ok and $xid = nni($z->subs, 'xid')) {
       $a->tellOut('gift sent', ray('amount who', u\fmtAmt($amount), r\acct(CGID)->fullName));
       $nm = $a->fullName;
       $honored = $honored ? ray('uid honor honored', $a->id, $honor, $honored) : '';
       r\tellCAdmin('gift', $info + compact(ray('nm was honored')));
-      be\thanks($xid, $item);
-    } else say('gift transfer later');
+      $msgs[] = be\thanks($xid, $item);
+    } else {say($k = 'gift transfer later'); $msgs[] = tr($k);}
   }
-  return giftReply(TRUE);
+  return giftReply(TRUE, $msgs);
 }
 
 /**
- * Reply with the messages said so far (taken off the session queue), as plain text after $msg, if any.
+ * Reply with the messages for the member, as plain text.
  */
-function giftReply($ok, $msg = '') {
-  $msgs = array_merge(...array_values(\drupal_get_messages() ?: [[]]));
-  $message = trim(preg_replace('/\s+/', ' ', strip_tags(str_replace(['</', '<br'], [' </', ' <br'], join(' ', array_filter([$msg, ...$msgs]))))));
+function giftReply($ok, $msgs) {
+  $message = trim(preg_replace('/\s+/', ' ', strip_tags(str_replace(['</', '<br'], [' </', ' <br'], join(' ', $msgs)))));
   return exitJson(compact('ok', 'message'), X_OK);
 }
