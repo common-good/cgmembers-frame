@@ -82,7 +82,7 @@ Scenario: A company signs up
   And we say "status": "verified email"
   And we say "status": "info saved|step completed"
   And we say "status": "continue co setup"
-  And member ".AAA" steps left "contact backing photo donate company crumbs"
+  And member ".AAA" steps left "fund contact backing photo donate company crumbs"
 
 Scenario: A company verifies email while signed in
   Given member ".ZZC" has "co" steps done: "signup fund contact backing photo donate company crumbs"
