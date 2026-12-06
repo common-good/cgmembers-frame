@@ -12,7 +12,11 @@ Setup:
 # Rule: After the last step, the task ends and a verified member's account is activated
 
 Scenario: The node app saved a new member's last step
-  Given member ".ZPD" has "person" steps done: "signup agree verifyid photo contact preferences donate verifyemail fund"
+  Given member ".ZPD" has "person" steps done: "signup agree verifyid photo contact preferences donate verifyemail"
+  And members have:
+  | uid  | steps |*
+  | .ZPD | 5367  |
+  # 5367 is those steps plus fund (bit 4), with the task still set: as node's stepDone leaves it
   When cgpay posts "step-done" with:
   | uid  | step |*
   | .ZPD | fund |
@@ -23,6 +27,30 @@ Scenario: The node app saved a new member's last step
   | uid  | flags            | task |*
   | .ZPD | ok,ided,member   |      |
   And member ".ZPD" steps left ""
+
+Scenario: The node app saved the last step of a new member with a bank account and refills
+  Given members have:
+  | uid  | bankAccount      | refill | minimum | achMin |*
+  | .ZPD | USkk211870281123 | 1      | 300     | 20     |
+  And member ".ZPD" has "person" steps done: "signup agree verifyid photo contact preferences donate verifyemail"
+  And members have:
+  | uid  | steps |*
+  | .ZPD | 5367  |
+  When cgpay posts "step-done" with:
+  | uid  | step |*
+  | .ZPD | fund |
+  Then we reply "ok" with JSON values:
+  | url | message |*1
+  |     | ?       |
+  And members have:
+  | uid  | floor |*
+  | .ZPD | -200  |
+  And these "txs2":
+  | payee | amount |*
+  | .ZPD  | 200    |
+  And we message "approved" to member ".ZPD" with subs:
+  | youName  | inviterName | otherName |*
+  | Dee Four | Abe One     |           |
 
 # Rule: With steps still left, it says where to go next
 
