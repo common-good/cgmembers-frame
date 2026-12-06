@@ -22,14 +22,11 @@ Scenario: A member changes some settings
   Given members have:
   | uid  | paper |*
   | .ZZA |     1 |
-  And member ".ZZA" has done step "fund"
-  And member ".ZZA" completes form "settings/fund" with values:
-  | connect | routingNumber | bankAccount | bankAccount2 | cashout | refills | target | achMin | saveWeekly |*
-  |       1 |     211870281 |         123 |          123 |       0 |       1 |    100 |     11 |          0 |
+  And members have:
+  | uid  | refill | achMin | bankAccount      |*
+  | .ZZA |      1 |     11 | USkk211870281123 |
   When member ".ZZD" visits page "sadmin/changes/qid=NEWZZA"
   Then we show "Account Changes for Abe One" with:
-  | %mdY | flags       | ok ided       | ok ided              | abeone     |
-  And with:
   | %mdY | flags       | ok ided       | ok ided paper        | abeone     |
   And with:
   | %mdY | flags       | ok ided paper | ok ided refill paper | abeone     |
