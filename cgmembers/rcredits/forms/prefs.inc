@@ -10,7 +10,7 @@ use CG\Db as db;
  * Account Preferences: the node app's page where there is one, else this form.
  */
 function formPrefs($form, &$sta) {
-  if ($go = w\toNode('settings/preferences')) return $go;
+  if ($url = w\nodeUrl()) return w\go("$url/settings/preferences");
   global $mya;
   $title = t('Account Preferences');
 
