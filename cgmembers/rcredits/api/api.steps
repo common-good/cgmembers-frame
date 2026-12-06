@@ -59,8 +59,6 @@ function extraSetup() {
  *     MAKE test TheAppAsksToInitializeTheTestDataWhenThereArePreviousTransactions
  *     MAKE test TheAppAsksUsForTransactionData
  *     MAKE test TheAppAsksUsForTheStoreAppsSigninTokens
- *     MAKE test TheAppAsksForTheAccountsMadeBySigningUp
- *     MAKE test TheAppAsksToDeleteTheAccountsMadeBySigningUp
  *     MAKE idphoto Setup
  *     MAKE comments Setup
  *     MAKE sessioncookies Setup
@@ -307,7 +305,6 @@ function appPostsWith($url, $params) {return appGetsWith($url, $params, 'post');
  *     TEST cgpay TheNodeAppCompletesAVerifiedReset
  *     TEST cgpay TheNodeAppTellsTheStaffSomethingAboutAMember
  *     TEST test TheAppAsksToInitializeTheTestData
- *     TEST test TheAppAsksToDeleteTheAccountsMadeBySigningUp
  *     TEST identity TheAppAsksToIdentifyACustomer
  *     TEST identity TheAppAsksToIdentifyACustomerAsTheSoleLegacyAgentOfACompany
  *     TEST apptx TheAppChargesACustomerForACompany
@@ -414,7 +411,6 @@ function memberHasPhoto($id, $photo) {return t\hasPic($id, $photo);}
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupForAMemberWhoAcceptedTheAgreementAtSignup
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
- *     TEST test TheAppAsksToDeleteTheAccountsMadeBySigningUp
  *     MAKE identity TheAppAsksToIdentifyACustomerWithAnIdForAnInactiveAccount
  *     MAKE apptx TheAppChargesACustomerWhoKeepsTheirBalanceSecret
  *     MAKE appundo TheAppUndoesAPaymentThePayeesBalanceDoesNotCover
@@ -444,7 +440,6 @@ function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs)
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupForAMemberWhoAcceptedTheAgreementAtSignup
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
  *     TEST info TheAppAsksForRecentTransactionsWithABadActorId
- *     TEST test TheAppAsksToDeleteTheAccountsMadeBySigningUp
  *     TEST comments TheAppAsksToSubmitAComment
  *     TEST comments TheAppAsksToSubmitACommentWithABadActorId
  */
@@ -487,8 +482,6 @@ function memberHasStepsDone($id, $task, $steps) {return t\hasStepsDone($id, $tas
  *     MAKE test TheAppAsksToInitializeTheTestDataWhenThereArePreviousTransactions
  *     MAKE test TheAppAsksUsForTransactionData
  *     MAKE test TheAppAsksUsForTheStoreAppsSigninTokens
- *     MAKE test TheAppAsksForTheAccountsMadeBySigningUp
- *     MAKE test TheAppAsksToDeleteTheAccountsMadeBySigningUp
  */
 function testOpWith($op, $args) {
   if (is_array($args)) $args = $args[0];
@@ -561,7 +554,6 @@ function testOpWith($op, $args) {
  *     TEST appdemo AfterDemoAccountsInADayNobodyGetsAnother
  *     TEST test TheAppAsksUsForTransactionData
  *     TEST test TheAppAsksUsForTheStoreAppsSigninTokens
- *     TEST test TheAppAsksForTheAccountsMadeBySigningUp
  *     TEST apptransfer TheAppAsksWhatTheTransferSheetNeeds
  *     TEST apptransfer TheWebsiteAsksWhatTheTransferSheetNeedsForAMemberWithNoBank
  *     TEST apptransfer TheAppAsksForATransferFromTheBank
