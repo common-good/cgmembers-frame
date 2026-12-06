@@ -49,6 +49,7 @@ function extraSetup() {
  *     MAKE appmigrate Setup
  *     MAKE appsignin Setup
  *     MAKE cgpaysignupverify Setup
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForAPersonWhoDescribedTheirCompanyFirst
  *     MAKE info Setup
  *     MAKE appdemo Setup
  *     MAKE appdemo UnusedDemoAccountsArePurged
@@ -125,6 +126,7 @@ function balances($list) {return t\balances($list);}
  *     TEST appsignin APageOnAnotherSiteCannotBeAskedFor
  *     TEST appsignin AProtocolrelativePageCannotBeAskedForEither
  *     TEST appsignin TheAppOpensTheLiveSiteActingForAnotherAccount
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForAPersonWhoDescribedTheirCompanyFirst
  *     MAKE info Setup
  *     BOTH appdemo UnusedDemoAccountsArePurged
  *     MAKE appdemo APurgedDemoAccountsTransactionsGoToo
@@ -458,6 +460,7 @@ function weReply($wantStatus) {
  * member (ARG) steps left (ARG)
  *
  * in: TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForAPersonWhoDescribedTheirCompanyFirst
  */
 function memberStepsLeft($id, $left0) { return t\stepsLeft($id, $left0); }
 
@@ -549,6 +552,7 @@ function testOpWith($op, $args) {
  *     TEST appsignin TheRightPasswordUnlocks
  *     TEST appsignin AWrongPasswordDoesNotUnlock
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForAPersonWhoDescribedTheirCompanyFirst
  *     TEST info TheAppAsksForRecentTransactions
  *     TEST appdemo AVisitorGetsAFreshDemoAccount
  *     TEST appdemo ASecondVisitorGetsATokenOfTheirOwn
@@ -825,6 +829,7 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appsignin TheRightPasswordUnlocks
  *     MAKE appsignin AWrongPasswordDoesNotUnlock
  *     MAKE cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
+ *     MAKE cgpaysignupverify TheNodeAppCompletesSignupForAPersonWhoDescribedTheirCompanyFirst
  *     MAKE cgpaysignupverify TheNodeAppCompletesSignupWithoutTheAgreement
  *     MAKE cgpaysignupverify TheNodeAppCompletesSignupForAMemberWhoAcceptedTheAgreementAtSignup
  *     MAKE cgpaysignupverify TheNodeAppCompletesSignupWithAWeakPassword
@@ -1309,6 +1314,17 @@ function abesPasswordIs($pass) {
   global $testOnly; if (!$testOnly) return FALSE;
   require_once DRUPAL_ROOT . '/includes/password.inc';
   return user_check_password($pass, (object) ['pass' => db\get('pass', 'users', ['uid' => t\uid('.ZPA')])]);
+}
+
+/**
+ * member (ARG) described a company first: (ARG)
+ *
+ * in: MAKE cgpaysignupverify TheNodeAppCompletesSignupForAPersonWhoDescribedTheirCompanyFirst
+ */
+function memberDescribedACompanyFirst($who, $info) {
+  global $testOnly; if ($testOnly) return FALSE;
+  $info = $info[0]; // company first: the company form's answers kept with the person's signup, as cgpaySignup keeps them
+  return (bool) r\acct(t\uid($who))->update('signupCo', ['company' => $info['fullName'], 'companyPhone' => $info['phone'], 'form' => u\cryRay($info)]);
 }
 
 /**

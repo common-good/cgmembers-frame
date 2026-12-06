@@ -1140,6 +1140,20 @@ EOF;
     return '';
   }
 
+  /**
+   * Activate the companies this newly approved person manages that finished their setup steps while waiting for the person
+   * (company-first signup: a company is approved automatically only when its manager's account is).
+   */
+  public function activateWaitingCos() {
+    $where = 'r.other=:id AND r.permission>=:perm AND u.:IS_CO AND NOT u.:IS_OK';
+    foreach (db\col('main', 'u_relations r JOIN users u ON u.uid=r.main', $where, ray('id perm', $this->id, r\perm(B_MANAGE))) as $uid) {
+      if (!$coA = r\acct($uid) or !$coA->member or $coA->nextStep()) continue;
+      include_once R_ROOT . '/cg-activate.inc';
+      r\activate($coA, $this->id);
+      $coA->update('stepsLeft task', '', '');
+    }
+  }
+
   public function setTask($task) {$this->update('task stepsLeft', $task, $this->stepsLeft($task));}
   public function stepIsDone($step) {return (bool) u\getBit($this->steps, nni(r\allSteps(), $step));}
   public function stepsDone($task) {

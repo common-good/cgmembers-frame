@@ -86,11 +86,20 @@ function cgpaySignupVerify() {
   $a->stepDone('agree');
   $a->stepDone('verifyemail');
 
+  // Company first: the company the visitor described before opening this account is made now, with this person as its manager.
+  // The session then acts for it, so its setup steps come next; after its last step the person's own steps follow (see goNextStep).
+  $coA = NULL;
+  if ($coInfo = $a->signupCo and $form = nni($coInfo, 'form') and $info = u\decryRay($form)) {
+    include_once R_ROOT . '/forms/signupco.inc';
+    if ($coA = makeCo($a, $info)) $coA->stepDone('signup');
+    $a->update('signupCo', just('company companyPhone', $coInfo));
+  }
+
   // Create a session for the member - same pattern as cgpaysso.inc.
   if (!drupal_session_started()) drupal_session_start();
   global $user;
   $user = (object) ['uid' => $uid];
-  $_SESSION[SVAR_HEADER . 'myid']    = serialize($uid);
+  $_SESSION[SVAR_HEADER . 'myid']    = serialize($coA ? $coA->id : $uid);
   $_SESSION[SVAR_HEADER . 'agentId'] = serialize($uid);
   $cookieVal = session_id();
 
@@ -121,6 +130,6 @@ function cgpaySignupVerify() {
     'boxCookieValue' => $boxValue,
     'uid'            => $uid,
     'qid'            => $a->mainQid,
-    'next'           => $a->nextStepUrl(), // the first step left (a member-site path), or '' when none is left
+    'next'           => ($coA ?: $a)->nextStepUrl(), // the first step left (a member-site path), or '' when none is left
   ], X_OK);
 }
