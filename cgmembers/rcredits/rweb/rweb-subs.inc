@@ -2404,8 +2404,13 @@ function opText($sta) {
  */
 function goNextStep($step, $msg = NULL, $info = []) {
   global $mya;
-  $url = $mya ? ($mya->nextStepUrl($step, $msg, $info) ?: 'dashboard') : 'signin';
-  return w\go($url, $msg);
+  if (!$mya) return w\go('signin', $msg);
+  $url = $mya->nextStepUrl($step, $msg, $info);
+  if (!$url and $mya->co and $mya->agentId != $mya->id and $mya->agentA->nextStep()) { // company first: the company is set up, so on to the person's own steps
+    r\setAcct($mya->agentId);
+    $url = $mya->nextStepUrl();
+  }
+  return w\go($url ?: 'dashboard', $msg);
 }
 
 /**

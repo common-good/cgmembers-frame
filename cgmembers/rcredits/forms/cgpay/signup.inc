@@ -52,6 +52,7 @@ function cgpaySignup() {
   // new signup path carries the same attribution the legacy /signup form picks
   // up itself.
   $source2        = trim((string) nni($body, 'source2'));
+  $co             = trim((string) nni($body, 'co')); // company first: the company form's answers (encrypted by formSignupCo_submit), kept until the account exists
 
   // Verify the captcha before touching the database. Fails closed on anything
   // but a Cloudflare-approved token: a missing/rejected token, OR a missing
@@ -127,6 +128,8 @@ function cgpaySignup() {
   $a = new r\Acct($info);
   if (!$a) return exitJust(X_SYNTAX);
   $uid = (int) $a->id;
+
+  if ($co and $coInfo = u\decryRay($co) and $coName = nni($coInfo, 'fullName')) $a->update('signupCo', ['company' => $coName, 'companyPhone' => nni($coInfo, 'phone'), 'form' => $co]);
 
   // what the legacy form marks
   $a->setRisk('rents');
