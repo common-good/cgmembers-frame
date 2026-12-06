@@ -16,7 +16,7 @@ function formPhoto($form, &$sta, $arg = '') {
 
   $chooserStyle = 'btn-md btn-primary';
   extract(just('ok err recrop', $arg, NULL));
-  if (CGPAY_URL and !$ok and !$err and !$recrop and !$mya->admManageAccts) return w\go(CGPAY_URL . '/settings/photo'); // the node app has the page; admins recrop and delete here
+  if (!$ok and !$err and !$recrop and !$mya->admManageAccts and $url = w\nodeUrl()) return w\go("$url/settings/photo"); // the node app has the page; admins recrop and delete here
   
   if ($ok) {
     say('got photo');
