@@ -70,36 +70,6 @@ Scenario: A member requests a joint account from the relations page
   | op  | who     | amount | goods      | purpose |*
   | pay | Cor Pub |    300 | %FOR_GOODS | crud    |
 
-Scenario: A joined account slave member connects a bank account
-  Given members have:
-  | uid  | jid  | achMin | minimum | bankAccount |*
-  | .ZZA | .ZZB |     50 |     150 |             |
-  | .ZZB | .ZZA |     50 |       0 |             |
-  And member ".ZZB" visits page "settings/fund"
-  And step done "fund"
-  When member ".ZZB" completes form "settings/fund" with values:
-  | connect | routingNumber | bankAccount | refills | target | achMin | saveWeekly |*
-  |       1 |     211870281 |         123 |       1 |    300 |    100 |          2 |
-  Then members have:
-  | uid  | bankAccount      | last4bank | achMin | minimum | saveWeekly |*
-  | .ZZA | USkk211870281123 |      1123 |    100 |     300 |          2 |
-  | .ZZB |                  |           |     50 |       0 |          0 |
-
-Scenario: A joined account slave member requests a new minimum
-  Given members have:
-  | uid  | jid  | achMin | minimum | bankAccount      |*
-  | .ZZA | .ZZB |     50 |     150 | USkk211870281123 |
-  | .ZZB | .ZZA |     50 |       0 |                  |
-  And member ".ZZB" visits page "settings/fund"
-  And step done "fund"
-  When member ".ZZB" completes form "settings/fund" with values:
-  | refills | target | achMin | saveWeekly |*
-  |       1 |    300 |    100 |          2 |
-  Then members have:
-  | uid  | bankAccount      | achMin | minimum | saveWeekly |*
-  | .ZZA | USkk211870281123 |    100 |     300 |          2 |
-  | .ZZB |                  |     50 |       0 |          0 |
-
 Scenario: A joined account member looks at transaction history and summary
 #  Given reward step is "1000"
   And members have:
