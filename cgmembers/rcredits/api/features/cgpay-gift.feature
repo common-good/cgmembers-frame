@@ -31,6 +31,9 @@ Scenario: The node app asks for a one-time gift
   | coName | %PROJECT |**
   And we message "gift sent" to member ".ZZA" with subs:
   | amount | $10 |**
+  And we message "paid you linked" to member "cgf" with subs:
+  | otherName | amount | payeePurpose | aPayLink |*
+  | Abe One   | $10    | donation     | ?        |
 
 Scenario: The node app asks for the first payment of a new recurring gift
   Given these "tx_timed":
