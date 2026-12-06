@@ -121,6 +121,19 @@ Scenario: A member donates
   And member ".ZZB" steps left "fund verifyemail"
   And we redirect offsite to "/settings/fund"
 
+Scenario: A member connects a bank account where the node app is off
+  Given the node app is off
+  And member ".ZZB" has "person" steps done: "signup agree verifyid photo contact preferences donate"
+  When member ".ZZB" completes form "settings/fund" with values:
+  | op     | connect      | chox | routingNumber | bankAccount | bankAccount2 | cashout | refills | target | achMin | saveWeekly |*
+  | submit | %FUNDBY_BANK | 1    |  %DEV_ROUTING |         123 |          123 |       0 |       1 |     $0 |    $20 |         $0 |
+  Then we show "Verify Your Email Address"
+  And we say "status": "info saved|step completed"
+  And members have:
+  | uid  | risks   |*
+  | .ZZB | hasBank |
+  And member ".ZZB" steps left "verifyemail"
+
 Scenario: A member verifies email
   Given member ".ZZB" has "person" steps done: "signup agree verifyid photo contact preferences donate fund"
   And member is logged out
