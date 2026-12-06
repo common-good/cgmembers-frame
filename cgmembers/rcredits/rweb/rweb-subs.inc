@@ -1474,6 +1474,17 @@ function nameAndEmailFlds($co, $fullName = '', $email = '', $hideEmail = FALSE, 
   return compact(ray('fullName legalName email'));
 }
 
+/**
+ * Return a keyed array of accounting category names for any fiscally sponsored account.
+ * @param string $way: IN or OUT
+ */
+function fboCatChoices($way) {
+  global $mya;
+  
+  $cg2cgOk = $mya->admin ? 'id=:CAT_CG2CG' : 'FALSE'; // mere reps of sponsored orgs shouldn't be transferring between CG accounts
+  return db\keyed("id, REPLACE(category, ':FBO_{$way}_HDR', '')", 'tx_cats', "`show` AND (category LIKE ':FBO_{$way}_HDR%' OR category LIKE '%Sponsored Donations' OR $cg2cgOk)");
+}
+
 function stateFld($dft = NULL, $req = REQ) {return selectFld($req . t('State:'), t(''), dft($dft), ['' => '--'] + db\keyed('id,name', 'r_states', 'country_id=:R_COUNTRY_ID'));}
 function sourceFld($dft = NULL) {return textFld(t('Referred By:'), [t('How you heard about %PROJECT'), t('Where did you hear about %PROJECT? (name of company or person, web address, publication name, radio station name, or whatever)')], dft(nn($dft)));}
 function zipFld($dft = NULL, $req = REQ) {return textFld($req . t('Postal Code:'), [t('Physical location postal code')], dft($dft));}
