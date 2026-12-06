@@ -273,6 +273,7 @@ function menu($submenu = '') {
     'cgpay/feedback' => ['call', 'CGPay Feedback', '', ANY, 'cgpayFeedback'], // server-to-server: a member's feedback from the store app (token, with the app's log) or node's website form (uid)
     'cgpay/photo' => ['call', 'CGPay Photo', '', ANY, 'cgpayPhoto'], // server-to-server: store app token -> the scanned account's photo
     'cgpay/tell' => ['call', 'CGPay Tell', '', ANY, 'cgpayTell'], // server-to-server: SvelteKit cgpay tells the staff something (a notice to the admin)
+    'cgpay/step-done' => ['call', 'CGPay Step Done', '', ANY, 'cgpayStepDone'], // server-to-server: SvelteKit cgpay saved the last step left; finish the task (and activate)
     'cgpay/tx' => ['call', 'CGPay Tx', '', ANY, 'cgpayTx'], // server-to-server: store app token -> a transaction (or its undo), as /api/transactions
     'cgpay/undo' => ['call', 'CGPay Undo', '', ANY, 'cgpayUndo'], // server-to-server: store app token or website session -> undo a transaction by its id
     'cgpay/transfer' => ['call', 'CGPay Transfer', '', ANY, 'cgpayTransfer'], // server-to-server: website session -> a transfer to or from the bank
