@@ -470,8 +470,9 @@ function tellTech($index, $subs = [], $uid = NULL, $attachment = NULL) {return t
 function tellStaff($tech, $index, $subs, $uid, $attachment) {
   global $mya, $channel, $tellingAdmin;
   
-  $tellingAdmin = nn($tellingAdmin, 0) + 1; if ($tellingAdmin > 2) return; // don't loop (for example because log file is missing)
 /**/  if (isDEV and !test() and $channel == TX_WEB) return debug(['tellingStaff' => $index] + $subs + compact('uid'));
+  if (nn($tellingAdmin, 0) >= 2) return FALSE; // don't loop (for example because log file is missing or email fails)
+  $tellingAdmin = nn($tellingAdmin, 0) + 1;
 
   $message = t($index, $subs);
   foreach (ray(NOLOG_FLDS) as $k) unset($subs[$k]); // secret stuff
@@ -495,7 +496,7 @@ function tellStaff($tech, $index, $subs, $uid, $attachment) {
     $body = u\seeAssoc($info);
     if (newAlert($email, $message, $body)) r\rMail('tell-staff', $email, $info + compact('body'), $replyTo, $attachment);
   }
-  $tellingAdmin = 0;
+  $tellingAdmin--;
   return FALSE;
 }
 
