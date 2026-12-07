@@ -54,8 +54,14 @@ Scenario: A member with an accented name signs up
   | uid  | fullName                                            | name                                            |*
   | .AAA | %("Jos" . mb_chr(233) . " Mu" . mb_chr(241) . "oz") | %("jos" . mb_chr(233) . "mu" . mb_chr(241) . "oz") |
 
-Scenario: A member verifies ID
+Scenario: A member's identity page is on the node app
   Given member ".ZZB" has "person" steps done: "signup agree"
+  When member ".ZZB" visits page "settings/verifyid"
+  Then we redirect offsite to "/settings/verifyid"
+
+Scenario: A member verifies ID where the node app is off
+  Given the node app is off
+  And member ".ZZB" has "person" steps done: "signup agree"
   When member ".ZZB" completes form "settings/verifyid" with values:
   | legalName | method | federalId   | dob      |*
   |           | 0      | 123-45-6789 | 2/1/1990 |

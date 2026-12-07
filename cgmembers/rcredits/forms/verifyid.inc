@@ -7,10 +7,11 @@ use CG\Util as u;
 use CG\Db as db;
 
 /**
- * Ask new member to verify their identity.
+ * Ask new member to verify their identity. Where the node app is configured, it has this page (an admin rechecking an SSN stays here).
  */
 function formVerifyId($form, &$sta, $args = '') {
   global $mya;
+  if (!$mya->admRecheckSsn and $url = w\nodeUrl()) return w\go("$url/settings/verifyid");
   
   if ($mya->stepIsDone('ssn') and $mya->nextStep() != 'verifyid' and !$mya->admRecheckSsn) return w\goNextStep(''); // don't allow DIY redo after SSN is verified
   extract(just('setMethod', $args, 0));
