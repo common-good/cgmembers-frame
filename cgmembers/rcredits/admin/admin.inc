@@ -587,6 +587,7 @@ function ssnShow($a) {
   
   $ssnData = $a->ssnCheck();
   if (!is_array($ssnData)) return "<p class=\"loud\">$ssnData</p>";
+  if ($check = nni($ssnData, 'stripe')) return stripeShow($a, (object) $check, nni($ssnData, SSN_ERR_INDEX));
   
   $d = nni($ssnData, 'searchResults') ?: []; // [] for admin without vKeyE
   if ($err = nni($ssnData, SSN_ERR_INDEX)) $rows[] = ["<b class=\"err\">ERROR</b>", $err, '', '', ''];
@@ -619,6 +620,32 @@ function ssnShow($a) {
     </table>
 EOF;
 } 
+
+/**
+ * Show the cgpay app's Stripe Identity check (ssnData['stripe']: id, status, at, name, dob, code), next to the data the
+ * member gave, with a link to the verification session in Stripe's Dashboard.
+ */
+function stripeShow($a, $check, $err) {
+  $h = function ($s) {return htmlspecialchars((string) $s);};
+  $mode = u\starts(STRIPE_PUBLIC, 'pk_test') ? 'test/' : '';
+  $id = $h(nn($check->id));
+  $link = "<a href=\"https://dashboard.stripe.com/{$mode}identity/verification-sessions/$id\" target=\"_blank\">$id</a>";
+  $name = $h($a->fullName) . ($a->legalName == $a->fullName ? '' : '<br>' . $h($a->legalName));
+  $rows = [
+    [t('Data Given'), $name, fmtDt(is_numeric($a->dob) ? $a->dob : 0), ''], // is_numeric check for admin without vKeyE
+    [t('Stripe'), $h(nn($check->name)), nn($check->dob) ? fmtDt(strtotime($check->dob)) : '', $h(nn($check->status)) . ' ' . fmtDt(nn($check->at)) . "<br>$link"],
+  ];
+  if ($err) $rows[] = ['<b class="err">ERROR</b>', $h($err), '', $h(nn($check->code))];
+
+  $lines = '';
+  foreach ($rows as list ($head, $name, $dob, $status)) $lines .= "<tr><th>$head</th><td>$name</td><td>$dob</td><td>$status</td></tr>\n";
+  return <<< EOF
+    <table>
+    <tr><th>SSN CHECK</th><th>Name</th><th>BDate</th><th>Stripe check</th></tr>
+    $lines
+    </table>
+EOF;
+}
 
 /**
  * Redo all the stats

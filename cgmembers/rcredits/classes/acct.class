@@ -13,7 +13,6 @@ use CG\Testing as t;
  * %PROJECT Account class
  */
 
-define('SSN_TIMEOUT_MSG', t('No data returned from ssnLookup'));
  
 class Acct {
   public $id; // the account's record id
@@ -1164,18 +1163,6 @@ EOF;
   public function stepCount($task = NULL) {return count($this->stepsLeft($task));}
 
   /**
-   * Check SSN during a signup step (normally on the verifyId step as soon as we get federalId, unless already verified)
-   */
-  public function verifySsnInBackground() {
-    $a = $this;
-    global $base_url;
-    if (!$a->hasFid) return;
-    if ($a->ssnData and !$a->ssnErr) return;
-//      w\jsx('get-ssn');
-    u\post("$base_url/ajax", ray('op sid data', 'ssn', session_id(), ''));
-  }
-
-  /**
    * Create a once-use password and return it.
    * @return the once-use password
    */
@@ -1853,75 +1840,14 @@ X;
   }
   
   /**
-   * Get and store SSN verification from 3rd party (in the background).
-   * ssn step is marked done if all of the following are true:
-   * . supplied last name (dba or legal) matches
-   * . at least one other piece of name (dba or legal) matches, that has at least 4 letters
-   * . birth date matches
-   * . person is not dead
-   * @param bool $force: redo search
-   * @return the data
+   * Return what the SSN check recorded in ssnData (the cgpay app's Stripe Identity check, or the old lookup service's data),
+   * or a message saying why there is nothing to show.
    */
-  public function ssnCheck($force = FALSE) {
+  public function ssnCheck() {
     $a = $this;
-    if (!$a->hasFid) return t('No SSN yet.');;
-    $fid = $a->vsecure['federalId'];
-    if ($fid == '000000000') return t('Nonmember SSN.');
-    if ($fid == '999999999') return t('SSN is a test.');
-    if ($a->ssnData and !u\starts($a->ssnErr, SSN_TIMEOUT_MSG) and !$force) return $a->ssnData;
-    
-    $max = 5;
-    for ($i = 0; $i < $max; $i++) {
-      if ($ssnData0 = u\ssnLookup($a->federalId) and !mb_strpos($ssnData0, 'RequestTimedOutException')) break;
-    }
-    if ($i == $max) return $a->ssnErr(SSN_TIMEOUT_MSG . t(' on %max tries.', compact('max')));
-
-    if (substr($ssnData0, 0, 1) == '<') try {
-      $xml = simplexml_load_string($ssnData0);
-      $json = u\jsonize($xml);
-      $ssnData = u\dejsonize($json);
-    } catch (\Exception $er) { }
-    
-    if (!nn($ssnData) or !is_array($d = nni($ssnData, 'searchResults')) or nni($ssnData, 'ResultCount') + 0 <= 0) { // 0 for tests, <=0 for failure
-      return $a->ssnErr(t('No SSN data available: ') . pr($ssnData0));
-    }
-    unset($ssnData['searchResults']['ssn']); // has first 5 digits of SSN -- don't store it
-    $a->update(compact('ssnData'));
-    if (nn($d['deathsearchresults'])) return $a->ssnErr(t('The person is dead (?).'), $ssnData);
-    
-    list ($first1, $last1, $mid1) = u\parseName($a->fullName, TRUE);
-    list ($first2, $last2, $mid2) = u\parseName($a->legalName, TRUE);
-    foreach (ray('first1 last1 first2 last2') as $k) $$k = mb_strtolower($$k);
-    
-    $Ls = $Fs = $DOBs = [];
-    $names = nn($d['ssnnames']['ssnname']);
-    if (nni($names, 'lastname')) $names = [$names]; // handle case of just one name
-    
-    foreach ($names as $one) {
-      $one = (object) $one;
-      $name = u\ssnName($one, $F, $M, $L);
-      $Ls[] = mb_strtolower($L);
-      if (mb_strlen($F) > 1) $Fs[] = mb_strtolower($F);
-      if ($M) foreach (explode(' ', mb_strtolower($M)) as $F) {
-        if (mb_strlen($F) > 1) $Fs[] = $F;
-      }
-      if ($dob = nni($one, 'dob')) $DOBs[] = strtotime($dob);
-    }
-    
-    if (!array_intersect([$last1, $last2], $Ls)) return $a->ssnErr(t('Last name does not match.'), $ssnData);
-    if (!array_intersect([$first1, $first2, $mid1, $mid2], $Fs)) return $a->ssnErr(t('First name does not match.'), $ssnData);
-
-    if ($DOBs) {
-      if (!in($a->dob, $DOBs)) return $a->ssnErr(t('bad birthdate'), $ssnData);
-    } else {
-      $a->ssnErr(t('Cannot verify birthdate'), $ssnData);
-      $a->setRisk('dobOff'); // nothing to compare, so don't ask member to retype dob
-    }
-    
-    $a->stepDone('verifyid');
-    $a->stepDone('ssn');
-    return $a->ssnData;
-  } 
+    if ($a->ssnData) return $a->ssnData;
+    return $a->hasFid ? t('The SSN has not been checked.') : t('No SSN yet.');
+  }
     
   /**
    * Try to transfer funds from payer to payee for a pre-approved payment.
@@ -1965,16 +1891,6 @@ X;
     return db\sum('amt', 'txs_noreverse', 'uid1=:id AND uid2=:CGID AND :IS_GIFT', ['id' => $this->id ]);
   }
   
-  /**
-   * Set ssnData to an error message and maybe more
-   * @param string $s: the error message
-   * @param assoc $ssnData: whatever ssn Data we received from the lookup service
-   */
-  public function ssnErr($s, $ssnData = []) {
-    $this->update('ssnData', $res = $ssnData + [SSN_ERR_INDEX => $s]);
-    return $res;
-  }
-
   /**
    * Say whether receiving the given amount will require an SSN where we don't have it yet.
    */
