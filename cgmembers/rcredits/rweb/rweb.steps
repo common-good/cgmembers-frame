@@ -541,10 +541,6 @@ function weEmailToMemberWithSubs($key, $email, $subs) {return t\findEmail($key, 
 function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs);}
 
 /**
- */
-function weTellTechWithSubs($topic, $subs) {return t\weTellTech($topic, $subs);}
-
-/**
  * we show (ARG)
  *
  * in: TEST changeaccount ACommunityAdminClicksTheProfilePhoto
@@ -2860,3 +2856,11 @@ function noSession($sid) {return t\noSession($sid);}
  *     TEST page-not-found AMembersIPhoneAsksForThePrecomposedHomeScreenIcon
  */
 function weDoNotTellAdmin($topic) {return !t\staffEmails($topic);}
+
+/**
+ * we tell tech (ARG) with subs: (ARG)
+ *
+ * in: TEST changeaccount AMemberTriesToChangeToAnAccountWithoutPermission
+ *     TEST pagenotfound AMembersBrowserAsksForAMissingPicture
+ */
+function weTellTechWithSubs($topic, $subs) {return t\weTellTech($topic, $subs);}

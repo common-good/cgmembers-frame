@@ -148,10 +148,6 @@ function weNoticeToMember($notice, $id) {return t\notice($notice, $id);}
 function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs);}
 
 /**
- */
-function weTellTechWithSubs($topic, $subs) {return t\weTellTech($topic, $subs);}
-
-/**
  * we tell (ARG) CO (ARG) with subs: (ARG)
  *
  * in: TEST communitybits CommunityBansSpendingBelowZero
@@ -813,6 +809,20 @@ function theCityOfPersonIs($pid, $city) {
 }
 
 /**
+ * we tell tech (ARG) with subs: (ARG)
+ *
+ * in: TEST staffalerts AnAddressThatCannotBeGeocodedIsTriedOnceUntilItChanges
+ *     TEST staffalerts ATechnicalAlertGoesOnlyToTheTechTeam
+ *     TEST daily AMembersCachedBalanceIsWrong
+ *     TEST recurs ASecondRecurringPaymentFromANonmemberByCardFails
+ */
+function weTellTechWithSubs($topic, $subs) {return t\weTellTech($topic, $subs);}
+
+/**
+ * staff are alerted (ARG) about member (ARG)
+ *
+ * in: MAKE staffalerts AnAlertAboutAMemberGoesToSupportAndToTheMembersCommunityAdmin
+ *     MAKE staffalerts AnAlertAboutAMemberGoesOnlyToSupportWhenTheCommunityHasNoAdminAddressOfItsOwn
  */
 function staffAreAlertedAboutMember($msg, $id) {
   global $testOnly; if ($testOnly) return FALSE;
@@ -821,6 +831,9 @@ function staffAreAlertedAboutMember($msg, $id) {
 }
 
 /**
+ * tech is alerted (ARG) about member (ARG)
+ *
+ * in: MAKE staffalerts ATechnicalAlertGoesOnlyToTheTechTeam
  */
 function techIsAlertedAboutMember($msg, $id) {
   global $testOnly; if ($testOnly) return FALSE;
