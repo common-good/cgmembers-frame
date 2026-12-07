@@ -20,7 +20,7 @@ function formUpdateCard($form, &$sta, $args = '') {
   ? obj('id client_secret', $setupId, '')
   : stripe('setup', ray('stripeCid description', $p->stripeCid, t('card update')));
   if (!is_object($intent)) {
-    r\tellAdmin(t('Stripe setup failed for card update'), ray('pid erMsg', $p->pid, $intent));
+    r\tellTech(t('Stripe setup failed for card update'), ray('pid erMsg', $p->pid, $intent));
     return softErr(t('We could not reach our card processor. Please try again later.'));
   }
 
@@ -44,7 +44,7 @@ function formUpdateCard_submit($form, &$sta) {
   require_once R_ROOT . '/stripe.inc';
   $intent = stripe('getSetup', ray('stripeId stripeCid', $setupId, $p->stripeCid));
   if (!is_object($intent) or $intent->customer != $p->stripeCid or $intent->status != 'succeeded') {
-    r\tellAdmin(t('Card update failed'), ray('pid setupId erMsg', $p->pid, $setupId, is_object($intent) ? $intent->status : $intent));
+    r\tellTech(t('Card update failed'), ray('pid setupId erMsg', $p->pid, $setupId, is_object($intent) ? $intent->status : $intent));
     return softErr(t('Your new card could not be saved. Please try again.'));
   }
 

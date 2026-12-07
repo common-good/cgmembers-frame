@@ -525,7 +525,7 @@ function tellPartner($pA, $info, $flnms) {
 function partnerErr($msg, $k = '') {
   global $solarOneInfo;
   $subs = compact('msg', 'k');
-  r\tellAdmin(t('partner signup: %msg (field %k)', $subs), $_POST + $_SERVER + urlq2ray(nn($solarOneInfo)));
+  r\tellTech(t('partner signup: %msg (field %k)', $subs), $_POST + $_SERVER + urlq2ray(nn($solarOneInfo)));
   return w\softErr(t('<h2>Drat.</h2><p>There was a problem with the data you submitted (field %k) -- %msg</p><p>%PROJECT is looking into the problem and we will contact you with instructions for continuing.</p><p>We apologize for the delay.</p>', $subs)); // fix double spaces and leading or trailing
 }
 

@@ -4,7 +4,10 @@ I WANT each problem emailed once, with repeats counted and listed once a day
 SO I am told about every problem without getting the same email every few minutes.
 
 Setup:
-  Given these "people":
+  Given members:
+  | uid  | fullName | address | city       | state | zip   | flags |*
+  | .ZZA | Abe One  | 1 A St. | Greenfield | MA    | 01301 | ok    |
+  And these "people":
   | pid | fullName | address | city       | state | zip   |*
   | 1   | Dot Four | 4 D St. | Greenfield | MA    | 01301 |
   | 2   | Eve Five | 5 E St. | Nowhere    | MA    | 01999 |
@@ -14,7 +17,7 @@ Scenario: A repeating alert is emailed only the first time
   Then we email staff "Disk almost full" "1" times
   And these "staff_alerts":
   | message          | email          | count |*
-  | Disk almost full | %R_ADMIN_EMAIL | 3     |
+  | Disk almost full | %SUPPORT_EMAIL | 3     |
 
 Scenario: Different alerts are each emailed
   When staff are alerted "Disk almost full" "2" times
@@ -50,7 +53,8 @@ Scenario: The daily run forgets alerts that went quiet
 
 Scenario: An address that cannot be geocoded is tried once until it changes
   When cron runs "periodic"
-  Then we email staff "setLocus returned no match in people record 2" "1" times
+  Then we tell tech "setLocus returned no match in people record 2" with subs: ""
+  And we email staff "setLocus returned no match in people record 2" "1" times
   And these "people":
   | pid | latitude  | longitude |*
   | 1   | %GFLD_LAT | %GFLD_LON |
@@ -63,3 +67,29 @@ Scenario: An address that cannot be geocoded is tried once until it changes
   Then these "people":
   | pid | latitude  | longitude |*
   | 2   | %GFLD_LAT | %GFLD_LON |
+
+Scenario: An alert about a member goes to support and to the member's community admin
+  Given community email for member ".ZZA" is "rep@example.com"
+  When staff are alerted "Abe asks to close the account" about member ".ZZA"
+  Then we tell admin "Abe asks to close the account" with subs: ""
+  And we tell ".ZZA" CO "Abe asks to close the account" with subs: ""
+  And we email staff "Abe asks to close the account" "2" times
+  And these "staff_alerts":
+  | message                       | email           |*
+  | Abe asks to close the account | %SUPPORT_EMAIL  |
+  | Abe asks to close the account | rep@example.com |
+
+Scenario: An alert about a member goes only to support when the community has no admin address of its own
+  Given community email for member ".ZZA" is "%R_ADMIN_EMAIL"
+  When staff are alerted "Abe asks to close the account" about member ".ZZA"
+  Then we tell admin "Abe asks to close the account" with subs: ""
+  And we email staff "Abe asks to close the account" "1" times
+
+Scenario: A technical alert goes only to the tech team
+  Given community email for member ".ZZA" is "rep@example.com"
+  When tech is alerted "Card update failed" about member ".ZZA"
+  Then we tell tech "Card update failed" with subs: ""
+  And we email staff "Card update failed" "1" times
+  And these "staff_alerts":
+  | message            | email       | count |*
+  | Card update failed | %TECH_EMAIL | 1     |

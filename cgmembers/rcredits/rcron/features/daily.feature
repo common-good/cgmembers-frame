@@ -53,7 +53,7 @@ Scenario: A member's cached balance is wrong
   | uid  | balance |*
   | .ZZA | -40     |
   | .ZZC | 40      |
-  And we tell admin "Balances fixed" with subs: ""
+  And we tell tech "Balances fixed" with subs: ""
 
 Scenario: Every cached balance is right
   Given these "txs":

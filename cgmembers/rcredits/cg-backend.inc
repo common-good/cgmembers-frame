@@ -580,7 +580,7 @@ function payInvoice($nvid, $balFirst = TRUE, $payAmount = NULL) {
   if ($payAmount < $amount) $extra['partial'] = 1;
   if ($payAmount > invRemains($nvid)) {
     $extra['overpaid'] = 1;
-    r\tellAdmin('overpaid! (error?)', $extra); // this probably shouldn't ever be allowed, but not sure yet
+    r\tellTech('overpaid! (error?)', $extra); // this probably shouldn't ever be allowed, but not sure yet
   }
   if ($flags) foreach (ray('gift crumbs investment self') as $k) if (u\getBit($flags, $k)) $extra[$k] = 1;
 
@@ -681,11 +681,11 @@ function transfer($type, $actorA, $otherA, $amount, $purpose, $goods, $data = []
   if ($force != 0) $offline = TRUE; // temporary until app handles this right
 
   $erInfo = compact(ray('goods amount purpose force')) + ray('actor other op snap', $actorA->fullName, $otherA->fullName, $taking ? t('charged') : t('paid'), $actorA->snap or $otherA->snap);
-  if ($amount <= 0 and !test()) r\tellAdmin(t('non-positive amount in be\\transfer'), $erInfo); // should never happen except in tests
+  if ($amount <= 0 and !test()) r\tellTech(t('non-positive amount in be\\transfer'), $erInfo); // should never happen except in tests
 
   $amount = round($amount, 2); // ignore fractions of cents
   if ($amount == 0) {
-    r\tellAdmin('zero transaction', $erInfo + ['stack' => trace()]);
+    r\tellTech('zero transaction', $erInfo + ['stack' => trace()]);
     return txErr(t('zero transaction'), $erInfo);
   }
   $reallyTaking = ($taking xor $amount < 0); // not taking if charging a negative amount
@@ -786,7 +786,7 @@ function transfer($type, $actorA, $otherA, $amount, $purpose, $goods, $data = []
     
   $tx->addEntries($entries);
   if (array_key_exists('xid', $data)) { // for tests only?
-    if (!test()) r\tellAdmin('setting xid explicitly!', ray('trace', pr(trace()))); // remove this line after 3/1/2025
+    if (!test()) r\tellTech('setting xid explicitly!', ray('trace', pr(trace()))); // remove this line after 3/1/2025
     $tx->xid = $data['xid'];
     $xid = $tx->insert(TRUE);
   } else $xid = $tx->insert();
@@ -1270,7 +1270,7 @@ function invoice($payeeA, $payerA, $amount, $purpose, $goods = FOR_GOODS, $extra
     u\tellApp('request', $payeeA, $payerA, $amount, $purpose, $created, $nvid);
   } else { // pre-approved!
     $z = be\payInvoice($nvid, $payerA->balFirst); // no need to specify amount because we just created the invoice
-    if ($z->ok) $status = TX_PAID; else r\tellAdmin(t('invoice payment failed'), just('msg', $z) + $z->subs + $info);
+    if ($z->ok) $status = TX_PAID; else r\tellTech(t('invoice payment failed'), just('msg', $z) + $z->subs + $info);
   }
 
   $msg = 'report tx';
@@ -1715,7 +1715,7 @@ function completeUsdTx($xid, $completed = NULL) {
   $res1 = db\update('tx_entries', ray('id amount', -$eid, -$amount), 'id');
   $res2 = db\update('tx_entries', ray('id amount', $eid, $amount), 'id');
   if (!($res and $res1 and $res2)) {
-    r\tellAdmin(t('usd update failed'), $info);
+    r\tellTech(t('usd update failed'), $info);
     $DBTX->rollback();
     return FALSE;
   }
