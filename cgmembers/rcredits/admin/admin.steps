@@ -568,3 +568,17 @@ function qBOHasTx($doc) {
   $testQbReject = NULL; $testQbTxs = []; // earlier scenarios can leave these set
   return TRUE;
 }
+
+/**
+ * the IRS said (ARG) for member (ARG)
+ *
+ * in: MAKE irsTin Setup
+ */
+function theIRSSaidForMember($code, $id) {return t\irsSaid($code, $id);}
+
+/**
+ * the node app gets a TIN check for member (ARG) with SSN (ARG) and name (ARG)
+ *
+ * in: TEST irsTin AnAdminQueuesTheMembersNotYetCheckedForTheIRSAPI
+ */
+function theNodeAppGetsATINCheckForMemberWithSSNAndName($id, $ssn, $name) {return t\nodeGotTin($id, $ssn, $name);}
