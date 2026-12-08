@@ -281,6 +281,35 @@ Scenario: A member confirms social security number
   Then we redirect to "%CGPAY_URL"
 #  Then we show "You: Bea Two"
 
+Scenario: A member corrects the name or SSN the IRS could not match
+  Given members have:
+  | uid  | federalId |*
+  | .ZZB | 123456789 |
+  And the IRS said "3" for member ".ZZB"
+  And member ".ZZB" steps left "ssn"
+  When member ".ZZB" visits page "settings/ssn"
+  Then we show "Correct Your Name or SSN" with:
+  | Legal Name |
+  When member ".ZZB" completes form "settings/ssn" with values:
+  | legalName    | federalId   |*
+  | Beatrice Two | 123-45-6789 |
+  Then members:
+  | uid  | legalName    |*
+  | .ZZB | Beatrice Two |
+  And member ".ZZB" has no "ssnOff" risk
+  And the node app gets a TIN check for member ".ZZB" with SSN "123456789" and name "Beatrice Two"
+
+Scenario: A member retypes the same SSN after another check failed
+  Given members have:
+  | uid  | federalId | ssnData |*
+  | .ZZB | 123456789 | x       |
+  And member ".ZZB" steps left "ssn"
+  When member ".ZZB" completes form "settings/ssn" with values:
+  | federalId   | retrying |*
+  | 123-45-6789 | 1        |
+  Then member ".ZZB" has the "ssnOff" risk
+  And the node app gets a TIN check for member ".ZZB" with SSN "123456789" and name "Bea Two"
+
 Scenario: A newbie registers with no case
   When member "?" confirms form "signup" with values:
   | fullName | email | phone        | zip   | acctType     | cq | ca |*

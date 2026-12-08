@@ -2863,3 +2863,32 @@ function noSession($sid) {return t\noSession($sid);}
  *     TEST page-not-found AMembersIPhoneAsksForThePrecomposedHomeScreenIcon
  */
 function weDoNotTellAdmin($topic) {return !t\weTellAdmin($topic);}
+
+/**
+ * the IRS said (ARG) for member (ARG)
+ *
+ * in: 
+ */
+function theIRSSaidForMember($code, $id) {return t\irsSaid($code, $id);}
+
+/**
+ * member (ARG) has no (ARG) risk
+ *
+ * in: 
+ */
+function memberHasNoRisk($id, $risk) {return t\hasRisk($id, $risk, FALSE);}
+
+/**
+ * member (ARG) has the (ARG) risk
+ *
+ * in: 
+ */
+function memberHasTheRisk($id, $risk) {return t\hasRisk($id, $risk);}
+
+/**
+ * the node app gets a TIN check for member (ARG) with SSN (ARG) and name (ARG)
+ *
+ * in: 
+ */
+function theNodeAppGetsATINCheckForMemberWithSSNAndName($id, $ssn, $name) {return t\nodeGotTin($id, $ssn, $name);}
+

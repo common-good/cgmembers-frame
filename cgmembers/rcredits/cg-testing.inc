@@ -2305,6 +2305,17 @@ function itsLater() {return timeIs(now() + 1);}
 function timeIs($tm) {global $testOnly, $tTime; return $testOnly ? FALSE : ($tTime = $tm);}
 function floodOn() {global $testOnly; if ($testOnly) return FALSE; $on = &\drupal_static('testFlood'); return $on = TRUE;}
 function nodeOff() {global $testOnly; if ($testOnly) return FALSE; $off = &\drupal_static('testNoNode'); return $off = TRUE;}
+function irsSaid($code, $id) {global $testOnly; if ($testOnly) return FALSE; $a = r\acct(uid($id)); return $a->update('ssnData', ['irs' => ['code' => (int) $code, 'at' => now(), 'name' => $a->fullName, 'how' => 'signup']]);}
+function hasRisk($id, $risk, $want = TRUE) {global $testOnly; if (!$testOnly) return FALSE; return r\acct(uid($id))->risk($risk) == $want;}
+
+/**
+ * Say whether the node app was asked (nodePost) to check this member's SSN and name with the IRS.
+ */
+function nodeGotTin($id, $ssn, $name) {
+  global $testOnly, $testNode; if (!$testOnly) return FALSE;
+  foreach ($testNode ?: [] as $call) if ($call['path'] == '/api/tin/queue' and nni($call['body'], 'items') == [['uid' => uid($id), 'ssn' => $ssn, 'name' => $name]]) return TRUE;
+  return output('node calls: ' . pr($testNode));
+}
 
 /**
  * Record this many reset codes sent to the account today.
