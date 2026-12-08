@@ -1620,3 +1620,33 @@ function ccGiftType($coId) {return in($coId, BUCKET_UIDS) ? 'cggift' : (r\acct($
 function no1099k($tot) { return ($tot < MIN1099); }
 function isCriminal($nm, $co) { return db\exists('ofac', 'nm LIKE :nm AND co=:co', ray('nm co', str_replace(' ', '%', " $nm "), $co ?: 0)); }
 function shortCat($category) {return ($category and $catRay = explode(': ', $category) and $cat = end($catRay)) ? " ($cat)" : '';}
+
+/**
+ * POST to one of the node app's server-to-server endpoints (path under CGPAY_URL, e.g. /api/tin/daily) with the shared secret.
+ * Return its JSON answer as an array, or FALSE if it fails (the staff are told). In tests the call is only recorded, in $testNode.
+ */
+function nodePost($path, $body = []) {
+  global $testNode;
+  if (test()) {$testNode[] = compact('path', 'body'); return [];}
+  if (!CGPAY_URL or !CGPAY_SSO_SECRET) return FALSE;
+  $ch = curl_init(CGPAY_URL . $path);
+  curl_setopt_array($ch, [
+    CURLOPT_POST => TRUE, CURLOPT_POSTFIELDS => json_encode($body ?: (object) []), CURLOPT_RETURNTRANSFER => TRUE, CURLOPT_TIMEOUT => 120,
+    CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-CG-Internal-Token: ' . CGPAY_SSO_SECRET],
+  ]);
+  $res = curl_exec($ch);
+  $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+  curl_close($ch);
+  if ($res === FALSE or $code != 200) {tellAdmin(t('node call %path failed (%code)', compact('path', 'code'))); return FALSE;}
+  return json_decode($res, TRUE);
+}
+
+/**
+ * Have the node app check this member's SSN and legal name with the IRS (TIN Matching): at once when the member typed them
+ * ($how = retype), or in its daily run (backfill). Only individual accounts.
+ */
+function tinQueue($a, $ssn, $name, $how = 'retype') {
+  if ($a->co or !$ssn = preg_replace('/\D/', '', $ssn) or strlen($ssn) != 9) return;
+  nodePost('/api/tin/queue', ['how' => $how, 'items' => [['uid' => $a->id, 'ssn' => $ssn, 'name' => $name ?: $a->fullName]]]);
+}
+
