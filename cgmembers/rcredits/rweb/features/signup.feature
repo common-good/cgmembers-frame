@@ -282,6 +282,7 @@ Scenario: A member confirms social security number
 #  Then we show "You: Bea Two"
 
 Scenario: A member corrects the name or SSN the IRS could not match
+# Typing the same SSN again sets no risk here: the IRS's answer may serve only to get a correct SSN
   Given members have:
   | uid  | federalId |*
   | .ZZB | 123456789 |
@@ -291,8 +292,8 @@ Scenario: A member corrects the name or SSN the IRS could not match
   Then we show "Correct Your Name or SSN" with:
   | Legal Name |
   When member ".ZZB" completes form "settings/ssn" with values:
-  | legalName    | federalId   |*
-  | Beatrice Two | 123-45-6789 |
+  | legalName    | federalId |*
+  | Beatrice Two | 123456789 |
   Then members:
   | uid  | legalName    |*
   | .ZZB | Beatrice Two |
@@ -305,8 +306,8 @@ Scenario: A member retypes the same SSN after another check failed
   | .ZZB | 123456789 | x       |
   And member ".ZZB" steps left "ssn"
   When member ".ZZB" completes form "settings/ssn" with values:
-  | federalId   | retrying |*
-  | 123-45-6789 | 1        |
+  | federalId | retrying |*
+  | 123456789 | 1        |
   Then member ".ZZB" has the "ssnOff" risk
   And the node app gets a TIN check for member ".ZZB" with SSN "123456789" and name "Bea Two"
 

@@ -1429,3 +1429,11 @@ function weSayWithSubs($type, $index, $subs) {return t\weSayWithSubs($type, $ind
  *     TEST cgpaygift TheNodeAppAsksForAGiftTheMemberCannotPayYet
  */
 function weSay($type, $index) {return weSayWithSubs($type, $index, []);}
+
+/**
+ * we notice (ARG) to member (ARG)
+ *
+ * in: TEST cgpay TheNodeAppAsksAMemberToCorrectTheNameOrSSNTheIRSCouldNotMatch
+ */
+function weNoticeToMember($notice, $id) {return t\notice($notice, $id);}
+
