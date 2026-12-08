@@ -31,7 +31,7 @@ function cgpayTellMember($index, $uid) {
   if (!is_string($index) or !in($index, MEMBER_TELLS) or !(int) $uid or !$a = r\acct((int) $uid)) return exitJust(X_SYNTAX);
   if (!\flood_is_allowed('cgpay_tell', TELLS_PER_HOUR, HOUR_SECS, $a->id)) return appErr('flooding', X_TOOMANY);
   \flood_register_event('cgpay_tell', HOUR_SECS, $a->id);
-  $a->tell($index);
+  $a->tellMisc($index); // as the member's notice preferences say
   return exitJson(['sent' => 1], X_OK);
 }
 
