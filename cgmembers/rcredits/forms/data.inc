@@ -25,7 +25,7 @@ function formData($form, &$sta, $args = '', $isco0 = FALSE) {
     w\go("$url/code=" . u\cryRay(ray('qName', $q)));
   }
 
-  if ($sql2 = $sql) { // handle submission of literal SQL (by admin from SQL box)
+  if (($sql2 = $sql) and $mya and $mya->admin) { // handle submission of literal SQL (by admin from SQL box)
     $title = $sqlTitle ?: t('MySQL Query');
     try {
       $q = db\adminQ(preMagic($sql2));

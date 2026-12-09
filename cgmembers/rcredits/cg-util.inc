@@ -1919,7 +1919,7 @@ function pwScore($pw, $avoid = []) {
   $words = array_filter(array_merge(ray(PW_COMMON), $avoid), function ($w) {return mb_strlen($w) >= 4;});
   usort($words, function ($a, $b) {return mb_strlen($b) <=> mb_strlen($a);});
   foreach ($words as $w) $pw = preg_replace_callback('/' . preg_quote($w, '/') . '/iu', function ($m) {return mb_substr($m[0], 0, 1);}, $pw);
-  $kinds = ['/[^\x00-\x7f]/', '/[A-Z]/', '/[a-z]/', '/[0-9]/', '/[^\[A-Za-z0-9]/'];
+  $kinds = ['/[^\x00-\x7f]/', '/[A-Z]/', '/[a-z]/', '/[0-9]/', '/[^A-Za-z0-9]/'];
   return array_sum(array_map(function ($re) use ($pw) {return (int) preg_match($re, $pw);}, $kinds)) + mb_strlen($pw) / 7;
 }
 

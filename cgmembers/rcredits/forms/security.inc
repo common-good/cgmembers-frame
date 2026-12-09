@@ -23,7 +23,7 @@ function formSecurity($form, &$sta, $arg = '') {
   
   $change = item($btns, t('Change:'));
   $mfa = boxFld('mfa', NBSP, t('Use multi-factor authentication.'), $mya->canMfa);
-  $trust = boxFld('trust', NBSP, t('But not on this device (trust it).'), r\cook($mya->trustCook));
+  $trust = boxFld('trust', NBSP, t('But not on this device (trust it).'), w\deviceTrusted($mya->agentId));
   
   $disAdmin = ($mya->admin and !$mya->proSe) ? disabled() : [];
   $questionDesc = t('Type a question no one but you could guess the answer to.');
@@ -47,7 +47,7 @@ function formSecurity_submit($form, &$sta) {
   $info = just('question answer', $sta['input']);
   extract(just('mfa trust', $sta['input'], NULL));
   $info['mfa'] = $mfa ? 1 : 0;
-  r\setCook($mya->trustCook, $trust ? 1 : 0);
+  w\trustDevice($mya->agentId, (bool) $trust);
   foreach (just('question answer', $info) as $k => $v) if ($v == R_ON_FILE or $v == nni($form[$k], '#default_value')) unset($info[$k]); // don't change if on file or unchanged
 
   $mya->update($info);

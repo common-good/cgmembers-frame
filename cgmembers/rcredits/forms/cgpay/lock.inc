@@ -19,9 +19,10 @@ function cgpayLock() {
   if (is_null($account)) {
     $lockedTo = $row->lockedTo;
   } else {
-    if (appOnly($row)) return appErr('locked', X_FORBIDDEN); // changing or ending the lock needs the token's member's own unlock
+    if (appRegisterOnly($row)) return appErr('locked', X_FORBIDDEN); // changing or ending the lock needs the token's member's own unlock
     $lockedTo = (int) $account ?: NULL;
     if ($lockedTo and (!$a = r\acct($lockedTo) or !$a->co or !appManages($row->uid, $lockedTo))) return appErr('not-allowed', X_FORBIDDEN);
+    if ($lockedTo and $row->onlyAcct and $lockedTo != $row->onlyAcct) return appErr('not-allowed', X_FORBIDDEN); // a moved legacy device's token reaches its one account only
   }
   $unlockedUntil = $unlockedAt = $unlockedBy = NULL;
   db\update('app_tokens', ['id' => $row->id] + compact(ray('lockedTo unlockedUntil unlockedAt unlockedBy')));

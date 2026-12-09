@@ -2817,6 +2817,39 @@ function floodControlIsOn() {return t\floodOn();}
 function memberHasFailedSignins($id, $n) {return t\failedSignins($id, $n);}
 
 /**
+ * we redirect to node signup for company (ARG)
+ *
+ * in: TEST signupco AVisitorDescribesACompanyBeforeOpeningAPersonalAccount
+ */
+function weRedirectToNodeSignupForCompany($company) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  global $lastGo; // company first: node's signup page gets the company form's answers (encrypted) and the company's name
+  $url = urldecode((string) $lastGo);
+  $k = CGPAY_URL . '/signup#';
+  if (($i = strpos($url, $k)) === FALSE) return t\output('redirect mismatch: ' . $url);
+  parse_str(substr($url, $i + strlen($k)), $frag);
+  $info = u\decryRay(nni($frag, 'co'));
+  return (nni($frag, 'coName') == $company and nni($info, 'fullName') == $company and nni($info, 'federalId') == '043849283') ?: t\output('bad company answers: ' . pr(compact('frag', 'info')));
+}
+
+/**
+ * member (ARG) opens a link with saved query (ARG)
+ *
+ * in: MAKE queries AnAdminOpensALinkWithASavedSQLQuery
+ *     MAKE queries AMemberOpensALinkWithASavedSQLQuery
+ *     MAKE queries AVisitorOpensALinkWithASavedSQLQuery
+ */
+function memberOpensALinkWithSavedQuery($id, $sql) {return t\memberVisitsPage($id, 'community/data/code=' . u\cryRay(compact('sql')));}
+
+/**
+ * no session (ARG)
+ *
+ * in: TEST newpassword AMemberChangesPassword
+ *     TEST newpassword AMemberResetsPassword
+ */
+function noSession($sid) {return t\noSession($sid);}
+
+/**
  * we do not tell admin (ARG)
  *
  * in: TEST page-not-found AMembersIPhoneAsksForTheHomeScreenIcon

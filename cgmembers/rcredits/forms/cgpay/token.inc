@@ -8,7 +8,7 @@ use CG\Util as u;
 
 /**
  * @file
- * Shared code of the store app's token sign-in endpoints (/cgpay/signin, mfa, device, account, enter, lock, unlock). Redeeming a one-time code and sign-out (revoke) are node's own, see web/src/lib/server/app-token.ts.
+ * Shared code of the store app's token sign-in endpoints (/cgpay/signin, mfa, device, account, enter, lock, unlock, claim). Redeeming a one-time code and sign-out (revoke) are node's own, see web/src/lib/server/app-token.ts.
  *
  * The app signs in once and keeps a revocable token (only its sha256 is stored, in app_tokens). Every call
  * comes from the node server (X-CG-Internal-Token, like /cgpay/sso), never from the browser. Errors are JSON
@@ -95,8 +95,19 @@ function appEnv() {return (appDemo() ? 'demo' : STAGE) . '.';} // a developer's 
  * Make a token for the member, record it, and reply with it and the device credentials the transaction screens need.
  * @param bool $trust: this device skips MFA from now on
  * @param int $actFor: the account the app should act for first, or NULL
+ * @param int $only: the one account the token reaches (a legacy device moved to the store app, see /cgpay/claim), or 0
+ * @param assoc $more: more fields for the reply
  */
-function appIssue($uid, $label, $deviceKey, $trust, $actFor = NULL) {
+function appIssue($uid, $label, $deviceKey, $trust, $actFor = NULL, $only = 0, $more = []) {
+  [$token] = appNewToken($uid, $label, $deviceKey, $trust, $only);
+  $row = $only ? (object) ['onlyAcct' => $only, 'lockedTo' => NULL] : NULL;
+  return exitJson(['token' => $token] + appMember($uid, $row) + ($actFor ? ['account' => (int) $actFor] : []) + $more, X_OK);
+}
+
+/**
+ * Make a token for the member and record it (only its hash). Return [the token, its record ID].
+ */
+function appNewToken($uid, $label, $deviceKey, $trust, $only = 0) {
   $token = appEnv() . bin2hex(random_bytes(32));
   $created = $lastUsed = now();
   $expires = $created + APP_TOKEN_DAYS * DAY_SECS;
@@ -104,8 +115,9 @@ function appIssue($uid, $label, $deviceKey, $trust, $actFor = NULL) {
   $deviceHash = $deviceKey ? appHash($deviceKey) : NULL;
   $trusted = $trust ? 1 : 0;
   $label = mb_substr(trim((string) $label), 0, 60);
-  db\insert('app_tokens', compact(ray('uid tokenHash deviceHash label trusted created lastUsed expires')));
-  return exitJson(['token' => $token] + appMember($uid) + ($actFor ? ['account' => (int) $actFor] : []), X_OK);
+  $onlyAcct = $only ?: NULL;
+  $id = db\insert('app_tokens', compact(ray('uid tokenHash deviceHash label trusted created lastUsed expires onlyAcct')));
+  return [$token, (int) $id];
 }
 
 /**
@@ -129,10 +141,25 @@ function appMember($uid, $row = NULL) {
 function appLocked($row) {return ($row and $row->lockedTo and (int) $row->unlockedUntil < now()) ? (int) $row->lockedTo : 0;}
 
 /**
- * Return the one account the token reaches, or 0 if not limited to one: a locked token reaches only its company, and so does one unlocked by
- * another manager than the token's member (only the member's own password or card opens the member's other accounts).
+ * Return the one account the token reaches, or 0 if not limited to one: a token from a legacy device's move reaches only that device's account (onlyAcct),
+ * and a cash register only its company (see appRegisterOnly()).
  */
-function appOnly($row) {return ($row and $row->lockedTo and (appLocked($row) or $row->unlockedBy != $row->uid)) ? (int) $row->lockedTo : 0;}
+function appOnly($row) {return $row ? ((int) ($row->onlyAcct ?? 0) ?: appRegisterOnly($row)) : 0;}
+
+/**
+ * Return the company a cash register's token reaches, or 0: a locked token reaches only its company, and so does one unlocked by another manager
+ * than the token's member (only the member's own password or card opens the member's other accounts).
+ */
+function appRegisterOnly($row) {return ($row and $row->lockedTo and (appLocked($row) or $row->unlockedBy != $row->uid)) ? (int) $row->lockedTo : 0;}
+
+/**
+ * Make a one-time code (good for APP_CODE_SECS) that opens the live page $to as the token's member, acting for $account (node redeems it). Return the code.
+ */
+function appCode($uid, $tokenId, $account, $to) {
+  $code = bin2hex(random_bytes(16));
+  db\insert('app_codes', ['uid' => $uid, 'tokenId' => $tokenId, 'account' => $account, 'codeHash' => appHash($code), 'dest' => $to, 'expires' => now() + APP_CODE_SECS]);
+  return $code;
+}
 
 /**
  * Return whether the member manages the company (the "manage" permission, or an admin's equivalent): only a manager may make the app the company's cash register.

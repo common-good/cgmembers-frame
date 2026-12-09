@@ -482,9 +482,27 @@ function tellAdmin($index, $subs = [], $uid = NULL, $attachment = NULL) {
   ksort($subs); // put the keys in a predictable order, for testing and easy reading
   $body = u\seeAssoc($subs);
   $info = $subs + compact('body');
-  r\rMail('tell-staff', $email, $info, $replyTo, $attachment);
+  if (newAlert($email, $message, $body)) r\rMail('tell-staff', $email, $info, $replyTo, $attachment);
   $tellingAdmin = 0;
   return FALSE;
+}
+
+/**
+ * Record a staff alert and say whether to email it: only the first time, or again once it has gone unseen
+ * for STAFF_ALERT_GONE. Repeats are counted, and listed once a day by alertDigest().
+ * Uses qTry, so a failure neither aborts the caller's transaction nor hides the alert (it is then emailed).
+ */
+function newAlert($email, $message, $body) {
+  $hash = md5("$email\n$body");
+  $now = now();
+  if (!$q = db\qTry('SELECT id,last FROM staff_alerts WHERE hash=:hash', compact('hash'))) return TRUE;
+  if ($row = $q->fetchAssoc()) {
+    extract($row);
+    if ($last > $now - STAFF_ALERT_GONE) return !db\qTry('UPDATE staff_alerts SET count=count+1, last=:now WHERE id=:id', compact('now', 'id'));
+    db\qTry('DELETE FROM staff_alerts WHERE id=:id', compact('id'));
+  }
+  db\qTry('INSERT INTO staff_alerts (hash,email,message,first,last,count) VALUES (:hash,:email,:message,:first,:last,1)', compact(ray('hash email message')) + ray('first last', $now, $now));
+  return TRUE;
 }
 
 /**
@@ -539,16 +557,17 @@ function iCardAcct($code0, &$iCode = NULL) {
  * @param string $value: value of cookie (NULL is converted to '')
  * @param int $expires: time when cookie expires (defaults to never -- about 1000 years from now) 0=end of session
  * @param bool $raw: <suppress URL-encoding>
+ * @param bool $private: <scripts on the page cannot read it, and it goes only over https when the site uses https>
  * @return: the value
  */
-function setCook($key, $value = '', $expires = NULL, $raw = FALSE) {
+function setCook($key, $value = '', $expires = NULL, $raw = FALSE, $private = FALSE) {
   u\EXPECT(($len = mb_strlen(rawurlencode("$key=$value"))) <= 4096, "cookie too long len=$len"); // 4094 not 4096 (browser bug?)
   if (isset($value)) $_COOKIE[$key] = $value; else unset($_COOKIE[$key]); // make it available also before going to a new page
   if (test()) return $value;
 
   u\setDft($expires, COOK_NO_EXPIRE);
   $func = $raw ? 'setrawcookie' : 'setcookie';
-  $res = $func($key, nn($value), (int) $expires, '/'); // make it easy (fails without '/')
+  $res = $func($key, nn($value), ['expires' => (int) $expires, 'path' => '/'] + ($private ? ['httponly' => TRUE, 'secure' => !empty($GLOBALS['is_https']), 'samesite' => 'Lax'] : [])); // make it easy (fails without '/')
   u\EXPECT($res, 'cookie failed');
   return $value;
 }

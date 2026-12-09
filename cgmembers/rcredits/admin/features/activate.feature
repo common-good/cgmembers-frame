@@ -30,6 +30,30 @@ Scenario: Admin activates an account
   | youName  | inviterName | otherName |*
   | Dee Four | Bea Two     |           |
   
+Scenario: Admin activates an account that manages a company set up while it waited
+  Given members have:
+  | uid  | flags            |*
+  | .ZZD | member,confirmed |
+  And members:
+  | uid  | fullName | email | flags               | helper |*
+  | .ZZC | Our Pub  | c@    | co,member,confirmed | .ZZD   |
+  | .ZZE | Eve Pub  | e@    | co,confirmed        | .ZZD   |
+  And these "u_relations":
+  | main | agent | num | permission |*
+  | .ZZC | .ZZD  |   1 | manage     |
+  | .ZZE | .ZZD  |   1 | manage     |
+  And member ".ZZD" has no photo ID recorded
+  And member ".ZZA" scans admin card "DEV_VKEYPW"
+  When member "D:A" completes form "sadmin/summary" with values:
+  | mediaConx | active | helper  | federalId  | adminable        | tickle | dob      |*
+  |         1 |      1 | Bea Two | %R_ON_FILE | member,confirmed |        | %mdy-19y |
+  Then members:
+  | uid  | flags                        |*
+  | .ZZD | member,confirmed,ok,underage |
+  | .ZZC | co,member,confirmed,ok,ided  |
+  | .ZZE | co,confirmed,ided            |
+  # Our Pub finished its setup steps, Eve Pub did not (it is not yet a member)
+
 Scenario: Admin activates an account unconfirmed
   Given member ".ZZD" has no photo ID recorded
   And member ".ZZA" scans admin card "DEV_VKEYPW"
