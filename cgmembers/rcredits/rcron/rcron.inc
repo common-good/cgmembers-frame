@@ -373,7 +373,7 @@ function recur($template) {
     $rule['template'] = $recursId;
     $rule['start'] = $shouldStart;
     $rule['end'] = u\dateIncr($shouldStart, $durations, $duration);
-    unset($rule['stripeId'], $rule['failed']); // tx_timed columns that tx_rules lacks
+    unset($rule['stripeId'], $rule['failed']); // tx_timed-only fields
     $ok = db\insert('tx_rules', $rule, 'id');
     if (!$ok) r\tellAdmin(t('Insert rule failed in recur'), $erSubs);
     return;
