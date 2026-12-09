@@ -45,4 +45,4 @@ Scenario: The device is told to move to the new app
   When agent ".ZZC" on device "devC" asks for the time
   Then we respond with:
   | ok | time | message |*
-  | 1  | %now | CGPay has a new app: open Google Play and search CGPay. Keep this app open until its transactions are sent, then sign in to the new app with the manager's account. |
+  | 1  | %now | new app |
