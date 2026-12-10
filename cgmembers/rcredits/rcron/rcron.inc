@@ -34,7 +34,7 @@ YEARLY
  */
 
 // Calculate risks twice, to take into account connections with scoundrels
-const DAILY_OPS = 'START checkBalances eachAcct setNear cttyStats trust acctRisk acctRiskFinish txRisk biggies tickle annualGift renewBacking lessOften recurs adjustFS nudges payInvoices getFunds completeUsdTxs notices END'; // getFunds, completeUsdTxs, and notices should probably always be the last 3 things
+const DAILY_OPS = 'START checkBalances eachAcct purgeZapped setNear cttyStats trust acctRisk acctRiskFinish txRisk biggies tickle annualGift renewBacking lessOften recurs adjustFS nudges payInvoices getFunds completeUsdTxs notices END'; // getFunds, completeUsdTxs, and notices should probably always be the last 3 things
 const LOGLESS_OPS = 'acctHourly oneAcct whatsUp tickleStep activeWeekly activeMonthly recur'; // don't log these calls
 const POST_DETAIL_MAXLEN = 256; // maximum number of characters to show in post detail
 include_once R_ROOT . '/rcron/rcron-subs.inc';
@@ -307,6 +307,19 @@ function oneAcct($item) {
   if ($testOFAC and r\isCriminal($a->fullName, $a->co)) r\tellAdmin(t('Name flagged as criminal by latest OFAC data'), ray('nm qid', $a->fullName, $a->mainQid));
 
   //look at agreement date and first transaction date and last transaction date. queue appropriate funcs
+}
+
+/**
+ * Erase the copies (kept for undeleting) of accounts deleted at their member's request more than 30 days ago (see Acct::close()).
+ */
+function purgeZapped() {
+  $sql = 'SELECT DISTINCT uid FROM x_users WHERE deleted<:cutoff AND data LIKE :zapped AND data NOT LIKE :unzapped';
+  $subs = ['cutoff' => now() - 30 * DAY_SECS, 'zapped' => '%s:6:"zapped";i:%', 'unzapped' => '%s:6:"zapped";i:0;%'];
+  if ($uids = db\q($sql, $subs)->fetchCol()) {
+    foreach (ray('x_users x_company x_photo x_shout') as $t) db\q("DELETE FROM $t WHERE uid IN (:uids)", compact('uids'));
+    db\q('DELETE FROM x_relations WHERE main IN (:uids) OR other IN (:uids)', compact('uids'));
+  }
+  queueNext();
 }
 
 /**
@@ -1201,6 +1214,7 @@ function completeUsdTx($item) {
   extract(just('xid channel', $item));
   be\completeUsdTx($xid);
   be\usdTxFollowup($xid); // this is just the reporting, so no use enclosing it in a DBTX with completeUsdTx()
+  if ($a = r\acct(db\get('payee', 'txs2', compact('xid'))) and $a->closing) $a->closeWhenFunded(); // the member asked to close the account once this draw arrived
 }
 
 /**
