@@ -119,6 +119,7 @@ function menu($submenu = '') {
     'settings/backing' => ['sub', t('Backing Promise'), 'Backing', 'manage linkable', '', t(), 'knight'],
 // DISABLE FOR now()    'settings/boxes' => ['sub', t('Devices'), 'Boxes', 'manage -depends', '', t(), 'phone'],
     'settings/proxies' => ['sub', t('Proxies'), 'Proxies', 'manage -co -depends linkable', '', t(), 'thumbs-up'],
+    'settings/close' => ['sub', t('Close Account'), 'CloseAccount', 'manage -depends', '', t(), 'remove'],
 
     'reset' => ['call', t('Choose New Password'), 'ResetPassword 1', ANY],
     'settings/step-done' => ['call', t('Step Done'), '', 'manage -depends', 'goStepDone'], // the node app saved a step; go to the next one (or finish the task)
