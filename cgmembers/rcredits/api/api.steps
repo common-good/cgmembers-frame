@@ -68,6 +68,7 @@ function extraSetup() {
  *     MAKE identity Setup
  *     MAKE identity TheAppAsksToIdentifyACustomerAsTheSoleLegacyAgentOfACompany
  *     MAKE identity TheAppAsksToIdentifyACustomerAsOneOfSeveralLegacyAgentsOfACompany
+ *     MAKE cgpaywhoami Setup
  *     MAKE apptransfer Setup
  *     MAKE cgpaygift Setup
  *     MAKE apptx Setup
@@ -777,6 +778,7 @@ function expiredScopesAre($want) {
  * session (ARG) belongs to member (ARG)
  *
  * in: MAKE sessioncookies Setup
+ *     MAKE cgpaywhoami Setup
  */
 function sessionBelongsToMember($sid, $id) {
   global $testOnly; if ($testOnly) return FALSE;
@@ -876,6 +878,9 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appdemo ADemoAccountIsMarkedForThePurge
  *     MAKE appdemo AnAddressThatMadeDemoAccountsThisHourGetsNoMore
  *     MAKE appdemo AfterDemoAccountsInADayNobodyGetsAnother
+ *     MAKE cgpaywhoami MessagesWaitingInTheSessionGoToNode
+ *     MAKE cgpaywhoami MessagesStayInTheSessionWhenNodeDoesNotAskForThem
+ *     MAKE cgpaywhoami MessagesWithMarkupReachNodeAsPlainText
  *     MAKE apptransfer TheAppAsksWhatTheTransferSheetNeeds
  *     MAKE apptransfer TheWebsiteAsksWhatTheTransferSheetNeedsForAMemberWithNoBank
  *     MAKE apptransfer TheAppAsksForATransferFromTheBank
@@ -1253,6 +1258,8 @@ function theTimeNowIs($tm) {return t\timeIs($tm);}
 /**
  * reply list (ARG) is: (ARG)
  *
+ * in: TEST cgpaywhoami MessagesWaitingInTheSessionGoToNode
+ *     TEST cgpaywhoami MessagesWithMarkupReachNodeAsPlainText
  * in: TEST appmigrate TheStoreAppClaimsTheCode
  *     TEST appmigrate TheStoreAppClaimsACashRegistersCode
  *     TEST appregister AManagerGetsTheCompanyWithTheirOwnAccount
@@ -1360,6 +1367,44 @@ function abesPasswordIs($pass) {
   global $testOnly; if (!$testOnly) return FALSE;
   require_once DRUPAL_ROOT . '/includes/password.inc';
   return user_check_password($pass, (object) ['pass' => db\get('pass', 'users', ['uid' => t\uid('.ZPA')])]);
+}
+
+/**
+ * session (ARG) has messages: (ARG)
+ *
+ * in: MAKE cgpaywhoami MessagesWaitingInTheSessionGoToNode
+ *     BOTH cgpaywhoami MessagesStayInTheSessionWhenNodeDoesNotAskForThem
+ *     MAKE cgpaywhoami MessagesWithMarkupReachNodeAsPlainText
+ */
+function sessionHasMessages($sid, $msgs) {
+  global $testOnly;
+  require_once R_ROOT . '/forms/cgpay/whoami.inc';
+  foreach ($msgs as $m) $data['messages'][$m['type']][] = $m['text'];
+  $blob = \CG\Web\sessionBlob($data);
+  return $testOnly ? t\eq('session', $blob, db\get('session', 'sessions', compact('sid'))) : db\q('UPDATE sessions SET session=:blob WHERE ssid=:sid', compact('blob', 'sid'));
+}
+
+/**
+ * session (ARG) has no messages
+ *
+ * in: TEST cgpaywhoami MessagesWaitingInTheSessionGoToNode
+ */
+function sessionHasNoMessages($sid) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  require_once R_ROOT . '/forms/cgpay/whoami.inc';
+  $data = \CG\Web\sessionData((string) db\get('session', 'sessions', compact('sid')));
+  return t\eq('session decodes', TRUE, is_array($data)) and t\eq('messages', '', nni($data, 'messages'));
+}
+
+/**
+ * reply list (ARG) is empty
+ *
+ * in: TEST cgpaywhoami MessagesWaitingInTheSessionGoToNode
+ *     TEST cgpaywhoami MessagesStayInTheSessionWhenNodeDoesNotAskForThem
+ */
+function replyListIsEmpty($field) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return t\eq($field, [], nni(json_decode(t\getExitMsg(), TRUE) ?: [], $field, 'missing'));
 }
 
 /**
