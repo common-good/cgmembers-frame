@@ -4,7 +4,8 @@ I WANT to connect my bank account to my Common Good account
 SO I can transfer funds easily to and/or fro
 
 Setup:
-  Given members:
+  Given the node app is off
+  And members:
   | uid  | fullName | minimum | floor | flags      | risks   | bankAccount |*
   | .ZZA | Abe One  |       0 |   -20 | ok,debt    |         |             |
 

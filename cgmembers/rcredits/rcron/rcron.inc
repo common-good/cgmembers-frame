@@ -368,7 +368,7 @@ function recur($template) {
 
   if ($action == 'surtx') { // create rollover surtx (UNUSED as of ~2020)
     if ($shouldStart > now() + WEEK_SECS) return; // rules can be created ahead, but don't do it more than a week in advance
-    $rule = justNot(ray('id period periods duration durations start end lastRecur flags'), $template);
+    $rule = justNot(ray('id period periods duration durations start end lastRecur flags failed'), $template);
     $rule['template'] = $recursId;
     $rule['start'] = $shouldStart;
     $rule['end'] = u\dateIncr($shouldStart, $durations, $duration);

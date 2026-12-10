@@ -23,7 +23,7 @@ Scenario: The node app completes signup for a new account
   | uid  | signed | signedBy |*
   | .ZPD | %now   | Dee Four |
   And member ".ZPD" has "person" steps done: "signup agree verifyemail"
-  And member ".ZPD" steps left "verifyid photo contact preferences donate fund"
+  And member ".ZPD" steps left "verifyid contact preferences donate fund"
 
 # Rule: a company described before the person's account (company first) is made now, with the person as its manager, and its steps come first
 
@@ -44,7 +44,7 @@ Scenario: The node app completes signup for a person who described their company
   | main | other | permission | otherNum |*
   | .AAA | .ZPD  | manage     | 1        |
   And member ".AAA" steps left "fund contact backing photo donate company crumbs verifyemail"
-  And member ".ZPD" steps left "verifyid photo contact preferences donate fund"
+  And member ".ZPD" steps left "verifyid contact preferences donate fund"
 
 # Rule: the member accepts the Agreement when setting the password, unless they accepted it at signup (the older signup page)
 

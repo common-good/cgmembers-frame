@@ -27,9 +27,7 @@ Scenario: A member changes account
 
 Scenario: A member changes account to go to a different page
   When member "A" visits page "change-account/acct=NEWZZC&page=settings,contact"
-  Then we show "Contact Info" with:
-  | Company Name | Our Pub       |
-  | Email        | c@example.com |
+  Then we redirect offsite to "/settings/contact"
 
 Scenario: A community admin clicks the profile photo
   When member "B" visits page "accounts"
