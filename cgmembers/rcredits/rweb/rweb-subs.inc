@@ -2508,6 +2508,11 @@ function goStepDone($step = '') {
   return w\goNextStep($ok ? $step : '');
 }
 
+/**
+ * The node app's address (CGPAY_URL), or '' when there is none or a test scenario turned it off (t\nodeOff()).
+ */
+function nodeUrl() {return (test() and \drupal_static('testNoNode')) ? '' : CGPAY_URL;}
+
 function backButton($size = 'xs') {
   jsx('back-button'); 
   return btn('', '<span>&laquo;</span>&nbsp;' . t('Back'), '', $size, clas('btn-back'));

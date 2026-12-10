@@ -5,7 +5,8 @@ SO I can complete my registration and/or make sure I can be contacted by system 
 # Note that "member" in the scenarios below means new member (newbie).
 
 Setup:
-  Given members:
+  Given the node app is off
+  And members:
   | uid  | fullName | address | city  | state | zip | country | postalAddr       | email | phone       | tenure | flags |*
   | .ZZA | Abe One  | 1 A St. | Atown | AK    | 99100 | US    | 1 A, T, AR 23456 | a@    | 14132001000 |     19 | ok    |
 

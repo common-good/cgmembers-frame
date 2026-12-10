@@ -2809,6 +2809,13 @@ function thesePasswordsMeetTheMemberMinimum($list) {return t\okPasswords($list);
 function floodControlIsOn() {return t\floodOn();}
 
 /**
+ * the node app is off
+ *
+ * in: 
+ */
+function theNodeAppIsOff() {return t\nodeOff();}
+
+/**
  * member (ARG) has (ARG) failed sign-ins
  *
  * in: MAKE signin AMemberWhoseAccountHadTooManyFailedSigninsIsBlocked
