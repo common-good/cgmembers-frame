@@ -2331,6 +2331,20 @@ function failedSignins($id, $n) {
   }
   return TRUE;
 }
+
+/**
+ * Store the account's password as the older Drupal kind of hash ($S$), or say whether its stored hash is of the given kind ($S$ or argon2id).
+ */
+function oldPassHash($id, $pw) {
+  global $testOnly; if ($testOnly) return FALSE;
+  require_once DRUPAL_ROOT . '/includes/password.inc';
+  db\q('UPDATE users SET pass=:pass WHERE uid=:uid', ['pass' => \_password_crypt('sha512', $pw, '$S$D' . bin2hex(random_bytes(4))), 'uid' => t\uid($id)]);
+  return u\starts(db\get('pass', 'users', ['uid' => t\uid($id)]), '$S$');
+}
+function passHashIs($id, $kind) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return u\starts(db\get('pass', 'users', ['uid' => t\uid($id)]), $kind == 'argon2id' ? '$argon2id$' : '$S$');
+}
 function log($msg) {if (test()) u\log($msg, 'debug');}
 //function that($thing) {global $thatThing; return nni($thatThing, $thing, FALSE);}
 function dosayFilename($type) {return LOG_DIR . "dosay-$type.txt";}

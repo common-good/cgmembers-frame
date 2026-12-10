@@ -95,6 +95,29 @@ Scenario: An address with too many failed sign-ins is blocked even for an unknow
   | bogus | a1   |
   Then we say "error": "There have been too many failed sign-in attempts from your IP Address. Try again later."
 
+Scenario: A member whose password has an older kind of hash signs in
+  Given member ".ZZA" has an old-style hash of password "a1"
+  And these "app_tokens":
+  | uid  | tokenHash | created | lastUsed | expires |*
+  | .ZZA | abc       | %now    | %now     | %now+1d |
+  When member "?" confirms form "signin" with values:
+  | qid  | pass |*
+  | .ZZA | a1   |
+  Then member ".ZZA" is logged in
+  And member ".ZZA" password hash is "argon2id"
+  And count "app_tokens" is 1
+  And these "app_tokens":
+  | uid  | tokenHash | revoked |*
+  | .ZZA | abc       |         |
+
+Scenario: A member with an older kind of hash types the wrong password
+  Given member ".ZZA" has an old-style hash of password "a1"
+  When member "?" confirms form "signin" with values:
+  | qid  | pass |*
+  | .ZZA | a2   |
+  Then member is logged out
+  And member ".ZZA" password hash is "$S$"
+
 #.........................................................
 
 Scenario: A member asks for a new password for username

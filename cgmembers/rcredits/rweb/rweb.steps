@@ -2863,3 +2863,17 @@ function noSession($sid) {return t\noSession($sid);}
  *     TEST page-not-found AMembersIPhoneAsksForThePrecomposedHomeScreenIcon
  */
 function weDoNotTellAdmin($topic) {return !t\weTellAdmin($topic);}
+
+/**
+ * member (ARG) has an old-style hash of password (ARG)
+ *
+ * in: TEST signin AMemberWhosePasswordHasAnOlderKindOfHashSignsIn
+ */
+function memberHasAnOldstyleHashOfPassword($id, $pw) {return t\oldPassHash($id, $pw);}
+
+/**
+ * member (ARG) password hash is (ARG)
+ *
+ * in: TEST signin AMemberWhosePasswordHasAnOlderKindOfHashSignsIn
+ */
+function memberPasswordHashIs($id, $kind) {return t\passHashIs($id, $kind);}
