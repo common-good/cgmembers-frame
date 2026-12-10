@@ -2811,7 +2811,11 @@ function floodControlIsOn() {return t\floodOn();}
 /**
  * the node app is off
  *
- * in: 
+ * in: MAKE preferences AMemberVisitsThePreferencesPage
+ *     MAKE preferences ACompanyAgentVisitsThePreferencesPage
+ *     MAKE preferences ACompanyAgentSavesPreferencesWhereTheNodeAppIsOff
+ *     MAKE preferences AMemberChangesPreferences
+ *     MAKE preferences ANewMemberDoesThePreferencesStepWhereTheNodeAppIsOff
  */
 function theNodeAppIsOff() {return t\nodeOff();}
 
