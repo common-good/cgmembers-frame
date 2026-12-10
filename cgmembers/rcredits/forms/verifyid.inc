@@ -66,10 +66,7 @@ function formVerifyId_submit($form, &$sta) {
 
   if (nn($filedata)) {
     r\tellAdmin('id to verify', unserialize($filedata));
-  } else {
-    $mya->update(compact('federalId'));
-    $mya->verifySsnInBackground();
-  }
+  } else $mya->update(compact('federalId'));
 
   say(t('info saved'));
 

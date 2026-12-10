@@ -61,7 +61,6 @@ function formSsn_submit($form, &$sta) {
   }
  
   if (!r\acct()) return doSay(t('info saved|setup complete')); // r\acct not $mya!
-  $mya->verifySsnInBackground();
   if ($mya->stepCount() > 1 and !$retrying) {
     say('info saved|step completed');
     return w\skipStep();
