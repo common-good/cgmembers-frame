@@ -116,19 +116,17 @@ Scenario: A member donates
   When member ".ZZB" completes form "community/donate" with values:
   | amtChoice | amount | period | honor | honored |*
   |        50 | 50     | month  |     - |         |
-  Then we show "Connect a Checking Account" with:
-  | Routing |
-  | Account |
-  | Refill  |
-  And we say "status": "gift transfer later"
+  Then we say "status": "gift transfer later"
   And we say "status": "step completed"
-  And member ".ZZB" steps left "verifyemail"
+  And member ".ZZB" steps left "fund verifyemail"
+  And we redirect offsite to "/settings/fund"
 
-Scenario: A member connects a bank account
-  Given member ".ZZB" has "person" steps done: "signup agree verifyid photo contact preferences donate"
+Scenario: A member connects a bank account where the node app is off
+  Given the node app is off
+  And member ".ZZB" has "person" steps done: "signup agree verifyid photo contact preferences donate"
   When member ".ZZB" completes form "settings/fund" with values:
   | op     | connect      | chox | routingNumber | bankAccount | bankAccount2 | cashout | refills | target | achMin | saveWeekly |*
-  | submit | %FUNDBY_BANK | 1    |  %DEV_ROUTING |         123 |          123 |       0 |       1 |     $0 |    $20 |         $0 |  
+  | submit | %FUNDBY_BANK | 1    |  %DEV_ROUTING |         123 |          123 |       0 |       1 |     $0 |    $20 |         $0 |
   Then we show "Verify Your Email Address"
   And we say "status": "info saved|step completed"
   And members have:
