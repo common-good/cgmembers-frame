@@ -113,13 +113,9 @@ Scenario: A member gives contact info where the node app is off
 
 Scenario: A member donates
   Given member ".ZZB" has "person" steps done: "signup agree verifyid photo contact preferences"
-  When member ".ZZB" completes form "community/donate" with values:
-  | amtChoice | amount | period | honor | honored |*
-  |        50 | 50     | month  |     - |         |
-  Then we say "status": "gift transfer later"
-  And we say "status": "step completed"
-  And member ".ZZB" steps left "fund verifyemail"
-  And we redirect offsite to "/settings/fund"
+  When member ".ZZB" visits page "community/donate"
+  Then we redirect offsite to "/community/donate"
+  And member ".ZZB" steps left "donate fund verifyemail"
 
 Scenario: A member connects a bank account where the node app is off
   Given the node app is off
