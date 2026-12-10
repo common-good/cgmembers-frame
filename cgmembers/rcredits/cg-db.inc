@@ -14,7 +14,7 @@ use CG\Web as w;
 require_once R_ROOT . '/cg.inc';
 require_once R_ROOT . '/cg-util.inc';
 
-define('NO_LOGSQL_TABLES', 'r_do queue sessions r_invites r_near cache_form r_stats'); // don't log deletions from these files
+define('NO_LOGSQL_TABLES', 'r_do queue sessions staff_alerts r_invites r_near cache_form r_stats'); // don't log deletions from these files
 
 /**
  * Do a database query with easy substitutions.

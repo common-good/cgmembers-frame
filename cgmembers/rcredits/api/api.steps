@@ -39,14 +39,18 @@ function extraSetup() {
 /**
  * members: (ARG)
  *
- * in: MAKE confirms Setup
+ * in: MAKE appclose Setup
+ *     MAKE confirms Setup
+ *     MAKE cgpaystepdone Setup
  *     MAKE transactions Setup
  *     MAKE accounts Setup
  *     MAKE accounts ALegacyAgentSignsInToTheApp
  *     MAKE appcard Setup
  *     MAKE cgpay Setup
+ *     MAKE appmigrate Setup
  *     MAKE appsignin Setup
  *     MAKE cgpaysignupverify Setup
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForAPersonWhoDescribedTheirCompanyFirst
  *     MAKE info Setup
  *     MAKE appdemo Setup
  *     MAKE appdemo UnusedDemoAccountsArePurged
@@ -64,8 +68,12 @@ function extraSetup() {
  *     MAKE identity Setup
  *     MAKE identity TheAppAsksToIdentifyACustomerAsTheSoleLegacyAgentOfACompany
  *     MAKE identity TheAppAsksToIdentifyACustomerAsOneOfSeveralLegacyAgentsOfACompany
+ *     MAKE cgpaywhoami Setup
+ *     MAKE apptransfer Setup
+ *     MAKE cgpaygift Setup
  *     MAKE apptx Setup
  *     MAKE appregister Setup
+ *     MAKE appundo Setup
  */
 function members($list) {return t\members($list);}
 
@@ -76,14 +84,18 @@ function members($list) {return t\members($list);}
  *     TEST confirms TheAppConfirmsTheSamePaymentRequestAgain
  *     TEST info Setup
  *     TEST appdemo APurgedDemoAccountsTransactionsGoToo
+ *     TEST apptransfer TheAppAsksForATransferToTheBank
+ *     MAKE cgpaygift Setup
  */
 function balances($list) {return t\balances($list);}
 
 /**
  * these (ARG): (ARG)
  *
- * in: MAKE confirms Setup
+ * in: MAKE appclose AMemberAsksToCloseTheAccount
+ *     MAKE confirms Setup
  *     TEST confirms TheAppConfirmsAPaymentRequest
+ *     TEST cgpaystepdone TheNodeAppSavedTheLastStepOfANewMemberWithABankAccountAndRefills
  *     MAKE transactions Setup
  *     TEST transactions TheAppAsksToChargeACustomer
  *     TEST transactions TheAppAsksToPayACustomer
@@ -103,6 +115,14 @@ function balances($list) {return t\balances($list);}
  *     MAKE cgpay TheNodeAppCompletesAVerifiedResetWithAShortPassword
  *     MAKE cgpay TheNodeAppCompletesAVerifiedResetWithAWeakPassword
  *     MAKE cgpay TheNodeAppsSixthNoticeAboutAMemberInAnHourIsRefused
+ *     MAKE appmigrate Setup
+ *     TEST appmigrate ALegacyDeviceAsksToMoveToTheStoreApp
+ *     TEST appmigrate ACompanysCashRegisterKeepsItsMode
+ *     TEST appmigrate ACompanysSelfserveCashRegisterStaysSelfserve
+ *     TEST appmigrate ACompanyDeviceThatCouldAlwaysPayBecomesOwneroperated
+ *     TEST appmigrate TheStoreAppClaimsTheCode
+ *     TEST appmigrate AMovedCashRegisterLocksToItsCompany
+ *     TEST appmigrate ABrowserClaimsTheCodeForTheLiveDashboard
  *     MAKE appsignin Setup
  *     TEST appsignin AMemberSignsInToTheApp
  *     TEST appsignin TheRightPasscodeSignsTheAppIn
@@ -111,6 +131,7 @@ function balances($list) {return t\balances($list);}
  *     TEST appsignin APageOnAnotherSiteCannotBeAskedFor
  *     TEST appsignin AProtocolrelativePageCannotBeAskedForEither
  *     TEST appsignin TheAppOpensTheLiveSiteActingForAnotherAccount
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForAPersonWhoDescribedTheirCompanyFirst
  *     MAKE info Setup
  *     BOTH appdemo UnusedDemoAccountsArePurged
  *     MAKE appdemo APurgedDemoAccountsTransactionsGoToo
@@ -124,6 +145,19 @@ function balances($list) {return t\balances($list);}
  *     MAKE identity Setup
  *     MAKE identity TheAppAsksToIdentifyACustomerAsTheSoleLegacyAgentOfACompany
  *     MAKE identity TheAppAsksToIdentifyACustomerAsOneOfSeveralLegacyAgentsOfACompany
+ *     MAKE apptransfer TheAppAsksWhatTheTransferSheetNeeds
+ *     TEST apptransfer TheAppAsksForATransferFromTheBank
+ *     TEST apptransfer TheAppAsksForATransferToTheBank
+ *     TEST apptransfer TheWebsiteAsksForATransferFromTheBank
+ *     MAKE apptransfer TheAppCancelsTheTransfersFromTheBank
+ *     TEST cgpaygift TheNodeAppAsksForAOnetimeGift
+ *     BOTH cgpaygift TheNodeAppAsksForTheFirstPaymentOfANewRecurringGift
+ *     BOTH cgpaygift ACompanysNewRecurringGift
+ *     BOTH cgpaygift TheNodeAppAsksForARecurringGiftThatReplacesAnEarlierOne
+ *     BOTH cgpaygift TheNodeAppAsksForARecurringGiftOfZeroWhichEndsTheEarlierOne
+ *     TEST cgpaygift TheNodeAppAsksForAGiftTheMemberCannotPayYet
+ *     BOTH cgpaygift TheNodeAppAsksForTheFirstPaymentOfANewMembersRecurringGift
+ *     MAKE cgpaygift TheNodeAppNamesSomeoneElsesRecurringGift
  *     MAKE apptx Setup
  *     TEST apptx TheAppChargesACustomerForACompany
  *     TEST apptx TheAppPaysACustomerFromTheMembersOwnAccount
@@ -141,6 +175,16 @@ function balances($list) {return t\balances($list);}
  *     TEST appregister ALockedCashRegisterDoesNotPay
  *     TEST appregister AManagersCardLetsALockedCashRegisterPayOffline
  *     TEST appregister APaymentFromAnUnlockedCashRegisterNamesTheManagerWhoUnlockedIt
+ *     MAKE appundo Setup
+ *     BOTH appundo TheAppUndoesAPaymentThePayeesBalanceCovers
+ *     BOTH appundo TheAppUndoesAPaymentThePayeesBalanceDoesNotCover
+ *     MAKE appundo TheAppUndoesAPaymentMadeMoreThanMinutesAgo
+ *     MAKE appundo TheAppGivesBackAPaymentReceivedLongAgo
+ *     MAKE appundo TheAppUndoesAChargeACompanyMadeOnTheMember
+ *     BOTH appundo TheWebsiteUndoesAPaymentForACompanyTheMemberManages
+ *     MAKE appundo TheAppUndoesABankTransfer
+ *     MAKE appundo TheAppUndoesSomeoneElsesTransaction
+ *     MAKE appundo TheAppUndoesATransactionTwice
  */
 function these($thing, $list) {return t\these($thing, $list);}
 
@@ -209,6 +253,23 @@ function appGetsWith($url, $params, $method = 'get') {
  *     MAKE accounts AMemberTriesToSignInWithoutANonexistentAccountIdentifier
  *     MAKE accounts AMemberTriesToSignInWithoutATotallyBadIdentifier
  *     MAKE accounts AMemberTriesToSignInWithoutABadPassword
+ *     MAKE appmigrate ALegacyDeviceAsksToMoveToTheStoreApp
+ *     MAKE appmigrate ALegacyDeviceWithTheWrongCardCodeCannotMove
+ *     MAKE appmigrate AskingAgainReplacesTheCode
+ *     MAKE appmigrate ACompanysCashRegisterKeepsItsMode
+ *     MAKE appmigrate ACompanysSelfserveCashRegisterStaysSelfserve
+ *     MAKE appmigrate ACompanyDeviceThatCouldAlwaysPayBecomesOwneroperated
+ *     MAKE appmigrate SomeoneWhoDoesNotManageTheCompanyCannotMoveItsDevice
+ *     MAKE appmigrate TheStoreAppClaimsTheCode
+ *     MAKE appmigrate TheStoreAppClaimsACashRegistersCode
+ *     MAKE appmigrate AMovedCashRegisterLocksToItsCompany
+ *     MAKE appmigrate ACodeIsClaimedOnlyOnceAndTheDeviceMovesNoMore
+ *     MAKE appmigrate ACodeExpiresAfterADay
+ *     MAKE appmigrate TheClaimedTokenOpensNoOtherAccount
+ *     MAKE appmigrate TheStoreAppClaimsByItsNonce
+ *     MAKE appmigrate AskingToMoveDoesNotCountAsUsingTheLegacyApp
+ *     MAKE appmigrate ABrowserClaimsTheCodeForTheLiveDashboard
+ *     MAKE appmigrate ABrowserCannotClaimACashRegistersCodeWhichStaysGoodForTheStoreApp
  *     MAKE info TheAppAsksForRecentTransactions
  *     MAKE info TheAppAsksForRecentTransactionsWithAMissingParameter
  *     MAKE info TheAppAsksForRecentTransactionsWithABadActorId
@@ -239,7 +300,9 @@ function appPostsWith($url, $params) {return appGetsWith($url, $params, 'post');
 /**
  * we reply (ARG) with JSON: (ARG)
  *
- * in: TEST transactions TheAppAsksToChargeACustomer
+ * in: TEST appclose AMemberAsksToCloseTheAccount
+ *     TEST appclose ADemoMemberAsksToCloseTheAccount
+ *     TEST transactions TheAppAsksToChargeACustomer
  *     TEST transactions TheAppAsksToPayACustomer
  *     TEST transactions TheAppAsksToUndoAChargeToACustomer
  *     TEST transactions TheAppAsksToUndoAPaymentToACustomer
@@ -251,6 +314,7 @@ function appPostsWith($url, $params) {return appGetsWith($url, $params, 'post');
  *     TEST accounts AMemberSignsInToTheAppForAListOfAccountsToChooseFrom
  *     TEST cgpay TheNodeAppAsksToEmailAResetCode
  *     TEST cgpay TheNodeAppAsksToTextAResetCodeButTextingIsNotAvailable
+ *     TEST cgpay TheNodeAppAsksToSendACodeToAnAccountThatHadManyToday
  *     TEST cgpay TheNodeAppAsksToSendACodeToACompanyonlyAccount
  *     TEST cgpay TheNodeAppAsksToSendACodeToANonexistentAccount
  *     TEST cgpay TheNodeAppCompletesAVerifiedReset
@@ -305,6 +369,7 @@ function varIsEncrypted($var, $want) {return varIs($var, u\b64encode(u\cryPP($wa
  *     TEST confirms TheAppConfirmsTheSamePaymentRequestAgain
  *     TEST confirms TheAppDeniesAPaymentRequestAfterPayingIt
  *     TEST confirms TheAppDeniesAPaymentRequestAgain
+ *     TEST cgpaystepdone TheNodeAppNamesNoRealStep
  *     TEST transactions TheAppAsksToChargeACustomerWithAMissingParameter
  *     TEST transactions TheAppAsksToChargeACustomerWithABadAmount
  *     TEST transactions TheAppAsksToChargeACustomerWithAnAmountOutOfRange
@@ -335,6 +400,7 @@ function varIsEncrypted($var, $want) {return varIs($var, u\b64encode(u\cryPP($wa
  *     TEST identity TheAppAsksToIdentifyACustomerWithAnIdForANonexistentAccount
  *     TEST identity TheAppAsksToIdentifyACustomerWithAReallyBadId
  *     TEST identity TheAppAsksToIdentifyACustomerAsOneOfSeveralLegacyAgentsOfACompany
+ *     TEST cgpaygift TheNodeAppNamesSomeoneElsesRecurringGift
  *     TEST apptx ATransactionWithAWrongProofIsRefused
  */
 function weReplyWith($wantStatus, $want, $json = FALSE) {
@@ -359,13 +425,18 @@ function memberHasPhoto($id, $photo) {return t\hasPic($id, $photo);}
 /**
  * members have: (ARG)
  *
- * in: MAKE appsignin ANewPasswordSignsTheAppOutOnEveryDeviceAndEndsItsTrust
+ * in: BOTH cgpaystepdone TheNodeAppSavedANewMembersLastStep
+ *     BOTH cgpaystepdone TheNodeAppSavedTheLastStepOfANewMemberWithABankAccountAndRefills
+ *     TEST cgpaystepdone TheNodeAppSavedAStepWithAPHPStepStillLeft
+ *     TEST cgpaystepdone TheNodeAppNamesAStepThatIsNotDone
+ *     MAKE appsignin ANewPasswordSignsTheAppOutOnEveryDeviceAndEndsItsTrust
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupForAMemberWhoAcceptedTheAgreementAtSignup
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
  *     TEST test TheAppAsksToDeleteTheAccountsMadeBySigningUp
  *     MAKE identity TheAppAsksToIdentifyACustomerWithAnIdForAnInactiveAccount
  *     MAKE apptx TheAppChargesACustomerWhoKeepsTheirBalanceSecret
+ *     MAKE appundo TheAppUndoesAPaymentThePayeesBalanceDoesNotCover
  */
 function membersHave($list) {return t\membersHave($list);}
 
@@ -387,7 +458,7 @@ function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs)
  *     TEST cgpay TheNodeAppCompletesAResetForTheWrongAccount
  *     TEST cgpay TheNodeAppCompletesAResetTooLate
  *     TEST cgpay TheNodeAppCompletesAVerifiedResetWithAShortPassword
- *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
+ *     TEST appmigrate ALegacyDeviceWithTheWrongCardCodeCannotMove
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupForAMemberWhoAcceptedTheAgreementAtSignup
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
  *     TEST info TheAppAsksForRecentTransactionsWithABadActorId
@@ -406,16 +477,23 @@ function weReply($wantStatus) {
 /**
  * member (ARG) steps left (ARG)
  *
- * in: TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
+ * in: TEST cgpaystepdone TheNodeAppSavedANewMembersLastStep
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForAPersonWhoDescribedTheirCompanyFirst
  */
 function memberStepsLeft($id, $left0) { return t\stepsLeft($id, $left0); }
 
 /**
  * member (ARG) has (ARG) steps done: (ARG)
  *
- * in: MAKE accounts Setup
+ * in: MAKE cgpaystepdone TheNodeAppSavedANewMembersLastStep
+ *     MAKE cgpaystepdone TheNodeAppSavedTheLastStepOfANewMemberWithABankAccountAndRefills
+ *     MAKE cgpaystepdone TheNodeAppSavedAStepWithAPHPStepStillLeft
+ *     MAKE cgpaystepdone TheNodeAppNamesAStepThatIsNotDone
+ *     MAKE accounts Setup
  *     MAKE accounts ALegacyAgentSignsInToTheApp
  *     MAKE appcard Setup
+ *     MAKE appmigrate Setup
  *     MAKE appsignin Setup
  *     MAKE cgpaysignupverify Setup
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
@@ -443,7 +521,12 @@ function testOpWith($op, $args) {
 /**
  * we reply (ARG) with JSON values: (ARG)
  *
- * in: TEST appcard ATestCardSignsTheAppInOnDemo
+ * in: TEST appclose ASignedoutAppCannotAsk
+ *     TEST cgpaystepdone TheNodeAppSavedANewMembersLastStep
+ *     TEST cgpaystepdone TheNodeAppSavedTheLastStepOfANewMemberWithABankAccountAndRefills
+ *     TEST cgpaystepdone TheNodeAppSavedAStepWithAPHPStepStillLeft
+ *     TEST cgpaystepdone TheNodeAppNamesAStepThatIsNotDone
+ *     TEST appcard ATestCardSignsTheAppInOnDemo
  *     TEST appcard ACompanyCardSignsInItsCardholderActingForTheCompany
  *     TEST appcard AMemberWithMFAWhoSkipsItOnDemoGetsNoPasscode
  *     TEST appcard AMemberWithMFAWhoDoesNotSkipItOnDemoIsAskedForThePasscode
@@ -457,6 +540,18 @@ function testOpWith($op, $args) {
  *     TEST appcard ACardWithAWrongCardCodeIsRefused
  *     TEST appcard ATokenFromAnotherServerIsRefused
  *     TEST cgpay TheNodeAppsSixthNoticeAboutAMemberInAnHourIsRefused
+ *     TEST appmigrate ALegacyDeviceAsksToMoveToTheStoreApp
+ *     TEST appmigrate AskingAgainReplacesTheCode
+ *     TEST appmigrate SomeoneWhoDoesNotManageTheCompanyCannotMoveItsDevice
+ *     TEST appmigrate TheStoreAppClaimsTheCode
+ *     TEST appmigrate TheStoreAppClaimsACashRegistersCode
+ *     TEST appmigrate AMovedCashRegisterLocksToItsCompany
+ *     TEST appmigrate ACodeIsClaimedOnlyOnceAndTheDeviceMovesNoMore
+ *     TEST appmigrate ACodeExpiresAfterADay
+ *     TEST appmigrate TheClaimedTokenOpensNoOtherAccount
+ *     TEST appmigrate TheStoreAppClaimsByItsNonce
+ *     TEST appmigrate ANonceClaimsNothingBeforeTheLegacyAppAsks
+ *     TEST appmigrate ABrowserCannotClaimACashRegistersCodeWhichStaysGoodForTheStoreApp
  *     TEST appsignin AMemberSignsInToTheApp
  *     TEST appsignin AMemberSignsInByEmailAddress
  *     TEST appsignin AWrongPasswordGetsNoToken
@@ -482,6 +577,8 @@ function testOpWith($op, $args) {
  *     TEST appsignin AMemberWhoIsNotAnAdminCannotTypeAnAccountOutsideTheirList
  *     TEST appsignin TheRightPasswordUnlocks
  *     TEST appsignin AWrongPasswordDoesNotUnlock
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
+ *     TEST cgpaysignupverify TheNodeAppCompletesSignupForAPersonWhoDescribedTheirCompanyFirst
  *     TEST info TheAppAsksForRecentTransactions
  *     TEST appdemo AVisitorGetsAFreshDemoAccount
  *     TEST appdemo ASecondVisitorGetsATokenOfTheirOwn
@@ -491,6 +588,20 @@ function testOpWith($op, $args) {
  *     TEST test TheAppAsksUsForTransactionData
  *     TEST test TheAppAsksUsForTheStoreAppsSigninTokens
  *     TEST test TheAppAsksForTheAccountsMadeBySigningUp
+ *     TEST apptransfer TheAppAsksWhatTheTransferSheetNeeds
+ *     TEST apptransfer TheWebsiteAsksWhatTheTransferSheetNeedsForAMemberWithNoBank
+ *     TEST apptransfer TheAppAsksForATransferFromTheBank
+ *     TEST apptransfer TheAppAsksForATransferToTheBank
+ *     TEST apptransfer TheAppAsksForATransferToTheBankOfMoreThanTheAccountHas
+ *     TEST apptransfer TheAppAsksForLessThanTheMinimumTransfer
+ *     TEST apptransfer TheAppAsksForATransferForAMemberWithNoBank
+ *     TEST apptransfer TheAppTriesToUndoABankTransfer
+ *     TEST apptransfer TheWebsiteAsksForATransferFromTheBank
+ *     TEST apptransfer TheAppCancelsTheTransfersFromTheBank
+ *     TEST cgpaygift TheNodeAppAsksForAOnetimeGift
+ *     TEST cgpaygift TheNodeAppAsksForTheFirstPaymentOfANewRecurringGift
+ *     TEST cgpaygift TheNodeAppAsksForARecurringGiftOfZeroWhichEndsTheEarlierOne
+ *     TEST cgpaygift TheNodeAppAsksForTheFirstPaymentOfANewMembersRecurringGift
  *     TEST apptx TheAppSendsAnOfflinePaymentTheTokensMemberMayNotMake
  *     TEST apptx ATokenActingAsAnotherMembersAgentIsRefused
  *     TEST apptx ATokenActingAsACompanyWithNoAgentNamedIsRefused
@@ -526,6 +637,16 @@ function testOpWith($op, $args) {
  *     TEST appregister TheCardOfSomeoneWhoDoesNotManageTheCompanyDoesNotLetItPay
  *     TEST appregister AManagersProofMadeWithAnotherCardDoesNotLetItPay
  *     TEST appregister ACashRegisterActsOnlyForItsCompany
+ *     TEST appundo TheAppUndoesAPaymentThePayeesBalanceCovers
+ *     TEST appundo TheAppUndoesAPaymentThePayeesBalanceDoesNotCover
+ *     TEST appundo TheAppUndoesAPaymentMadeMoreThanMinutesAgo
+ *     TEST appundo TheAppGivesBackAPaymentReceivedLongAgo
+ *     TEST appundo TheAppUndoesAChargeACompanyMadeOnTheMember
+ *     TEST appundo TheWebsiteUndoesAPaymentForACompanyTheMemberManages
+ *     TEST appundo TheWebsiteUndoesWithNoSession
+ *     TEST appundo TheAppUndoesABankTransfer
+ *     TEST appundo TheAppUndoesSomeoneElsesTransaction
+ *     TEST appundo TheAppUndoesATransactionTwice
  */
 function weReplyWithJSONValues($wantStatus, $want) {
   global $testOnly, $testVars; if (!$testOnly) return FALSE; // maybe combine this with weExitShowing?
@@ -553,6 +674,9 @@ function weReplyWithJSONValues($wantStatus, $want) {
  *     TEST cgpay TheNodeAppCompletesAResetThatWasNeverVerified
  *     TEST cgpay TheNodeAppCompletesAVerifiedResetWithAShortPassword
  *     TEST cgpay TheNodeAppCompletesAVerifiedResetWithAWeakPassword
+ *     TEST appmigrate ALegacyDeviceWithTheWrongCardCodeCannotMove
+ *     TEST appmigrate AskingAgainReplacesTheCode
+ *     TEST appmigrate AskingToMoveDoesNotCountAsUsingTheLegacyApp
  *     TEST appsignin AMemberSignsInToTheApp
  *     TEST appsignin AWrongPasswordGetsNoToken
  *     TEST appsignin AnUnknownAccountGetsNoToken
@@ -572,6 +696,13 @@ function weReplyWithJSONValues($wantStatus, $want) {
  *     TEST appdemo APurgedDemoAccountsTransactionsGoToo
  *     TEST test TheAppAsksToInitializeTheTestData
  *     TEST test TheAppAsksToInitializeTheTestDataWhenThereArePreviousTransactions
+ *     TEST apptransfer TheAppAsksForATransferFromTheBank
+ *     TEST apptransfer TheAppAsksForATransferToTheBankOfMoreThanTheAccountHas
+ *     TEST apptransfer TheAppAsksForLessThanTheMinimumTransfer
+ *     TEST apptransfer TheAppTriesToUndoABankTransfer
+ *     TEST apptransfer TheAppCancelsTheTransfersFromTheBank
+ *     TEST cgpaygift TheNodeAppAsksForARecurringGiftOfZeroWhichEndsTheEarlierOne
+ *     TEST cgpaygift TheNodeAppAsksForTheFirstPaymentOfANewMembersRecurringGift
  *     TEST apptx ATransactionWithAWrongProofIsRefused
  *     TEST apptx TheAppSendsAnOfflineChargeToAnAccountClosedSince
  *     TEST apptx TheAppSendsAChargeToAClosedAccountWhileOnline
@@ -581,6 +712,11 @@ function weReplyWithJSONValues($wantStatus, $want) {
  *     TEST appregister ALockedCashRegisterDoesNotPay
  *     TEST appregister TheCardOfSomeoneWhoDoesNotManageTheCompanyDoesNotLetItPay
  *     TEST appregister ACashRegisterActsOnlyForItsCompany
+ *     TEST appundo TheAppUndoesAPaymentThePayeesBalanceCovers
+ *     TEST appundo TheAppUndoesAPaymentThePayeesBalanceDoesNotCover
+ *     TEST appundo TheAppUndoesAPaymentMadeMoreThanMinutesAgo
+ *     TEST appundo TheAppUndoesAChargeACompanyMadeOnTheMember
+ *     TEST appundo TheAppUndoesATransactionTwice
  */
 function countIs($what, $count) {return t\count($what, $count);}
 
@@ -642,6 +778,7 @@ function expiredScopesAre($want) {
  * session (ARG) belongs to member (ARG)
  *
  * in: MAKE sessioncookies Setup
+ *     MAKE cgpaywhoami Setup
  */
 function sessionBelongsToMember($sid, $id) {
   global $testOnly; if ($testOnly) return FALSE;
@@ -651,7 +788,15 @@ function sessionBelongsToMember($sid, $id) {
 /**
  * cgpay posts (ARG) with: (ARG)
  *
- * in: MAKE appcard ATestCardSignsTheAppInOnDemo
+ * in: MAKE appclose AMemberAsksToCloseTheAccount
+ *     MAKE appclose ASignedoutAppCannotAsk
+ *     MAKE appclose ADemoMemberAsksToCloseTheAccount
+ *     MAKE cgpaystepdone TheNodeAppSavedANewMembersLastStep
+ *     MAKE cgpaystepdone TheNodeAppSavedTheLastStepOfANewMemberWithABankAccountAndRefills
+ *     MAKE cgpaystepdone TheNodeAppSavedAStepWithAPHPStepStillLeft
+ *     MAKE cgpaystepdone TheNodeAppNamesAStepThatIsNotDone
+ *     MAKE cgpaystepdone TheNodeAppNamesNoRealStep
+ *     MAKE appcard ATestCardSignsTheAppInOnDemo
  *     MAKE appcard ACompanyCardSignsInItsCardholderActingForTheCompany
  *     MAKE appcard AMemberWithMFAWhoSkipsItOnDemoGetsNoPasscode
  *     MAKE appcard AMemberWithMFAWhoDoesNotSkipItOnDemoIsAskedForThePasscode
@@ -667,6 +812,7 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appcard ATokenFromAnotherServerIsRefused
  *     MAKE cgpay TheNodeAppAsksToEmailAResetCode
  *     MAKE cgpay TheNodeAppAsksToTextAResetCodeButTextingIsNotAvailable
+ *     MAKE cgpay TheNodeAppAsksToSendACodeToAnAccountThatHadManyToday
  *     MAKE cgpay TheNodeAppAsksToSendACodeToACompanyonlyAccount
  *     MAKE cgpay TheNodeAppAsksToSendACodeToANonexistentAccount
  *     MAKE cgpay TheNodeAppAsksToSendAMalformedCode
@@ -678,6 +824,17 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE cgpay TheNodeAppCompletesAVerifiedResetWithAWeakPassword
  *     MAKE cgpay TheNodeAppTellsTheStaffSomethingAboutAMember
  *     MAKE cgpay TheNodeAppsSixthNoticeAboutAMemberInAnHourIsRefused
+ *     MAKE appmigrate AskingAgainReplacesTheCode
+ *     MAKE appmigrate TheStoreAppClaimsTheCode
+ *     MAKE appmigrate TheStoreAppClaimsACashRegistersCode
+ *     MAKE appmigrate AMovedCashRegisterLocksToItsCompany
+ *     MAKE appmigrate ACodeIsClaimedOnlyOnceAndTheDeviceMovesNoMore
+ *     MAKE appmigrate ACodeExpiresAfterADay
+ *     MAKE appmigrate TheClaimedTokenOpensNoOtherAccount
+ *     MAKE appmigrate TheStoreAppClaimsByItsNonce
+ *     MAKE appmigrate ANonceClaimsNothingBeforeTheLegacyAppAsks
+ *     MAKE appmigrate ABrowserClaimsTheCodeForTheLiveDashboard
+ *     MAKE appmigrate ABrowserCannotClaimACashRegistersCodeWhichStaysGoodForTheStoreApp
  *     MAKE appsignin AMemberSignsInToTheApp
  *     MAKE appsignin AMemberSignsInByEmailAddress
  *     MAKE appsignin AWrongPasswordGetsNoToken
@@ -710,6 +867,7 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appsignin TheRightPasswordUnlocks
  *     MAKE appsignin AWrongPasswordDoesNotUnlock
  *     MAKE cgpaysignupverify TheNodeAppCompletesSignupForANewAccount
+ *     MAKE cgpaysignupverify TheNodeAppCompletesSignupForAPersonWhoDescribedTheirCompanyFirst
  *     MAKE cgpaysignupverify TheNodeAppCompletesSignupWithoutTheAgreement
  *     MAKE cgpaysignupverify TheNodeAppCompletesSignupForAMemberWhoAcceptedTheAgreementAtSignup
  *     MAKE cgpaysignupverify TheNodeAppCompletesSignupWithAWeakPassword
@@ -720,6 +878,27 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appdemo ADemoAccountIsMarkedForThePurge
  *     MAKE appdemo AnAddressThatMadeDemoAccountsThisHourGetsNoMore
  *     MAKE appdemo AfterDemoAccountsInADayNobodyGetsAnother
+ *     MAKE cgpaywhoami MessagesWaitingInTheSessionGoToNode
+ *     MAKE cgpaywhoami MessagesStayInTheSessionWhenNodeDoesNotAskForThem
+ *     MAKE cgpaywhoami MessagesWithMarkupReachNodeAsPlainText
+ *     MAKE apptransfer TheAppAsksWhatTheTransferSheetNeeds
+ *     MAKE apptransfer TheWebsiteAsksWhatTheTransferSheetNeedsForAMemberWithNoBank
+ *     MAKE apptransfer TheAppAsksForATransferFromTheBank
+ *     MAKE apptransfer TheAppAsksForATransferToTheBank
+ *     MAKE apptransfer TheAppAsksForATransferToTheBankOfMoreThanTheAccountHas
+ *     MAKE apptransfer TheAppAsksForLessThanTheMinimumTransfer
+ *     MAKE apptransfer TheAppAsksForATransferForAMemberWithNoBank
+ *     MAKE apptransfer TheAppTriesToUndoABankTransfer
+ *     MAKE apptransfer TheWebsiteAsksForATransferFromTheBank
+ *     MAKE apptransfer TheAppCancelsTheTransfersFromTheBank
+ *     MAKE cgpaygift TheNodeAppAsksForAOnetimeGift
+ *     MAKE cgpaygift TheNodeAppAsksForTheFirstPaymentOfANewRecurringGift
+ *     MAKE cgpaygift ACompanysNewRecurringGift
+ *     MAKE cgpaygift TheNodeAppAsksForARecurringGiftThatReplacesAnEarlierOne
+ *     MAKE cgpaygift TheNodeAppAsksForARecurringGiftOfZeroWhichEndsTheEarlierOne
+ *     MAKE cgpaygift TheNodeAppAsksForAGiftTheMemberCannotPayYet
+ *     MAKE cgpaygift TheNodeAppAsksForTheFirstPaymentOfANewMembersRecurringGift
+ *     MAKE cgpaygift TheNodeAppNamesSomeoneElsesRecurringGift
  *     MAKE apptx TheAppChargesACustomerForACompany
  *     MAKE apptx TheAppPaysACustomerFromTheMembersOwnAccount
  *     MAKE apptx TheAppChargesACustomerWhoKeepsTheirBalanceSecret
@@ -770,6 +949,16 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appregister TheCardOfSomeoneWhoDoesNotManageTheCompanyDoesNotLetItPay
  *     MAKE appregister AManagersProofMadeWithAnotherCardDoesNotLetItPay
  *     MAKE appregister ACashRegisterActsOnlyForItsCompany
+ *     MAKE appundo TheAppUndoesAPaymentThePayeesBalanceCovers
+ *     MAKE appundo TheAppUndoesAPaymentThePayeesBalanceDoesNotCover
+ *     MAKE appundo TheAppUndoesAPaymentMadeMoreThanMinutesAgo
+ *     MAKE appundo TheAppGivesBackAPaymentReceivedLongAgo
+ *     MAKE appundo TheAppUndoesAChargeACompanyMadeOnTheMember
+ *     MAKE appundo TheWebsiteUndoesAPaymentForACompanyTheMemberManages
+ *     MAKE appundo TheWebsiteUndoesWithNoSession
+ *     MAKE appundo TheAppUndoesABankTransfer
+ *     MAKE appundo TheAppUndoesSomeoneElsesTransaction
+ *     MAKE appundo TheAppUndoesATransactionTwice
  */
 function cgpayPostsWith($op, $args) {
   global $testOnly; if ($testOnly) return FALSE;
@@ -816,6 +1005,15 @@ function weEmailToMemberWithSubs($key, $email, $subs) {return t\findEmail($key, 
  * reply (ARG) is kept as var (ARG)
  *
  * in: MAKE appcard ThePasscodeAfterACompanyCardKeepsTheCompany
+ *     MAKE appmigrate AskingAgainReplacesTheCode
+ *     MAKE appmigrate TheStoreAppClaimsTheCode
+ *     MAKE appmigrate TheStoreAppClaimsACashRegistersCode
+ *     MAKE appmigrate AMovedCashRegisterLocksToItsCompany
+ *     MAKE appmigrate ACodeIsClaimedOnlyOnceAndTheDeviceMovesNoMore
+ *     MAKE appmigrate ACodeExpiresAfterADay
+ *     MAKE appmigrate TheClaimedTokenOpensNoOtherAccount
+ *     MAKE appmigrate ABrowserClaimsTheCodeForTheLiveDashboard
+ *     MAKE appmigrate ABrowserCannotClaimACashRegistersCodeWhichStaysGoodForTheStoreApp
  *     MAKE appsignin TheRightPasscodeSignsTheAppIn
  *     MAKE appsignin APasscodeHandleSignsTheAppInOnlyOnce
  *     MAKE appsignin APasscodeHandleExpiresAfterTenMinutes
@@ -885,7 +1083,8 @@ function weReplyWithFieldError($wantStatus, $field, $index) {return weReplyWith(
 /**
  * this server is demo
  *
- * in: MAKE appcard ATestCardSignsTheAppInOnDemo
+ * in: MAKE appclose ADemoMemberAsksToCloseTheAccount
+ *     MAKE appcard ATestCardSignsTheAppInOnDemo
  *     MAKE appcard ACompanyCardSignsInItsCardholderActingForTheCompany
  *     MAKE appcard AMemberWithMFAWhoSkipsItOnDemoGetsNoPasscode
  *     MAKE appcard AMemberWithMFAWhoDoesNotSkipItOnDemoIsAskedForThePasscode
@@ -952,8 +1151,13 @@ function replyStartsWithThisServersTag($field) {
 /**
  * member (ARG) has a token from server (ARG) kept as var (ARG)
  *
- * in: MAKE appcard ATokenFromAnotherServerIsRefused
+ * in: MAKE appclose Setup
+ *     MAKE appclose ADemoMemberAsksToCloseTheAccount
+ *     MAKE appcard ATokenFromAnotherServerIsRefused
+ *     MAKE apptransfer Setup
  *     MAKE apptx Setup
+ *     MAKE appundo Setup
+ *     MAKE appundo TheAppUndoesAChargeACompanyMadeOnTheMember
  */
 function memberHasATokenFromServerKeptAsVar($who, $env, $var) {
   global $testOnly, $testVars; if ($testOnly) return FALSE;
@@ -1041,7 +1245,8 @@ function memberOnetimePasswordIs($id, $pass) {
 /**
  * the time now is (ARG)
  *
- * in: MAKE appsignin APasscodeHandleExpiresAfterTenMinutes
+ * in: MAKE appmigrate ACodeExpiresAfterADay
+ *     MAKE appsignin APasscodeHandleExpiresAfterTenMinutes
  *     MAKE appsignin ATokenNotUsedForDaysStopsWorking
  *     MAKE appsignin ATokenInUseKeepsWorkingPastDays
  *     MAKE appregister AnUnlockEndsAfterTwoMinutesWithoutUse
@@ -1053,7 +1258,11 @@ function theTimeNowIs($tm) {return t\timeIs($tm);}
 /**
  * reply list (ARG) is: (ARG)
  *
- * in: TEST appregister AManagerGetsTheCompanyWithTheirOwnAccount
+ * in: TEST cgpaywhoami MessagesWaitingInTheSessionGoToNode
+ *     TEST cgpaywhoami MessagesWithMarkupReachNodeAsPlainText
+ * in: TEST appmigrate TheStoreAppClaimsTheCode
+ *     TEST appmigrate TheStoreAppClaimsACashRegistersCode
+ *     TEST appregister AManagerGetsTheCompanyWithTheirOwnAccount
  *     TEST appregister SomeoneWhoMayBuyForACompanyButNotManageItDoesNotGetTheCompany
  *     TEST appregister AManagerMakesTheAppTheCompanysCashRegister
  *     TEST appregister ALockedTokenGetsOnlyTheCompanysCredentialsAndItsMembersName
@@ -1070,7 +1279,9 @@ function replyListIs($field, $want) {
 /**
  * we message (ARG) to member (ARG) with subs: (ARG)
  *
- * in: TEST apptx ATransactionWithAWrongProofIsRefused
+ * in: TEST cgpaystepdone TheNodeAppSavedTheLastStepOfANewMemberWithABankAccountAndRefills
+ *     TEST cgpaygift TheNodeAppAsksForAOnetimeGift
+ *     TEST apptx ATransactionWithAWrongProofIsRefused
  *     TEST apptx TheAppSendsAnOfflineChargeToAnAccountClosedSince
  *     TEST apptx TheAppSendsAnOfflinePaymentTheTokensMemberMayNotMake
  */
@@ -1158,8 +1369,107 @@ function abesPasswordIs($pass) {
 }
 
 /**
+ * session (ARG) has messages: (ARG)
+ *
+ * in: MAKE cgpaywhoami MessagesWaitingInTheSessionGoToNode
+ *     BOTH cgpaywhoami MessagesStayInTheSessionWhenNodeDoesNotAskForThem
+ *     MAKE cgpaywhoami MessagesWithMarkupReachNodeAsPlainText
+ */
+function sessionHasMessages($sid, $msgs) {
+  global $testOnly;
+  require_once R_ROOT . '/forms/cgpay/whoami.inc';
+  foreach ($msgs as $m) $data['messages'][$m['type']][] = $m['text'];
+  $blob = \CG\Web\sessionBlob($data);
+  return $testOnly ? t\eq('session', $blob, db\get('session', 'sessions', compact('sid'))) : db\q('UPDATE sessions SET session=:blob WHERE ssid=:sid', compact('blob', 'sid'));
+}
+
+/**
+ * session (ARG) has no messages
+ *
+ * in: TEST cgpaywhoami MessagesWaitingInTheSessionGoToNode
+ */
+function sessionHasNoMessages($sid) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  require_once R_ROOT . '/forms/cgpay/whoami.inc';
+  $data = \CG\Web\sessionData((string) db\get('session', 'sessions', compact('sid')));
+  return t\eq('session decodes', TRUE, is_array($data)) and t\eq('messages', '', nni($data, 'messages'));
+}
+
+/**
+ * reply list (ARG) is empty
+ *
+ * in: TEST cgpaywhoami MessagesWaitingInTheSessionGoToNode
+ *     TEST cgpaywhoami MessagesStayInTheSessionWhenNodeDoesNotAskForThem
+ */
+function replyListIsEmpty($field) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return t\eq($field, [], nni(json_decode(t\getExitMsg(), TRUE) ?: [], $field, 'missing'));
+}
+
+/**
+ * member (ARG) described a company first: (ARG)
+ *
+ * in: MAKE cgpaysignupverify TheNodeAppCompletesSignupForAPersonWhoDescribedTheirCompanyFirst
+ */
+function memberDescribedACompanyFirst($who, $info) {
+  global $testOnly; if ($testOnly) return FALSE;
+  $info = $info[0]; // company first: the company form's answers kept with the person's signup, as cgpaySignup keeps them
+  return (bool) r\acct(t\uid($who))->update('signupCo', ['company' => $info['fullName'], 'companyPhone' => $info['phone'], 'form' => u\cryRay($info)]);
+}
+
+/**
+ * member (ARG) was sent (ARG) reset codes today
+ *
+ * in: MAKE cgpay TheNodeAppAsksToSendACodeToAnAccountThatHadManyToday
+ */
+function memberWasSentResetCodesToday($id, $n) {return t\resetsSent($id, $n);}
+
+/**
+ * member (ARG) has a live-site session for (ARG) kept as var (ARG)
+ *
+ * in: MAKE apptransfer TheWebsiteAsksWhatTheTransferSheetNeedsForAMemberWithNoBank
+ *     MAKE apptransfer TheWebsiteAsksForATransferFromTheBank
+ *     MAKE appundo TheWebsiteUndoesAPaymentForACompanyTheMemberManages
+ */
+function memberHasALivesiteSessionForKeptAsVar($who, $acct, $var) {
+  global $testOnly, $testVars; if ($testOnly) return FALSE;
+  $testVars[$var] = $ssid = bin2hex(random_bytes(16));
+  return (bool) db\insert('sessions', ['sid' => "s$ssid", 'ssid' => $ssid, 'uid' => t\uid($who), 'acct' => t\uid($acct), 'hostname' => 'x', 'timestamp' => now()], 'sid');
+}
+
+/**
+ * we tell (ARG) CO (ARG) with subs: (ARG)
+ *
+ * in: TEST appclose AMemberAsksToCloseTheAccount
+ */
+function weTellCOWithSubs($id, $topic, $subs) {return t\weTellAdmin($topic, $subs, t\uid($id));}
+
+/**
+ * we tell no community admin about (ARG)
+ *
+ * in: TEST appclose ADemoMemberAsksToCloseTheAccount
+ */
+function weTellNoCommunityAdminAbout($id) {return t\noSuchEmail('tell-staff', r\acct(t\uid($id))->cttyA->email);}
+
+/**
  * no email has (ARG)
  *
  * in: TEST transactions TheAppAsksToChargeACustomerWithABadProof
  */
 function noEmailHas($text) {return t\noEmailHas($text);}
+
+/**
+ * we say (ARG): (ARG) with subs: (ARG)
+ *
+ * in: TEST cgpaygift TheNodeAppAsksForAOnetimeGift
+ *     TEST cgpaygift ACompanysNewRecurringGift
+ */
+function weSayWithSubs($type, $index, $subs) {return t\weSayWithSubs($type, $index, $subs);}
+
+/**
+ * we say (ARG): (ARG)
+ *
+ * in: TEST cgpaygift TheNodeAppAsksForARecurringGiftThatReplacesAnEarlierOne
+ *     TEST cgpaygift TheNodeAppAsksForAGiftTheMemberCannotPayYet
+ */
+function weSay($type, $index) {return weSayWithSubs($type, $index, []);}

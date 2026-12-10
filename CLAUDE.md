@@ -200,5 +200,4 @@ Companion repo: `cgpay` (SvelteKit + adapter-node - modernized member-facing UI)
 ## People
 
 - **Jose** - CEO, product owner
-- **William Spademan** - founder, outgoing tech lead. Deepest knowledge of this codebase.
-- **Chris Schwab** - incoming lead engineer
+- **William Spademan** - founder, tech lead. Deepest knowledge of this codebase.

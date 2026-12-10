@@ -706,29 +706,6 @@ function seeAssoc($info) {
 }
 
 /**
- * Look up the given SSN and return xml data.
- */
-function ssnLookup($ssn) {
-  $xml = tr(R_SSN_REQUEST, '_username _password _ssn', R_SSN_USER, R_SSN_PASS, $ssn);
-  if (NOT_PRODUCTION) return u\getFile('ssnresult.txt'); // testing
-  return getSSLPage('https://www.nationalpublicdata.com/feeds/FDSFeed.cfm?xml=' . urlencode($xml));
-}
-
-/**
- * Curl page getter, because file_get_contents and u\get() fail
- */
-function getSSLPage($url) {
-  $curl = curl_init();
-  curl_setopt($curl, CURLOPT_URL, $url);
-  curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-// NO! curl_setopt($ch, CURLOPT_SSLVERSION, 3); 
-  curl_setopt($curl, CURLOPT_HEADER, false);
-  $res = curl_exec($curl);
-  curl_close($curl);
-  return $res;
-}
-
-/**
  * Parse the bank ID number (BIN) into a US routing number and account number.
  * @param string $bankAccount: the international bank account number
  * @return array [$routing, $account]
@@ -1919,7 +1896,7 @@ function pwScore($pw, $avoid = []) {
   $words = array_filter(array_merge(ray(PW_COMMON), $avoid), function ($w) {return mb_strlen($w) >= 4;});
   usort($words, function ($a, $b) {return mb_strlen($b) <=> mb_strlen($a);});
   foreach ($words as $w) $pw = preg_replace_callback('/' . preg_quote($w, '/') . '/iu', function ($m) {return mb_substr($m[0], 0, 1);}, $pw);
-  $kinds = ['/[^\x00-\x7f]/', '/[A-Z]/', '/[a-z]/', '/[0-9]/', '/[^\[A-Za-z0-9]/'];
+  $kinds = ['/[^\x00-\x7f]/', '/[A-Z]/', '/[a-z]/', '/[0-9]/', '/[^A-Za-z0-9]/'];
   return array_sum(array_map(function ($re) use ($pw) {return (int) preg_match($re, $pw);}, $kinds)) + mb_strlen($pw) / 7;
 }
 

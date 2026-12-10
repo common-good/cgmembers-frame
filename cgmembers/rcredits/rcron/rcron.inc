@@ -34,7 +34,7 @@ YEARLY
  */
 
 // Calculate risks twice, to take into account connections with scoundrels
-const DAILY_OPS = 'START eachAcct setNear cttyStats trust acctRisk acctRiskFinish txRisk biggies tickle annualGift renewBacking lessOften recurs adjustFS nudges payInvoices getFunds completeUsdTxs notices END'; // getFunds, completeUsdTxs, and notices should probably always be the last 3 things
+const DAILY_OPS = 'START checkBalances eachAcct setNear cttyStats trust acctRisk acctRiskFinish txRisk biggies tickle annualGift renewBacking lessOften recurs adjustFS nudges payInvoices getFunds completeUsdTxs notices END'; // getFunds, completeUsdTxs, and notices should probably always be the last 3 things
 const LOGLESS_OPS = 'acctHourly oneAcct whatsUp tickleStep activeWeekly activeMonthly recur'; // don't log these calls
 const POST_DETAIL_MAXLEN = 256; // maximum number of characters to show in post detail
 include_once R_ROOT . '/rcron/rcron-subs.inc';
@@ -116,12 +116,12 @@ function periodic() {
   
   $sql = <<< X
     SELECT DISTINCT * FROM (
-      SELECT 'users' AS tnm, uid AS id, '' AS address, city, state, zip, latitude, longitude
+      SELECT 'users' AS tnm, uid AS id, '' AS address, city, state, zip, latitude, longitude, NULL AS geoFail
         FROM users WHERE risks&(1<<:K_ADDROFF)=0 AND uid NOT :CANONIC
-      UNION SELECT 'people' AS tnm, pid AS id, address, city, state, zip, latitude, longitude
+      UNION SELECT 'people' AS tnm, pid AS id, address, city, state, zip, latitude, longitude, geoFail
         FROM people
     ) p
-    WHERE latitude=0 AND longitude=0 AND city IS NOT NULL AND state<>0
+    WHERE latitude=0 AND longitude=0 AND city IS NOT NULL AND state<>0 AND NOT geoFail<=>MD5(CONCAT_WS(',', address, city, state, zip))
 X;
   queueEach('geocode', $sql);  
 }
@@ -180,7 +180,7 @@ function geocode($item) {
     } else return $a->setLocus($lat, $lon); // users
   }
   
-  if ($tnm == 'users') $a->setRisk('addrOff');
+  if ($tnm == 'users') $a->setRisk('addrOff'); else db\update('people', ray('pid geoFail', $id, md5(join(',', array_filter([$address, $city, $state, $zip], fn($v) => !is_null($v))))), 'pid'); // no retry until the address changes (same hash as the query in periodic())
   return r\tellAdmin(t('setLocus returned no match in %tnm record %id', 'tnm id', $tnm, $id));
 }
 
@@ -234,6 +234,47 @@ X;
     unset($DBTX);
   }
   db\q('DELETE FROM x_txs2 WHERE amount=0'); // no need to track these
+  alertDigest();
+}
+
+/**
+ * Forget staff alerts gone quiet, then email each staff address one list of its alerts that kept repeating
+ * during the past day (repeats are not emailed one by one; see r\newAlert).
+ */
+function alertDigest() {
+  db\del('staff_alerts', 'last<:cutoff', ['cutoff' => now() - STAFF_ALERT_GONE]);
+  $rows = db\rows('email,message,first,last,count', 'staff_alerts', 'count>1 AND last>:NOW-:DAY_SECS ORDER BY email,last DESC');
+  foreach ($rows as $row) {
+    extract((array) $row);
+    $lists[$email][] = "$message<br>" . t('(seen %count times, first %first, last %last)', 'count first last', $count, fmtDt($first, 'MM/dd HH:mm'), fmtDt($last, 'MM/dd HH:mm'));
+  }
+  $more = t('<p>Each was emailed only the first time. To dismiss one, see Staff Alerts (sadmin/staff-alerts).</p>');
+  foreach (nn($lists, []) as $email => $list) {
+    $message = '<p>' . join("</p>\n<p>", $list) . "</p>\n$more";
+    r\rMail('tell-staff', $email, ray('topic message noFrame', t('Staff alerts still repeating'), $message, TRUE));
+  }
+}
+
+/**
+ * Fix any account whose cached balance differs from the sum of its transaction entries (both partners' for a joint account),
+ * and send staff one list of what was fixed.
+ */
+function checkBalances() {
+  $sql = <<<X
+    WITH s AS (SELECT uid, SUM(amount) AS amt FROM tx_entries GROUP BY uid)
+    SELECT u.uid, u.balance, ROUND(IFNULL(s1.amt, 0) + IFNULL(s2.amt, 0), 2) AS correct
+    FROM users u LEFT JOIN s s1 ON s1.uid=u.uid LEFT JOIN s s2 ON s2.uid=u.jid
+    HAVING correct<>u.balance
+X;
+  $list = [];
+  foreach (db\q($sql)->fetchAll() as $row) {
+    extract((array) $row);
+    $a = r\acct($uid);
+    db\update('users', ray('uid balance', $uid, $correct), 'uid');
+    $list["$a->fullName ($a->mainQid)"] = tr('was %old, now %new (difference %diff)', 'old new diff', u\fmtAmt($balance), u\fmtAmt($correct), u\fmtAmt($correct - $balance));
+  }
+  if ($list) r\tellAdmin(t('Balances fixed'), compact('list'));
+  queueNext();
 }
 
 /**
@@ -327,7 +368,7 @@ function recur($template) {
 
   if ($action == 'surtx') { // create rollover surtx (UNUSED as of ~2020)
     if ($shouldStart > now() + WEEK_SECS) return; // rules can be created ahead, but don't do it more than a week in advance
-    $rule = justNot(ray('id period periods duration durations start end lastRecur flags'), $template);
+    $rule = justNot(ray('id period periods duration durations start end lastRecur flags failed'), $template);
     $rule['template'] = $recursId;
     $rule['start'] = $shouldStart;
     $rule['end'] = u\dateIncr($shouldStart, $durations, $duration);

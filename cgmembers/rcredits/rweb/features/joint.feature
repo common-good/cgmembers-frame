@@ -71,7 +71,8 @@ Scenario: A member requests a joint account from the relations page
   | pay | Cor Pub |    300 | %FOR_GOODS | crud    |
 
 Scenario: A joined account slave member connects a bank account
-  Given members have:
+  Given the node app is off
+  And members have:
   | uid  | jid  | achMin | minimum | bankAccount |*
   | .ZZA | .ZZB |     50 |     150 |             |
   | .ZZB | .ZZA |     50 |       0 |             |
@@ -86,7 +87,8 @@ Scenario: A joined account slave member connects a bank account
   | .ZZB |                  |           |     50 |       0 |          0 |
 
 Scenario: A joined account slave member requests a new minimum
-  Given members have:
+  Given the node app is off
+  And members have:
   | uid  | jid  | achMin | minimum | bankAccount      |*
   | .ZZA | .ZZB |     50 |     150 | USkk211870281123 |
   | .ZZB | .ZZA |     50 |       0 |                  |

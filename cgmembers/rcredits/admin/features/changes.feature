@@ -22,21 +22,18 @@ Scenario: A member changes some settings
   Given members have:
   | uid  | paper |*
   | .ZZA |     1 |
-  And member ".ZZA" has done step "fund"
-  And member ".ZZA" completes form "settings/fund" with values:
-  | connect | routingNumber | bankAccount | bankAccount2 | cashout | refills | target | achMin | saveWeekly |*
-  |       1 |     211870281 |         123 |          123 |       0 |       1 |    100 |     11 |          0 |
+  And members have:
+  | uid  | refill | achMin | bankAccount      |*
+  | .ZZA |      1 |     11 | USkk211870281123 |
   When member ".ZZD" visits page "sadmin/changes/qid=NEWZZA"
   Then we show "Account Changes for Abe One" with:
-  | %mdY | flags       | ok ided       | ok ided              | abeone     |
+  | %mdY | flags       | ok ided       | ok ided paper        |
   And with:
-  | %mdY | flags       | ok ided       | ok ided paper        | abeone     |
+  | %mdY | flags       | ok ided paper | ok ided refill paper |
   And with:
-  | %mdY | flags       | ok ided paper | ok ided refill paper | abeone     |
+  | %mdY | achMin      |            10 |                   11 |
   And with:
-  | %mdY | achMin      |            10 |                   11 | abeone     |
-  And with:
-  | %mdY | bankAccount |               | (secret)             | abeone     |
+  | %mdY | bankAccount |               | (secret)             |
 # sometimes this happens out of order (dunno why)
 
 #  | %mdY | bankAccount |                      | USkk211870281123            | abeone     | (this will work with member "D:1" when decry('V') works)

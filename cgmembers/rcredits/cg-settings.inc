@@ -26,6 +26,7 @@ const MAX_AMOUNT = 100000; // transaction request size limit (some smaller limit
 const R_FLOOR = 0; // how low can user's balance go, by default
 const MIN_WEEKLY_BUMP = 1; // automatic weekly increase in negative minimum balance
 const R_DAILY_HOUR = isDEV ? '0' : '1'; // what time (24-hour clock hour, one digit) to start intensive daily maintenance tasks
+const STAFF_ALERT_GONE = 2 * 24 * 60 * 60; // a repeating staff alert unseen this long is forgotten, and emailed again if it returns
 const R_WEEKLY_DAY = '1'; // what day of the week to do weekly tasks (Sunday), numbered according to ISO 8601
 const R_MONTHLY_DAY = '01'; // what day of the month to do monthly tasks (2-digits)
 const R_DEBT_FEE = 25; // fee for overdue reserve credit

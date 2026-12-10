@@ -19,7 +19,26 @@ Setup:
 Scenario: A company tries to sign up directly
   When member "?" visits page "signup-co"
   Then we show "Open a Company Account" with:
-  | open a personal account |
+  | After this form you open your own personal account |
+  | Account Type |
+  | Federal ID |
+  And without:
+  | the same agreement I signed as an individual |
+
+Scenario: A visitor describes a company before opening a personal account
+  When member "?" completes form "signup-co" with values:
+  | fullName  | New Co       |**
+  | legalName |              |
+  | federalId | 04-3849283   |
+  | founded   | %mdY-3y      |
+  | zip       | 01004        |
+  | phone     | 413-253-0004 |
+  | email     | d@           |
+  | selling   | fish         |
+  | sellCG    | 1            |
+  | coType    | LLC          |
+  Then we redirect to node signup for company "New Co"
+  And count "u_relations" is 1
 
 Scenario: Someone wants to open a company account
   When member ".ZZA" visits page "signup-co/relate=1"
@@ -66,10 +85,10 @@ Scenario: A company signs up
   And we email "verify-co" to member "d@" with subs:
   | fullName | qid    | site      | code     | pwMsg      |*
   | New Co   | NEWAAA | %BASE_URL | WHATEVER | co nonpass |
-  And we show "Connect a Checking Account"
   And we say "status": "info saved|step completed"
-  And member ".AAA" steps left "contact backing photo donate company crumbs verifyemail"
-  # step "fund" is optional, so it is marked "done for now" even if skipped
+  And member ".AAA" steps left "fund contact backing photo donate company crumbs verifyemail"
+  And we redirect offsite to "/settings/fund"
+  # step "fund" is optional: the node page lets the member leave it undone ("Not now")
   And members have:
   | uid  | signed | signedBy |*
   | .AAA | %today | Abe One  |
@@ -82,7 +101,7 @@ Scenario: A company signs up
   And we say "status": "verified email"
   And we say "status": "info saved|step completed"
   And we say "status": "continue co setup"
-  And member ".AAA" steps left "contact backing photo donate company crumbs"
+  And member ".AAA" steps left "fund contact backing photo donate company crumbs"
 
 Scenario: A company verifies email while signed in
   Given member ".ZZC" has "co" steps done: "signup fund contact backing photo donate company crumbs"
@@ -100,6 +119,20 @@ Scenario: A company verifies email while signed in
   | uid  | flags             |*
   | .ZZC | co,ok,member,ided |
   
+Scenario: A company set up first goes on to its manager's own steps after its last step
+  Given member ".ZZC" has "co" steps done: "signup fund contact backing photo donate company crumbs"
+  And member ".ZZA" has "person" steps done: "signup agree verifyemail"
+  And members have:
+  | uid  | flags  |*
+  | .ZZA | member |
+  And member ".ZZC" one-time password is "WHATEVER"
+  When member "C:A" visits page "settings/verifyemail/qid=NEWZZC-A&verify=1&code=WHATEVER"
+  Then we redirect offsite to "/settings/verifyid"
+  And member ".ZZC" steps left ""
+  And members have:
+  | uid  | flags         |*
+  | .ZZC | co,member,ided |
+
 Scenario: A company supplies company information
   Given member ".ZZC" has "co" steps done: "signup verifyemail fund contact backing photo donate"
   And members have:

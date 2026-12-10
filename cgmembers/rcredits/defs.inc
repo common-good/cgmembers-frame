@@ -83,9 +83,6 @@ define('CG_SMTP_PASS', config('cgSmtpPass'));
 define('PRIVATE_KEY', config('privk'));
 define('DKIM_PRIVATE', PRIVATE_KEY);
 define('R_INVITE_KEY', basename(strstr($requestUri, '?', TRUE)) == 'tests' ? TEST_INVITE_KEY : config('inviteKey'));
-define('R_SSN_USER', config('ssnUser'));
-define('R_SSN_PASS', config('ssnPass'));
-define('R_SSN_REQUEST', config('ssnRequest'));
 define('POSTMARK_KEY', config('postmarkKey'));
 define('STRIPE_PUBLIC', config('stripePublic'));
 define('STRIPE_SECRET', config('stripeSecret'));
@@ -215,7 +212,7 @@ const US = '<span class="us">us</span>';
 const SUBMENUS = 'community invest history co settings sadmin';
 
 /// const GAME_COMPANIES = '.,.,.,.,Gift Shop,Religious Institution,For Rent,Empty,Vacant Lot,Land,Cinema,Printing & Office Supply,Car Repair,Health Club/Gym,Restaurant,Hardware & Supply,Grocer,Farm,Food Processing,Department Store,Electric Company,Oil Company,Town Government,Community College,Hospital';
-const UID_FLDS = 'uid jid inviter invitee person proxy helper payer payee fromId from to partner myid reid main agent other ctty voter account clubid actorId actorAgentId agentUid payerId payeeId coid proposedBy company ctty sponsor community qid agentQid cgId payerId payeeId customer coId uid1 uid2 agt1 agt2 fromUid toUid identifier changedBy lockedTo unlockedBy'; // used only for displaying
+const UID_FLDS = 'uid jid inviter invitee person proxy helper payer payee fromId from to partner myid reid main agent other ctty voter account clubid actorId actorAgentId agentUid payerId payeeId coid proposedBy company ctty sponsor community qid agentQid cgId payerId payeeId customer coId uid1 uid2 agt1 agt2 fromUid toUid identifier changedBy lockedTo unlockedBy onlyAcct'; // used only for displaying
 const ITEM_FLDS = 'special title subtext midtext midtext1 midtext2 midtext3 posttext buttons continue list back'; // names of common fields that are wrapped automatically in w\item()
 const R_DATE_FLDS = 'time start end start created completed deposit sent invited giftDate signed login access joined yesterday dob founded when sold deleted now received documented'; // date field names for testing and administrative display
 const CO_FLDS = 'coType website logo description shortDesc selling coFlags gross zips employees payrollStart payrollEnd staleNudge contact contactTitle mission activities checksIn checksOut founded target targetStart giftThanks'; // account fields stored in u_company (can't use DOB as company founding date because DOB is Vsecure)
@@ -552,8 +549,8 @@ const FUNDBY_CASH = 2; // buy with cash at a participating business
 // Membership steps (DO NOT CHANGE S_ALL -- each item represents a bit in the steps field)
 const S_ALL = 'signup:signup, verifyemail, verifyid, ssn, fund, contact, agree:community/agreement, donate:community/donate, invite:community/invite, proxies, preferences, company, photo, discount:community/discount, backing, stepup:community/stepup, crumbs:community/crumbs, work, partnersteptwo, partnerend, food, wantsPrint, printed'; // where to go to complete each step (unordered) -- add new steps to the end (or reuse an unused step)
 const S_ONESTEP = 1 + 64; // "only the signup and agreement steps have been done" (just the first page) -- items/bits 0 and 6 in S_ALL
-const S_PERSON = 'signup agree verifyid photo contact preferences donate fund verifyemail';
-const S_CARD = S_PERSON;
+const S_PERSON = 'signup agree verifyid contact preferences donate fund verifyemail'; // photo comes after activation, when the member wants a card or QR code
+const S_CARD = S_PERSON . ' photo';
 const S_APP = 'signup agree verifyid photo contact preferences verifyemail'; // donate and fund didn't use to be required, so don't require them now for app use
 const S_CO = 'signup fund contact backing photo donate company crumbs verifyemail';
 const S_COAPP = 'signup contact photo company verifyemail';
@@ -762,7 +759,7 @@ const TX_BANK = 99; // used only internally, to mark bank transfers
 
 const TX_DEFAULT_PERIOD = 90; // number of days to show in transaction history, by default
 const TX_DEFAULT_INV_PERIOD = -2; // number of days to show in invoice history, by default (all of them)
-const APP_REVERSE_WINDOW = 120; // seconds before you're not allowed in the app to reverse a refund or payment with only implicit agreement of the original payee
+const UNDO_WINDOW = 15 * MIN_SECS; // seconds a payment can be reversed at once (when the payee's balance covers it); after that, undoing it asks the payee for a refund. The store app's UNDO_MS must match.
 const DON_REVERSE_WINDOW = MONTH_SECS; // seconds before you're not allowed to reverse a recurring donation to CG
 
 const MIN_TX_ROWS = 3; // minimum number of transaction lines to show

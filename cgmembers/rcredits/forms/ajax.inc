@@ -115,10 +115,6 @@ function ajax($args = NULL) {
     
     case 'vKeyPw': return ajaxRet(ray('codePw', u\cryRay(just('vKeyPw', $data))));
   
-    case 'ssn': // verify member's SSN
-      if ($mya) $mya->ssnCheck();
-      exit();
-    
     case 'cgPayCode': // get cgPay code
       include_once R_ROOT . '/forms/code.inc';
       extract(just('fer expires', $data));

@@ -39,3 +39,29 @@ Scenario: A member has a big day
   When cron runs "biggies"
   Then we tell admin "Big Transfers on %mdY" with ray:
   | Bea Two | 1100 |
+
+# Rule: Every day, a cached balance that differs from the account's transactions is fixed, and staff get one list of the fixes
+Scenario: A member's cached balance is wrong
+  Given these "txs":
+  | xid | created    | amount | payer | payee | purpose |*
+  |   1 | %yesterday |     40 | .ZZA  | .ZZC  | food    |
+  And members have:
+  | uid  | balance |*
+  | .ZZA | 50      |
+  When cron runs "checkBalances"
+  Then members have:
+  | uid  | balance |*
+  | .ZZA | -40     |
+  | .ZZC | 40      |
+  And we tell admin "Balances fixed" with subs: ""
+
+Scenario: Every cached balance is right
+  Given these "txs":
+  | xid | created    | amount | payer | payee | purpose |*
+  |   1 | %yesterday |     40 | .ZZA  | .ZZC  | food    |
+  When cron runs "checkBalances"
+  Then members have:
+  | uid  | balance |*
+  | .ZZA | -40     |
+  | .ZZC | 40      |
+  And we do not tell admin "Balances fixed"

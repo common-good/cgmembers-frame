@@ -4,7 +4,8 @@ I WANT to donate to CGF
 SO I can enjoy the rCredit system's rapid growth and be a part of that.
 
 Setup:
-  Given members:
+  Given the node app is off
+  And members:
   | uid  | fullName | address | city  | state | zip   | postalAddr | flags   |*
   | .ZZA | Abe One  | 1 A St. | Atown | AK    | 01000 | 1 A, A, AK | ok,confirmed      |
   | .ZZC | Cor Pub  | 3 C St. | Ctown | CT    | 03000 | 3 C, C, CT | ok,confirmed,co   |

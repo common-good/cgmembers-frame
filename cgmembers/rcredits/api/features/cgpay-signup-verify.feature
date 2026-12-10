@@ -16,12 +16,35 @@ Scenario: The node app completes signup for a new account
   When cgpay posts "signup-verify" with:
   | uid  | code              | newPassword     | agreementAccepted |*
   | .ZPD | SignupCode-ZPD-32 | Tr0ub4dor&3xyz! | 1                 |
-  Then we reply "ok"
+  Then we reply "ok" with JSON values:
+  | next              |*1
+  | settings/verifyid |
   And members have:
   | uid  | signed | signedBy |*
   | .ZPD | %now   | Dee Four |
   And member ".ZPD" has "person" steps done: "signup agree verifyemail"
-  And member ".ZPD" steps left "verifyid photo contact preferences donate fund"
+  And member ".ZPD" steps left "verifyid contact preferences donate fund"
+
+# Rule: a company described before the person's account (company first) is made now, with the person as its manager, and its steps come first
+
+Scenario: The node app completes signup for a person who described their company first
+  Given member ".ZPD" described a company first:
+  | fullName     | legalName    | federalId | founded      | zip   | phone        | email          | selling | sellCG | coType  |*
+  | Jan's Bakery | Jan's Bakery | 043849283 | %daystart-3y | 01004 | +14132530004 | jb@example.com | bread   | 1      | %CO_LLC |
+  When cgpay posts "signup-verify" with:
+  | uid  | code              | newPassword     | agreementAccepted |*
+  | .ZPD | SignupCode-ZPD-32 | Tr0ub4dor&3xyz! | 1                 |
+  Then we reply "ok" with JSON values:
+  | next          |*1
+  | settings/fund |
+  And members:
+  | uid  | fullName     | federalId | zip   | email          | selling | coType | helper | flags        |*
+  | .AAA | Jan's Bakery | 043849283 | 01004 | jb@example.com | bread   | %CO_LLC | .ZPD   | co,confirmed |
+  And these "u_relations":
+  | main | other | permission | otherNum |*
+  | .AAA | .ZPD  | manage     | 1        |
+  And member ".AAA" steps left "fund contact backing photo donate company crumbs verifyemail"
+  And member ".ZPD" steps left "verifyid contact preferences donate fund"
 
 # Rule: the member accepts the Agreement when setting the password, unless they accepted it at signup (the older signup page)
 
