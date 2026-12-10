@@ -127,7 +127,7 @@ Scenario: A company set up first goes on to its manager's own steps after its la
   | .ZZA | member |
   And member ".ZZC" one-time password is "WHATEVER"
   When member "C:A" visits page "settings/verifyemail/qid=NEWZZC-A&verify=1&code=WHATEVER"
-  Then we redirect to "settings/verifyid"
+  Then we redirect offsite to "/settings/verifyid"
   And member ".ZZC" steps left ""
   And members have:
   | uid  | flags         |*

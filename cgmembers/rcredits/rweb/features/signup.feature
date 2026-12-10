@@ -36,7 +36,7 @@ Scenario: A member signs up
   | Al Aargh | NEWAAA | %BASE_URL | WHATEVER |
   And member ".AAA" one-time password is "WHATEVER"
   And member ".AAA" is logged in
-  And we show "Identity Verification"
+  And we redirect offsite to "/settings/verifyid"
   And we say "status": "info saved|step completed"
   And member ".AAA" steps left "verifyid contact preferences donate fund verifyemail"
   And members have:
@@ -54,8 +54,14 @@ Scenario: A member with an accented name signs up
   | uid  | fullName                                            | name                                            |*
   | .AAA | %("Jos" . mb_chr(233) . " Mu" . mb_chr(241) . "oz") | %("jos" . mb_chr(233) . "mu" . mb_chr(241) . "oz") |
 
-Scenario: A member verifies ID
+Scenario: A member's identity page is on the node app
   Given member ".ZZB" has "person" steps done: "signup agree"
+  When member ".ZZB" visits page "settings/verifyid"
+  Then we redirect offsite to "/settings/verifyid"
+
+Scenario: A member verifies ID where the node app is off
+  Given the node app is off
+  And member ".ZZB" has "person" steps done: "signup agree"
   When member ".ZZB" completes form "settings/verifyid" with values:
   | legalName | method | federalId   | dob      |*
   |           | 0      | 123-45-6789 | 2/1/1990 |
@@ -63,7 +69,7 @@ Scenario: A member verifies ID
   Then members:
   | uid  | federalId | dob       |*
   | .ZZB | 123456789 | 633848400 |
-  And we redirect offsite to "/settings/contact"
+  And we show "Contact Information"
   And we say "status": "info saved|step completed"
   And member ".ZZB" steps left "contact preferences donate fund verifyemail ssn"
 
