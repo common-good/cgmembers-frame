@@ -31,9 +31,7 @@ Scenario: A manager turns on tips
   When member "C:A" confirms form "settings/company" with values:
   | private | tips | selling | website     | description   | employees | gross | staleNudge | founded |*
   |         | 1    | stuff   | example.com | we do vittles |         2 |   100 |          3 | %mdY-1y |
-  Then members:
-  | uid  | coFlags |*
-  | .ZZC | tip     |
+  Then company ".ZZC" can "tip"
 
 Scenario: A manager turns off tips
   Given members have:
@@ -42,9 +40,7 @@ Scenario: A manager turns off tips
   When member "C:A" confirms form "settings/company" with values:
   | private | tips | selling | website     | description   | employees | gross | staleNudge | founded |*
   |         |      | stuff   | example.com | we do vittles |         2 |   100 |          3 | %mdY-1y |
-  Then members:
-  | uid  | coFlags |*
-  | .ZZC |         |
+  Then company ".ZZC" cannot "tip"
 
 Scenario: A member gives a bad employee count
   When member "C:A" confirms form "settings/company" with values:

@@ -2881,3 +2881,17 @@ function memberHasAnOldstyleHashOfPassword($id, $pw) {return t\oldPassHash($id, 
  * in: TEST signin AMemberWhosePasswordHasAnOlderKindOfHashSignsIn
  */
 function memberPasswordHashIs($id, $kind) {return t\passHashIs($id, $kind);}
+
+/**
+ * company (ARG) can (ARG)
+ *
+ * in: TEST company AManagerTurnsOnTips
+ */
+function companyCan($id, $flag) {return t\coCan($id, $flag);}
+
+/**
+ * company (ARG) cannot (ARG)
+ *
+ * in: TEST company AManagerTurnsOffTips
+ */
+function companyCannot($id, $flag) {return t\coCan($id, $flag, FALSE);}
