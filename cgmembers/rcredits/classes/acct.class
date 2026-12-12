@@ -1311,9 +1311,9 @@ EOF;
     }
 
     if (!strlen($a->$passFieldName??'')) return !$err = 'password required';
-    require_once DRUPAL_ROOT . '/includes/password.inc';
-    $hash = \_password_crypt('sha512', $password, $a->$passFieldName);
-    return ($hash and hash_equals((string) $a->$passFieldName, (string) $hash)) ?: (!$err = t('bad login', '_a', w\atag('/settings/password')));
+    if (!r\passOk($password, $a->$passFieldName)) return !$err = t('bad login', '_a', w\atag('/settings/password'));
+    if ($passFieldName == 'pass' and r\passStale($a->pass)) db\q('UPDATE users SET pass=:new WHERE uid=:uid AND pass=:old', ['new' => r\passHash($password), 'uid' => $a->id, 'old' => $a->pass]); // not $a->update(), since the same password must not sign the store app out
+    return TRUE;
   }
   
   /**

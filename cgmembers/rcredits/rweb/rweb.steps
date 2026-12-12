@@ -2811,7 +2811,11 @@ function floodControlIsOn() {return t\floodOn();}
 /**
  * the node app is off
  *
- * in: 
+ * in: MAKE preferences AMemberVisitsThePreferencesPage
+ *     MAKE preferences ACompanyAgentVisitsThePreferencesPage
+ *     MAKE preferences ACompanyAgentSavesPreferencesWhereTheNodeAppIsOff
+ *     MAKE preferences AMemberChangesPreferences
+ *     MAKE preferences ANewMemberDoesThePreferencesStepWhereTheNodeAppIsOff
  */
 function theNodeAppIsOff() {return t\nodeOff();}
 
@@ -2863,6 +2867,20 @@ function noSession($sid) {return t\noSession($sid);}
  *     TEST page-not-found AMembersIPhoneAsksForThePrecomposedHomeScreenIcon
  */
 function weDoNotTellAdmin($topic) {return !t\weTellAdmin($topic);}
+
+/**
+ * member (ARG) has an old-style hash of password (ARG)
+ *
+ * in: TEST signin AMemberWhosePasswordHasAnOlderKindOfHashSignsIn
+ */
+function memberHasAnOldstyleHashOfPassword($id, $pw) {return t\oldPassHash($id, $pw);}
+
+/**
+ * member (ARG) password hash is (ARG)
+ *
+ * in: TEST signin AMemberWhosePasswordHasAnOlderKindOfHashSignsIn
+ */
+function memberPasswordHashIs($id, $kind) {return t\passHashIs($id, $kind);}
 
 /**
  * member (ARG) is not closed
