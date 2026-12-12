@@ -614,7 +614,8 @@ function ssnShow($a) {
   
   $ssnData = $a->ssnCheck();
   if (!is_array($ssnData)) return "<p class=\"loud\">$ssnData</p>";
-  if ($check = nni($ssnData, 'stripe')) return stripeShow($a, (object) $check, nni($ssnData, SSN_ERR_INDEX));
+  if ($check = nni($ssnData, 'stripe')) return stripeShow($a, (object) $check, nni($ssnData, SSN_ERR_INDEX)) . irsShow($ssnData);
+  if (nni($ssnData, 'irs')) return irsShow($ssnData);
   
   $d = nni($ssnData, 'searchResults') ?: []; // [] for admin without vKeyE
   if ($err = nni($ssnData, SSN_ERR_INDEX)) $rows[] = ["<b class=\"err\">ERROR</b>", $err, '', '', ''];
@@ -647,6 +648,19 @@ function ssnShow($a) {
     </table>
 EOF;
 } 
+
+/**
+ * Show the IRS's TIN Matching answer for the member's name and SSN (ssnData['irs']: code, at, name, how), if any.
+ */
+function irsShow($ssnData) {
+  if (!is_array($irs = nni($ssnData, 'irs'))) return '';
+  $codes = explode(',', t('match,SSN missing or not 9 digits,SSN not issued,name and SSN do not match,invalid request,duplicate request,match,matched an EIN only,match'));
+  $code = (int) nni($irs, 'code');
+  $what = htmlspecialchars(nni($codes, $code) ?: '?') . " ($code)";
+  if (!in($code, [0, 6, 8])) $what = "<b class=\"err\">$what</b>";
+  $name = htmlspecialchars((string) nni($irs, 'name'));
+  return "<table><tr><th>IRS TIN MATCH</th><td>$what</td><td>$name</td><td>" . fmtDt(nni($irs, 'at')) . '</td><td>' . htmlspecialchars((string) nni($irs, 'how')) . "</td></tr></table>\n";
+}
 
 /**
  * Show the cgpay app's Stripe Identity check (ssnData['stripe']: id, status, at, name, dob, code), next to the data the

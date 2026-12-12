@@ -436,6 +436,7 @@ EOF
   'already redeemed' => t('That coupon has already been redeemed.'),
   'trial co over' => t('Temporary "trial" company accounts are limited to %TRIALCO_DAY_LIMIT days and  $%TRIALCO_AMT_LIMIT in total payments received. This payment cannot go through, because it would put the account over that amount.'),
   'trial co end' => t('The time for your %PROJECT trial is over. If you haven\'t yet, please go to %CG_DOMAIN to sign up for a personal account (required for a full company account), then sign in to your company account to complete it.'),
+  'tin mismatch' => t('The IRS could not match the name and social security number you gave us, which we need for your tax forms. Please sign in at %CG_DOMAIN/settings/ssn and type your legal name, exactly as on your Social Security card, and your social security number.'),
   'ssn needed' => t('You have reached the maximum legal amount or number of transactions allowed for one year in your state without a Social Security Number. Please sign in at %CG_DOMAIN and follow the prompts to add your Social Security Number to your account.'),
   'co nonpass' => t('Always sign in to your PERSONAL account. Then click your photo in the upper right corner to manage the company account.'),
   'pass advice' => t('<p>Your password must be very long OR it must have at least 8 characters, including uppercase, lowercase, digit, and punctuation.</p><p>Consider choosing 4 random words &mdash; hard to guess, but easy for you to remember. Or include an emoji!</p>'),

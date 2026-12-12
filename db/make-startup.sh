@@ -17,7 +17,7 @@ SKIP="cache cache_bootstrap cache_form cache_menu flood menu_links menu_router q
   admins changes cu_folders cu_lists cu_members cu_spaces cu_tasks cu_times grants messages ofac people posts
   r_bad r_ballots r_boxes r_do r_events r_honors r_investments r_invites r_ips r_near r_notices r_options r_pairs
   r_proposals r_proxies r_questions r_ratings r_shares r_stakes r_stats r_tous r_usd2 r_user_industries r_votes reset_codes
-  device_trust
+  device_trust tin_checks tin_log
   tx_bads tx_disputes_all tx_entries_all tx_hdrs_all tx_requests_all tx_rules tx_timed txs2
   u_company u_focuses u_groupies u_groups u_photo u_relations u_shout u_track
   x_company x_photo x_relations x_shout x_txs2 x_users"
