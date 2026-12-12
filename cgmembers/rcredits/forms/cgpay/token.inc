@@ -167,7 +167,7 @@ function appCode($uid, $tokenId, $account, $to) {
 function appManages($uid, $id) {return ($a = r\acct($id, $uid) and $a->can(B_MANAGE));}
 
 /**
- * Return one account as the app keeps it: uid, name, isCo, photo (a data URL of the thumbnail, so it shows offline, or NULL),
+ * Return one account as the app keeps it: uid, name, isCo, tips (a company whose charges offer the customer a tip), photo (a data URL of the thumbnail, so it shows offline, or NULL),
  * and device (what the transaction screens need: the account's ids and QR, or NULL if the account can't use the app yet).
  * The old app's deviceId and cardCode stay off the phone: the app's transactions go with its token (see /cgpay/tx).
  */
@@ -176,7 +176,7 @@ function appAccount($id, $agent, $name = '') {
   if (!$a = r\acct($id, $agent)) return NULL;
   $photo = $a->thumb ? 'data:image/jpeg;base64,' . base64_encode($a->thumb) : NULL;
   $device = accountInfo($a, $a->fullName, APP_API_VERSION);
-  return ['uid' => (int) $id, 'name' => $name ?: $a->bestName, 'isCo' => (bool) $a->co, 'photo' => $photo, 'device' => $device ? just('accountId qr isCo name selling real', $device) : NULL];
+  return ['uid' => (int) $id, 'name' => $name ?: $a->bestName, 'isCo' => (bool) $a->co, 'tips' => ($a->co and $a->coCan(CO_TIP)), 'photo' => $photo, 'device' => $device ? just('accountId qr isCo name selling real', $device) : NULL];
 }
 
 /**

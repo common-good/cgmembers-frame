@@ -373,6 +373,18 @@ Scenario: Signing in lists the accounts the member may act for
   | .ZPA | Abe One | false | ?      |
   | .ZPC | Coco Co | true  | %NUL   |
 
+Scenario: Signing in says which companies offer tips
+  Given members have:
+  | uid  | coFlags |*
+  | .ZPC | tip     |
+  When cgpay posts "signin" with:
+  | identifier | password | label |*
+  | .ZPA       | Aa1      | Pixel |
+  Then reply list "accounts" includes:
+  | uid  | isCo  | tips  |*
+  | .ZPA | false | false |
+  | .ZPC | true  | true  |
+
 Scenario: The app opens the live site acting for another account
   Given cgpay posts "signin" with:
   | identifier | password | label |*

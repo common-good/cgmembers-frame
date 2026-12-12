@@ -1013,6 +1013,14 @@ function memberHasRisks($id, $risks) {
 }
 
 /**
+ * Say whether the company has (or, with $can FALSE, lacks) one of its coFlags, by name (as in CO_FLAGS), whatever its other bits.
+ */
+function coCan($id, $flag, $can = TRUE) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return r\acct(t\uid($id))->coCan(u\consta('co', $flag)) == $can;
+}
+
+/**
  * Return a field for the account with the given cell number.
  */
 function phoneField($field, $number) {

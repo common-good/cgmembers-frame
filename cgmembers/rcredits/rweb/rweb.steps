@@ -2904,6 +2904,20 @@ function memberIsClosed($who) {
 }
 
 /**
+ * company (ARG) can (ARG)
+ *
+ * in: TEST company AManagerTurnsOnTips
+ */
+function companyCan($id, $flag) {return t\coCan($id, $flag);}
+
+/**
+ * company (ARG) cannot (ARG)
+ *
+ * in: TEST company AManagerTurnsOffTips
+ */
+function companyCannot($id, $flag) {return t\coCan($id, $flag, FALSE);}
+
+/**
  * we tell tech (ARG) with subs: (ARG)
  *
  * in: TEST changeaccount AMemberTriesToChangeToAnAccountWithoutPermission
