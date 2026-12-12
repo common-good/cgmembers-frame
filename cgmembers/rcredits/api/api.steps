@@ -1473,3 +1473,63 @@ function weSayWithSubs($type, $index, $subs) {return t\weSayWithSubs($type, $ind
  *     TEST cgpaygift TheNodeAppAsksForAGiftTheMemberCannotPayYet
  */
 function weSay($type, $index) {return weSayWithSubs($type, $index, []);}
+
+/**
+ * member (ARG) is not closed
+ *
+ * in: TEST appclose TheAppAsksWhatClosingWouldDoToAnAccountWithAPositiveBalanceAndABank
+ *     TEST appclose AMemberGivesTheWrongPassword
+ *     TEST appclose AMemberWithAPositiveBalanceAndNoBankAsksToCloseWithoutChoosing
+ *     TEST appclose AMemberWithANegativeBalanceConfirmsTheBankAndTheDrawArrives
+ *     TEST appclose AMemberWithANegativeBalanceAndNoBankMustConnectOneFirst
+ *     TEST appclose AMemberWithAnUnpaidApprovedRequestAsksToClose
+ *     TEST appclose TheOnlyManagerOfAnOpenCompanyAsksToCloseTheirOwnAccount
+ *     TEST appclose AManagerClosesACompany
+ *     TEST appclose AnAgentWhoIsNotAManagerTriesToCloseACompanyOnTheWebsite
+ */
+function memberIsNotClosed($who) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return ($a = r\acct(t\uid($who)) and $a->ok);
+}
+
+/**
+ * member (ARG) is closed
+ *
+ * in: TEST appclose AMemberWithAPositiveBalanceAndABankClosesTheAccount
+ *     TEST appclose AMemberWithAPositiveBalanceAndNoBankGivesTheBalanceToCommonGood
+ *     TEST appclose AMemberWithANegativeBalanceConfirmsTheBankAndTheDrawArrives
+ *     TEST appclose AMemberSignedInOnTheWebsiteClosesTheAccount
+ */
+function memberIsClosed($who) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return ($a = r\acct(t\uid($who)) and !$a->ok);
+}
+
+/**
+ * cron runs (ARG)
+ *
+ * in: MAKE appclose TheDeletedAccountsLastCopyIsErasedDaysLater
+ *     MAKE appclose AMemberWithANegativeBalanceConfirmsTheBankAndTheDrawArrives
+ */
+function cronRuns($op) {return t\cronRuns($op);}
+
+/**
+ * we email (ARG) to no one
+ *
+ * in: TEST appclose SomeoneAsksForACloseLinkForNoAccount
+ */
+function weEmailToNoOne($index) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  foreach (nn($GLOBALS['testEmails']) ?: [] as $one) if (nni($one, 'index') == $index) return t\output('Sent: ' . pr($one));
+  return TRUE;
+}
+
+/**
+ * the token in var (ARG) no longer works
+ *
+ * in: TEST appclose AMemberWithAPositiveBalanceAndABankClosesTheAccount
+ */
+function theTokenInVarNoLongerWorks($var) {
+  global $testOnly, $testVars; if (!$testOnly) return FALSE;
+  return db\exists('app_tokens', 'tokenHash=:h AND revoked IS NOT NULL', ['h' => hash('sha256', $testVars[$var])]);
+}

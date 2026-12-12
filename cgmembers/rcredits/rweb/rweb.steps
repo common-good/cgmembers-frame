@@ -2881,3 +2881,24 @@ function memberHasAnOldstyleHashOfPassword($id, $pw) {return t\oldPassHash($id, 
  * in: TEST signin AMemberWhosePasswordHasAnOlderKindOfHashSignsIn
  */
 function memberPasswordHashIs($id, $kind) {return t\passHashIs($id, $kind);}
+
+/**
+ * member (ARG) is not closed
+ *
+ * in: TEST undo AnAdministratorReversesTheDrawThatClosedAnAccountSoTheAccountReopens
+ *     TEST undo AnAdministratorReversesTheDrawAClosingWaitsForSoTheClosingStops
+ */
+function memberIsNotClosed($who) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return ($a = r\acct(t\uid($who)) and $a->ok);
+}
+
+/**
+ * member (ARG) is closed
+ *
+ * in: TEST undo AnAdministratorReversesTheDrawThatClosedAnAccountSoTheAccountReopens
+ */
+function memberIsClosed($who) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return ($a = r\acct(t\uid($who)) and !$a->ok);
+}
