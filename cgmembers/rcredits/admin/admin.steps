@@ -568,3 +568,30 @@ function qBOHasTx($doc) {
   $testQbReject = NULL; $testQbTxs = []; // earlier scenarios can leave these set
   return TRUE;
 }
+
+/**
+ * each page's function is in its menu file
+ *
+ * in: TEST aaOther EveryPagesFunctionIsInTheFileTheMenuLoadsForIt
+ */
+function eachPagesFunctionIsInItsMenuFile() {
+  global $testOnly; if (!$testOnly) return FALSE;
+  $bad = [];
+  foreach (r\menu() as $path => $m) {
+    $f = basename(str_replace('\\', '/', $m['page callback']));
+    if ($f != 'showForm' and !preg_match("/^function $f\\(/mi", menuFileText(R_ROOT . "/$m[file]"))) $bad[] = "$path: $f is not in $m[file]";
+  }
+  return t\eq('pages whose function is elsewhere', [], $bad);
+}
+
+/**
+ * Return the text of a PHP file and of the files it requires or includes (by __DIR__ or R_ROOT), as the menu's loading it would define them.
+ */
+function menuFileText($file, &$seen = []) {
+  if (!$file = realpath($file) or isset($seen[$file])) return ''; // realpath: one file reached by two spellings of its path is read once
+  $seen[$file] = TRUE;
+  $text = file_get_contents($file);
+  preg_match_all("~^\\s*(?:require|include)(?:_once)?\\s*\\(?\\s*(__DIR__|R_ROOT)\\s*\\.\\s*'([^']+)'~m", $text, $ms, PREG_SET_ORDER);
+  foreach ($ms as $m) $text .= menuFileText(($m[1] == '__DIR__' ? dirname($file) : R_ROOT) . $m[2], $seen);
+  return $text;
+}
