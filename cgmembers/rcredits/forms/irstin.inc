@@ -41,7 +41,10 @@ function formIrsTin_submit($form, &$sta) {
   if (!in($op, ['queue', 'bulk'])) return;
   if (!$items = tinCandidates()) return say(t('No members to check.'));
   if ($op == 'queue') {
-    foreach (array_chunk($items, TIN_CHUNK) as $chunk) if (r\nodePost('/api/tin/queue', ['how' => 'backfill', 'items' => $chunk]) === FALSE) return err(t('The node app did not answer.'));
+    foreach (array_chunk($items, TIN_CHUNK) as $chunk) {
+      if (($res = r\nodePost('/api/tin/queue', ['how' => 'backfill', 'items' => $chunk])) === FALSE) return err(t('The node app did not answer.'));
+      if (nni($res, 'off')) return err(t('TIN Matching is off (no IRS Client ID), so nothing was queued. Make a bulk file instead.'));
+    }
     return say(t('Queued for the IRS API: %n. The node app sends them in its daily run.', 'n', count($items)));
   }
 
