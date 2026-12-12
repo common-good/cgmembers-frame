@@ -1533,3 +1533,20 @@ function theTokenInVarNoLongerWorks($var) {
   global $testOnly, $testVars; if (!$testOnly) return FALSE;
   return db\exists('app_tokens', 'tokenHash=:h AND revoked IS NOT NULL', ['h' => hash('sha256', $testVars[$var])]);
 }
+
+/**
+ * member (ARG) has admin permissions: (ARG)
+ *
+ * in: MAKE cgpayadmin Setup
+ */
+function memberHasAdminPermissions($id, $perms) {return t\adminPerms($id, $perms);}
+
+/**
+ * session (ARG) acts for member (ARG)
+ *
+ * in: MAKE cgpayadmin ThePersonSignedInCountsNotTheAccountTheyActFor
+ */
+function sessionActsForMember($sid, $id) {
+  global $testOnly; if ($testOnly) return FALSE;
+  return db\update('sessions', ['ssid' => $sid, 'acct' => t\uid($id)], 'ssid');
+}
