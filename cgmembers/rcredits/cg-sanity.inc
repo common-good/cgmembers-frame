@@ -190,6 +190,6 @@ function sanityErr($s) {
   if (in($channel, BACK_CHANNELS)) {
     $s = "Sanity error: " . $s;
     flog($s);
-    r\tellAdmin($s);
+    r\tellTech($s);
   } else w\say($s, 'err');
 }

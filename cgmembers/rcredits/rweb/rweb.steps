@@ -2866,7 +2866,7 @@ function noSession($sid) {return t\noSession($sid);}
  * in: TEST page-not-found AMembersIPhoneAsksForTheHomeScreenIcon
  *     TEST page-not-found AMembersIPhoneAsksForThePrecomposedHomeScreenIcon
  */
-function weDoNotTellAdmin($topic) {return !t\weTellAdmin($topic);}
+function weDoNotTellAdmin($topic) {return !t\staffEmails($topic);}
 
 /**
  * member (ARG) has an old-style hash of password (ARG)
@@ -2916,3 +2916,11 @@ function companyCan($id, $flag) {return t\coCan($id, $flag);}
  * in: TEST company AManagerTurnsOffTips
  */
 function companyCannot($id, $flag) {return t\coCan($id, $flag, FALSE);}
+
+/**
+ * we tell tech (ARG) with subs: (ARG)
+ *
+ * in: TEST changeaccount AMemberTriesToChangeToAnAccountWithoutPermission
+ *     TEST pagenotfound AMembersBrowserAsksForAMissingPicture
+ */
+function weTellTechWithSubs($topic, $subs) {return t\weTellTech($topic, $subs);}

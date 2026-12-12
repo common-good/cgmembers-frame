@@ -79,7 +79,7 @@ function regionalInsert($table, $idField, $record, $region = NULL) {
       if (db\insert($table, $record, $idField)) return $id;
     } catch (\Exception $e) { // BIG MYSTERY: why does this happen sometimes with no collision?
       \DatabaseTransaction::$failing = FALSE; // we're carrying on, so an enclosing transaction should too
-      r\tellAdmin(t('cannot save regional: ') . $e->getMessage(), $record + ['topic' => t('cannot save')]);
+      r\tellTech(t('cannot save regional: ') . $e->getMessage(), $record + ['topic' => t('cannot save')]);
     }
   }
   u\EXPECT(FALSE, "failed to save $table record in region $region after $try tries.");
@@ -317,7 +317,7 @@ function rMail($index, $to0, $subs = [], $reply0 = NULL, $attachment = NULL) {
     $zip3 = substr(nn($zip), 0, 2); // temporarily show a wider region than zip3
     $surveyLink = $toA->co ? CO_SURVEY_LINK : SURVEY_LINK;
     u\preray(compact(ray('shortName zip3 surveyLink')), $subs);
-    if ($toA->closed and $index != 'password-reset') return r\tellAdmin(t('attempt to email closed account'), compact(ray('index subs reply0')));
+    if ($toA->closed and $index != 'password-reset') return r\tellTech(t('attempt to email closed account'), compact(ray('index subs reply0')));
     if ($jid = $toA->jid) $jA = r\acct($jid);
     if ($toA->depends and !$toA->co) $jA = r\acct($toA->helper); // sponsored accounts are never joint
     if (nn($jA) and test()) $testEmails[] = ray('index toEmail subs', $index, $jA->email, $subs);
@@ -351,7 +351,7 @@ function rMail($index, $to0, $subs = [], $reply0 = NULL, $attachment = NULL) {
 
   if (!isPRODUCTION and !isDEMO) { // make sure we never send rogue emails from test server with real data
     t\output('Actual (in rMail) ' . pr($erInfo), 'email'); // output whether or not testing
-    if (isDEV or $toEmailSimple != R_ADMIN_EMAIL) return TRUE; // allow emails to admin from non-production servers
+    if (isDEV or !in($toEmailSimple, [R_ADMIN_EMAIL, TECH_EMAIL, SUPPORT_EMAIL])) return TRUE; // allow staff emails from non-production servers
   }
 
   try { // catch Mailer errors
@@ -391,7 +391,7 @@ function rMail($index, $to0, $subs = [], $reply0 = NULL, $attachment = NULL) {
 /**/  if ($channel == TX_WEB) die($exErr);
     }
 
-    if ($toEmailSimple != R_ADMIN_EMAIL) r\tellAdmin(t('cannot send email'), compact(ray('erInfo exErr')));
+    if ($toEmailSimple != TECH_EMAIL) r\tellTech(t('cannot send email'), compact(ray('erInfo exErr')));
     return FALSE;
   }
   return TRUE;
@@ -404,7 +404,7 @@ function rMail($index, $to0, $subs = [], $reply0 = NULL, $attachment = NULL) {
  * @return FALSE 
  */
 function badCard($acctId, $code) {
-  r\tellAdmin('bad card code', compact(ray('acctId code')));
+  r\tellTech('bad card code', compact(ray('acctId code')));
   return FALSE;
 }
 
@@ -449,7 +449,7 @@ function notifyEntries($a, $index, $entries, $force = FALSE) {
 */
 
 /**
- * Notify CG staff (Community Admin, if uid is specified and in their area)
+ * Notify staff about a member: support, plus the Community Admin if uid is specified and the community has its own.
  * @param string $index: the message or message index
  * @param assoc $subs: optional substitutions for the message and/or data to show (show both)
  * @param bool/int $uid: related account record id (TRUE means current account), defaults to none (NULL), 
@@ -457,11 +457,22 @@ function notifyEntries($a, $index, $entries, $force = FALSE) {
  * @param string $attachment: path to file to attach, if any
  * @return FALSE;
  */
-function tellAdmin($index, $subs = [], $uid = NULL, $attachment = NULL) {
+function tellAdmin($index, $subs = [], $uid = NULL, $attachment = NULL) {return tellStaff(FALSE, $index, $subs, $uid, $attachment);}
+
+/**
+ * Notify the tech team of a technical problem or error (parameters as for tellAdmin; uid only identifies the account).
+ */
+function tellTech($index, $subs = [], $uid = NULL, $attachment = NULL) {return tellStaff(TRUE, $index, $subs, $uid, $attachment);}
+
+/**
+ * Email a staff alert (see tellAdmin and tellTech) to each address it goes to, unless newAlert() says it is a repeat.
+ */
+function tellStaff($tech, $index, $subs, $uid, $attachment) {
   global $mya, $channel, $tellingAdmin;
   
-  $tellingAdmin = nn($tellingAdmin, 0) + 1; if ($tellingAdmin > 2) return; // don't loop (for example because log file is missing)
 /**/  if (isDEV and !test() and $channel == TX_WEB) return debug(['tellingStaff' => $index] + $subs + compact('uid'));
+  if (nn($tellingAdmin, 0) >= 2) return FALSE; // don't loop (for example because log file is missing or email fails)
+  $tellingAdmin = nn($tellingAdmin, 0) + 1;
 
   $message = t($index, $subs);
   foreach (ray(NOLOG_FLDS) as $k) unset($subs[$k]); // secret stuff
@@ -472,18 +483,20 @@ function tellAdmin($index, $subs = [], $uid = NULL, $attachment = NULL) {
   
   $currentAcct = $mya ? $mya->nameAndQid() : NULL;
   $keyAcct = $keyA ? $keyA->nameAndQid() : NULL;
-  $email = $tellCOA ? $tellCOA->cttyA->email : R_ADMIN_EMAIL; // tell cAdmin if appropriate, else superAdmin
+  $emails = $tech ? [TECH_EMAIL] : array_merge([SUPPORT_EMAIL], array_keys($tellCOA ? cttyRep($tellCOA) : []));
   $replyTo = ($keyA or $mya) ? ($keyA ?: $mya)->nameAndEmail() : NULL;
   
   $topic = mb_strlen($index) < 100 ? $index : '';
   $noFrame = TRUE;
   $chan = nni(ray(TX_CHANNELS), $channel);
-  $subs += compact(ray('email message keyAcct currentAcct chan topic noFrame'));
-  ksort($subs); // put the keys in a predictable order, for testing and easy reading
-  $body = u\seeAssoc($subs);
-  $info = $subs + compact('body');
-  if (newAlert($email, $message, $body)) r\rMail('tell-staff', $email, $info, $replyTo, $attachment);
-  $tellingAdmin = 0;
+  $subs += compact(ray('message keyAcct currentAcct chan topic noFrame'));
+  foreach ($emails as $email) {
+    $info = $subs + compact('email');
+    ksort($info); // put the keys in a predictable order, for testing and easy reading
+    $body = u\seeAssoc($info);
+    if (newAlert($email, $message, $body)) r\rMail('tell-staff', $email, $info + compact('body'), $replyTo, $attachment);
+  }
+  $tellingAdmin--;
   return FALSE;
 }
 
@@ -609,7 +622,7 @@ function vKey() {
 
   if (!$mya or empty($vKeyE = db\get('vKeyE', 'admins', ray('uid', $mya->agentId))) or empty($vKeyPw = r\cryptCook('vKeyPw'))) {
     $msg = t('missing ') . (empty($vKeyE) ? 'vKeyE!' : 'vKeyPw!') . $ermsg;
-    r\tellAdmin($msg . t(' (User %nm)', 'nm', $mya->fullName));
+    r\tellTech($msg . t(' (User %nm)', 'nm', $mya->fullName));
     return w\softErr($msg);
   }
 

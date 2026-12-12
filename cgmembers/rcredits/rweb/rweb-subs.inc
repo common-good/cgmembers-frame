@@ -107,7 +107,7 @@ function superSignin($vKeyPw = '') {
   if ($vKeyPw) {
     r\setCryptCook('vKeyPw', u\b64decode($vKeyPw), 0); // this, together with the stored vKeyE in admins, make r\vKey() work
     if (!r\vKey()) return softErr(t('Your superAdmin password is invalid.'));
-    if (!$mya->admV) tellAdmin('Non-admin attempt at superAdmin permission: ' . "$mya->fullName ($mya->mainQid)");
+    if (!$mya->admV) r\tellTech('Non-admin attempt at superAdmin permission: ' . "$mya->fullName ($mya->mainQid)");
   } else {
     if (!isDEV or $mya->id != UID_SUPER) return w\err(t('That is not a valid SuperAdmin QR or password.'));
     if (!test()) w\say(t('Setting up V-encryption automatically for user "admin" in development environment.')); // say this so we notice if it somehow gets on a non-dev machine
@@ -557,7 +557,7 @@ function fld($type, $label = '', $help = '', $x = [], $options = []) {
       $bad = $type0 == 'int' ? '/[$\\,\\.]/' : '/[$\\,]/';
       if ($dft and preg_match($bad, $dft)) {
         if (test()) u\FAIL('bad char in dft');
-        r\tellAdmin("bad char in $type0 fld dft", compact(ray('type0 dft label help x options')));
+        r\tellTech("bad char in $type0 fld dft", compact(ray('type0 dft label help x options')));
         $x['default_value'] = preg_replace($bad, '', $dft); // bad chars prevent it from displaying
       }
       if ($type0 == 'currency') u\preray(ray('subtype pattern', 'textfield', '^\$?\d{1,3}(,?\d{3})*(\.\d+)?$'), $x);
@@ -1131,7 +1131,7 @@ function ipFlooding(&$sta, &$err) {
   if (floodOff() or \flood_is_allowed('failed_login_attempt_ip', MAX_IP_FAILS, HOUR_SECS)) return FALSE;
   $sta['flood_control_triggered'] = 'ip';
   $err = t('There have been too many failed sign-in attempts from your IP Address. Try again later.');
-  r\tellAdmin($err, ['ip' => $_SERVER['REMOTE_ADDR']]);
+  r\tellTech($err, ['ip' => $_SERVER['REMOTE_ADDR']]);
   return TRUE;
 }
 
@@ -1760,7 +1760,7 @@ function checkBankAccount(&$sta) {
 }
 
 function hack($message, $info = []) {
-  r\tellAdmin(t('HACK attempt: ') . $message, $info + $_SERVER);
+  r\tellTech(t('HACK attempt: ') . $message, $info + $_SERVER);
 /**/  if (isDEV) debug("HACK - $message: " . pr($info));
   if (test()) return w\err('hack', 'err'); // to simulate a form
   return r\signedIn() ? signout() : w\go('');

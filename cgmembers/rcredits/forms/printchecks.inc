@@ -78,7 +78,7 @@ function printCheck(&$ck, $pos, $tx, $mark) {
       list ($b2, $bankAccount) = [$bankAccount, $a->bankAccount];
       if (!$b2) db\update('txs2_bank', compact(ray('txid bankAccount')), 'txid'); // fix it (else save for analysis)
     }
-  } elseif (!$bankAccount) return r\tellAdmin(t('Empty bank account in deposit xid=%xid', compact('xid')));
+  } elseif (!$bankAccount) return r\tellTech(t('Empty bank account in deposit xid=%xid', compact('xid')));
   
   list ($fromName, $addr, $phone, $fromAcct, $toName, $toAcct) = $amount > 0 // which way
     //    ? [$a->achName, $a->postalAddr, $a->phone, $bankAccount, PROJECT, $escrow] // from bank to escrow

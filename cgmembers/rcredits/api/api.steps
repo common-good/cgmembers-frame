@@ -1533,3 +1533,10 @@ function theTokenInVarNoLongerWorks($var) {
   global $testOnly, $testVars; if (!$testOnly) return FALSE;
   return db\exists('app_tokens', 'tokenHash=:h AND revoked IS NOT NULL', ['h' => hash('sha256', $testVars[$var])]);
 }
+
+/**
+ * we tell tech (ARG) with subs: (ARG)
+ *
+ * in: TEST transactions TheAppAsksToChargeACustomerWithABadOtherIdOffline
+ */
+function weTellTechWithSubs($topic, $subs = []) {return t\weTellTech($topic, $subs);}

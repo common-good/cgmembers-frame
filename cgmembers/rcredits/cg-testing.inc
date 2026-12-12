@@ -1149,21 +1149,22 @@ function getErrors() {
 }
 
 /**
- * Say whether we sent the given email to admin or ctty admin.
+ * Say whether we sent the given staff alert to support (or to the ctty admin or a given address instead).
  * @param string $topic: message topic
  * @param assoc $subs: message parameters
- * @param int $coUid: <tell ctty admin or promo instead of overall admin>
+ * @param int $coUid: <tell ctty admin or promo instead of support>
  */
 function weTellAdmin($topic, $subs = [], $coUid = FALSE) {
   global $testOnly; if (!$testOnly) return t\output('Cannot MAKE tellStaff!');
 
   $subs = !$subs ? [] : (nni($subs, 0) ?: $subs);
-  $email = nni($subs, 'to', !$coUid ? R_ADMIN_EMAIL : (strhas($coUid, '@') ? $coUid : r\acct($coUid)->cttyA->email));
+  $email = nni($subs, 'to', !$coUid ? SUPPORT_EMAIL : (strhas($coUid, '@') ? $coUid : r\acct($coUid)->cttyA->email));
   
 //  return t\findEmail('tell-staff', $email, $subs + ray('topic noFrame message', $topic, TRUE, '?'));
   return t\findEmail('tell-staff', $email, ray('topic noFrame message', $topic, TRUE, '?')); // including $subs crashes the test
 }
 
+function weTellTech($topic, $subs = []) {return weTellAdmin($topic, $subs, TECH_EMAIL);}
 function weTellPromo($topic, $subs = []) { return weTellAdmin($topic, $subs, 'info@' . CG_DOMAIN); }
 
 /**

@@ -737,7 +737,7 @@ function nextCcPaymentWillFail() {
  *
  * in: TEST daily EveryCachedBalanceIsRight
  */
-function weDoNotTellAdmin($topic) {return !t\weTellAdmin($topic);}
+function weDoNotTellAdmin($topic) {return !t\staffEmails($topic);}
 
 /**
  * the (ARG) email to (ARG) replies to (ARG)
@@ -806,4 +806,37 @@ function theDailyStaffListDoesNotSay($text) {return !theDailyStaffListSays($text
 function theCityOfPersonIs($pid, $city) {
   global $testOnly; if ($testOnly) return FALSE;
   return (bool) db\q('UPDATE people SET city=:city WHERE pid=:pid', compact('pid', 'city'));
+}
+
+/**
+ * we tell tech (ARG) with subs: (ARG)
+ *
+ * in: TEST staffalerts AnAddressThatCannotBeGeocodedIsTriedOnceUntilItChanges
+ *     TEST staffalerts ATechnicalAlertGoesOnlyToTheTechTeam
+ *     TEST daily AMembersCachedBalanceIsWrong
+ *     TEST recurs ASecondRecurringPaymentFromANonmemberByCardFails
+ */
+function weTellTechWithSubs($topic, $subs) {return t\weTellTech($topic, $subs);}
+
+/**
+ * staff are alerted (ARG) about member (ARG)
+ *
+ * in: MAKE staffalerts AnAlertAboutAMemberGoesToSupportAndToTheMembersCommunityAdmin
+ *     MAKE staffalerts AnAlertAboutAMemberGoesOnlyToSupportWhenTheCommunityHasNoAdminAddressOfItsOwn
+ */
+function staffAreAlertedAboutMember($msg, $id) {
+  global $testOnly; if ($testOnly) return FALSE;
+  r\tellAdmin($msg, [], t\uid($id));
+  return TRUE;
+}
+
+/**
+ * tech is alerted (ARG) about member (ARG)
+ *
+ * in: MAKE staffalerts ATechnicalAlertGoesOnlyToTheTechTeam
+ */
+function techIsAlertedAboutMember($msg, $id) {
+  global $testOnly; if ($testOnly) return FALSE;
+  r\tellTech($msg, [], t\uid($id));
+  return TRUE;
 }
