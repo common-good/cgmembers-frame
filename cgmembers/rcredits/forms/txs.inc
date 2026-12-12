@@ -105,6 +105,7 @@ function reverseTx($xid, &$sta, $args) {
     if ($pid) {
       say(t('IMPORTANT: You will need to reverse the credit card transaction also (for example in Stripe).'));
     } else $mya->update('lastBounce floor', now(), max(0, $mya->floor));
+    $mya->bounced($xid);
     unset($DBTX);
     
     return w\go($url, t('reversed bank tx', 'amount who', u\fmtAmt(-$amount), $mya->fullName));
