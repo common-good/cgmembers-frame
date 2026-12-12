@@ -1021,7 +1021,7 @@ EOF;
    * @param string $why: the member's reason, for the account's notes
    * @param string $choice: donate (no bank: give a positive balance to Common Good) or draw (the member confirmed the bank for a negative balance)
    * @param mixed $alert: [topic, info] for the staff alert (default: "<name> asks to close the account (<qid>)"), or FALSE to tell nobody (demo)
-   * @return deleted, closed, drawing (the account closes when the draw arrives, see closeWhenFunded()), or closeOutcome()'s answer when nothing was done
+   * @return deleted, closed, drawing (the account closes when the draw arrives, see closeWhenFunded()), failed (the gift of the balance failed; staff are told), or closeOutcome()'s answer when nothing was done
    */
   public function close($why = '', $choice = '', $alert = []) {
     $a = $this;
@@ -1053,7 +1053,8 @@ EOF;
       $done = tr('Its balance of %amt is on its way to your bank account.', 'amt', u\fmtAmt($bal));
     } elseif ($bal > 0 and $choice == 'donate') {
       $z = $a->payApproved(CGID, $bal, t('donation'), FOR_NONGOODS, ray('for button gift', 'donate', FALSE, TRUE));
-      if ($z->ok) $done = tr('Its balance of %amt was donated to %PROJECT. Thank you!', 'amt', u\fmtAmt($bal));
+      if (!$z->ok) {$tell(['note' => t('the gift of the balance failed, so the account is still open') . ": $z->msg"]); return 'failed';}
+      $done = tr('Its balance of %amt was donated to %PROJECT. Thank you!', 'amt', u\fmtAmt($bal));
     } elseif ($bal < 0 and $a->hasBank and $choice == 'draw') {
       list ($info['xid'], $zot, $completed) = $a->bank(-$bal, t('to close the account'));
       if (!$completed) {
