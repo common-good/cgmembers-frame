@@ -351,7 +351,7 @@ function rMail($index, $to0, $subs = [], $reply0 = NULL, $attachment = NULL) {
 
   if (!isPRODUCTION and !isDEMO) { // make sure we never send rogue emails from test server with real data
     t\output('Actual (in rMail) ' . pr($erInfo), 'email'); // output whether or not testing
-    if (isDEV or !in($toEmailSimple, [R_ADMIN_EMAIL, TECH_EMAIL])) return TRUE; // allow emails to admin and tech from non-production servers
+    if (isDEV or !in($toEmailSimple, [R_ADMIN_EMAIL, TECH_EMAIL, SUPPORT_EMAIL])) return TRUE; // allow staff emails from non-production servers
   }
 
   try { // catch Mailer errors
