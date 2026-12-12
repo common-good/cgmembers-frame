@@ -72,7 +72,8 @@ function tinCandidates($ssns = TRUE) {
     $a = r\acct($uid);
     if (is_array($d = $a->ssnData) and is_array(nni($d, 'irs'))) continue;
     if (!$ssns) {$items[] = $uid; continue;}
-    $ssn = preg_replace('/\D/', '', (string) $a->federalId);
+    if (u\crypted('V', $id = (string) $a->federalId)) continue; // no V key after all: never send ciphertext's digits
+    $ssn = preg_replace('/\D/', '', $id);
     if (strlen($ssn) == 9) $items[] = ['uid' => (int) $uid, 'ssn' => $ssn, 'name' => $a->legalName ?: $a->fullName];
   }
   return $items;
