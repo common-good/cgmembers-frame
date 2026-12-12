@@ -1214,7 +1214,7 @@ function completeUsdTx($item) {
   extract(just('xid channel', $item));
   be\completeUsdTx($xid);
   be\usdTxFollowup($xid); // this is just the reporting, so no use enclosing it in a DBTX with completeUsdTx()
-  if ($a = r\acct(db\get('payee', 'txs2', compact('xid'))) and $a->closing) $a->closeWhenFunded(); // the member asked to close the account once this draw arrived
+  if ($a = r\acct(db\get('payee', 'txs2', compact('xid'))) and $a->closing) $a->closeWhenFunded($xid); // the member asked to close the account once this draw arrived
 }
 
 /**

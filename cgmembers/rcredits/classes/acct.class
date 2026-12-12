@@ -1058,10 +1058,11 @@ EOF;
       list ($info['xid'], $zot, $completed) = $a->bank(-$bal, t('to close the account'));
       if (!$completed) {
         $a->update('closing', now());
-        $tell(['note' => t('closes when the draw arrives')]);
+        $tell(['note' => t('closes when the draw arrives; if it bounces, reverse it as usual: the closing stops')]);
         return 'drawing';
       }
     }
+    if ($out == 'draw') $info['note'] = t('if this draw bounces, reverse it as usual: the account reopens');
     if (round($a->balance, 2) != 0) $info['note'] = t('balance left in the closed account: settle it by hand');
     if (w\transfersInProcess($a)) $info['note2'] = t('a bank transfer is still on its way: send any money that arrives back by hand');
     $tell();
@@ -1072,14 +1073,31 @@ EOF;
   /**
    * Finish closing an account whose closing waited for a draw from the bank (called when the draw arrives). A balance still negative waits for staff.
    */
-  public function closeWhenFunded() {
+  public function closeWhenFunded($xid = '') {
     $a = $this;
     $nm = "$a->fullName ($a->mainQid)";
-    if (round($a->balance, 2) < 0) return r\tellCAdmin(t('Closing waits: the draw arrived but the balance is still negative'), ray('who balance', $nm, $a->balance), $a->id);
+    if (round($a->balance, 2) < 0) return r\tellCAdmin(t('Closing waits: the draw arrived but the balance is still negative'), ray('who balance xid', $nm, $a->balance, $xid), $a->id);
     $a->update('closing', 0);
     if ($bal = round($a->balance, 2) and $a->hasBank) $a->bank(-$bal, t('to close the account'));
-    r\tellCAdmin(t('Account closed: the draw to bring it to zero arrived'), ray('who', $nm), $a->id);
+    r\tellCAdmin(t('Account closed: the draw to bring it to zero arrived'), ray('who xid note', $nm, $xid, t('if this draw bounces, reverse it as usual: the account reopens')), $a->id);
     $a->closeNow();
+  }
+
+  /**
+   * After staff reverse a bank transfer (a bounce): a closing that waited for the draw stops waiting, and a closed account
+   * left with a balance reopens, because a closed account must never keep a balance. Staff are told either way.
+   */
+  public function bounced($xid) {
+    $a = $this;
+    $info = ray('who balance xid', "$a->fullName ($a->mainQid)", $bal = round($a->balance, 2), $xid);
+    if ($a->closing) {
+      $a->update('closing', 0);
+      return r\tellCAdmin(t('Closing stopped: the draw to bring the account to zero was reversed'), $info, $a->id);
+    }
+    if (!$a->closed or $bal == 0) return;
+    $a->update('notes', r\stampNote('REOPENED (bank transfer reversed)') . $a->notes);
+    $a->setBit(B_OK, TRUE);
+    r\tellCAdmin(t('Account reopened: a bank transfer was reversed after it closed, leaving a balance'), $info, $a->id);
   }
 
   /**

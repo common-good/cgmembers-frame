@@ -2863,3 +2863,24 @@ function noSession($sid) {return t\noSession($sid);}
  *     TEST page-not-found AMembersIPhoneAsksForThePrecomposedHomeScreenIcon
  */
 function weDoNotTellAdmin($topic) {return !t\weTellAdmin($topic);}
+
+/**
+ * member (ARG) is not closed
+ *
+ * in: TEST undo AnAdministratorReversesTheDrawThatClosedAnAccountSoTheAccountReopens
+ *     TEST undo AnAdministratorReversesTheDrawAClosingWaitsForSoTheClosingStops
+ */
+function memberIsNotClosed($who) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return ($a = r\acct(t\uid($who)) and $a->ok);
+}
+
+/**
+ * member (ARG) is closed
+ *
+ * in: TEST undo AnAdministratorReversesTheDrawThatClosedAnAccountSoTheAccountReopens
+ */
+function memberIsClosed($who) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return ($a = r\acct(t\uid($who)) and !$a->ok);
+}
