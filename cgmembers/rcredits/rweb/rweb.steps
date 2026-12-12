@@ -2809,6 +2809,17 @@ function thesePasswordsMeetTheMemberMinimum($list) {return t\okPasswords($list);
 function floodControlIsOn() {return t\floodOn();}
 
 /**
+ * the node app is off
+ *
+ * in: MAKE preferences AMemberVisitsThePreferencesPage
+ *     MAKE preferences ACompanyAgentVisitsThePreferencesPage
+ *     MAKE preferences ACompanyAgentSavesPreferencesWhereTheNodeAppIsOff
+ *     MAKE preferences AMemberChangesPreferences
+ *     MAKE preferences ANewMemberDoesThePreferencesStepWhereTheNodeAppIsOff
+ */
+function theNodeAppIsOff() {return t\nodeOff();}
+
+/**
  * member (ARG) has (ARG) failed sign-ins
  *
  * in: MAKE signin AMemberWhoseAccountHadTooManyFailedSigninsIsBlocked
@@ -2856,6 +2867,41 @@ function noSession($sid) {return t\noSession($sid);}
  *     TEST page-not-found AMembersIPhoneAsksForThePrecomposedHomeScreenIcon
  */
 function weDoNotTellAdmin($topic) {return !t\staffEmails($topic);}
+
+/**
+ * member (ARG) has an old-style hash of password (ARG)
+ *
+ * in: TEST signin AMemberWhosePasswordHasAnOlderKindOfHashSignsIn
+ */
+function memberHasAnOldstyleHashOfPassword($id, $pw) {return t\oldPassHash($id, $pw);}
+
+/**
+ * member (ARG) password hash is (ARG)
+ *
+ * in: TEST signin AMemberWhosePasswordHasAnOlderKindOfHashSignsIn
+ */
+function memberPasswordHashIs($id, $kind) {return t\passHashIs($id, $kind);}
+
+/**
+ * member (ARG) is not closed
+ *
+ * in: TEST undo AnAdministratorReversesTheDrawThatClosedAnAccountSoTheAccountReopens
+ *     TEST undo AnAdministratorReversesTheDrawAClosingWaitsForSoTheClosingStops
+ */
+function memberIsNotClosed($who) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return ($a = r\acct(t\uid($who)) and $a->ok);
+}
+
+/**
+ * member (ARG) is closed
+ *
+ * in: TEST undo AnAdministratorReversesTheDrawThatClosedAnAccountSoTheAccountReopens
+ */
+function memberIsClosed($who) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return ($a = r\acct(t\uid($who)) and !$a->ok);
+}
 
 /**
  * we tell tech (ARG) with subs: (ARG)

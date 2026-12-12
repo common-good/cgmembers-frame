@@ -85,10 +85,10 @@ Scenario: A company signs up
   And we email "verify-co" to member "d@" with subs:
   | fullName | qid    | site      | code     | pwMsg      |*
   | New Co   | NEWAAA | %BASE_URL | WHATEVER | co nonpass |
-  And we show "Connect a Checking Account"
   And we say "status": "info saved|step completed"
-  And member ".AAA" steps left "contact backing photo donate company crumbs verifyemail"
-  # step "fund" is optional, so it is marked "done for now" even if skipped
+  And member ".AAA" steps left "fund contact backing photo donate company crumbs verifyemail"
+  And we redirect offsite to "/settings/fund"
+  # step "fund" is optional: the node page lets the member leave it undone ("Not now")
   And members have:
   | uid  | signed | signedBy |*
   | .AAA | %today | Abe One  |
@@ -101,7 +101,7 @@ Scenario: A company signs up
   And we say "status": "verified email"
   And we say "status": "info saved|step completed"
   And we say "status": "continue co setup"
-  And member ".AAA" steps left "contact backing photo donate company crumbs"
+  And member ".AAA" steps left "fund contact backing photo donate company crumbs"
 
 Scenario: A company verifies email while signed in
   Given member ".ZZC" has "co" steps done: "signup fund contact backing photo donate company crumbs"
@@ -127,7 +127,7 @@ Scenario: A company set up first goes on to its manager's own steps after its la
   | .ZZA | member |
   And member ".ZZC" one-time password is "WHATEVER"
   When member "C:A" visits page "settings/verifyemail/qid=NEWZZC-A&verify=1&code=WHATEVER"
-  Then we redirect to "settings/verifyid"
+  Then we redirect offsite to "/settings/verifyid"
   And member ".ZZC" steps left ""
   And members have:
   | uid  | flags         |*

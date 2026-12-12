@@ -50,6 +50,7 @@ require_once __DIR__ . '/../cg-strings.inc';
 
 $GLOBALS['tStrings'] += array(
   'old app' => t("IMPORTANT: Your app needs updating.\n\nMake sure your latest transactions are uploaded before you uninstall this old version. Then visit \"cgpay.commongood.earth\" to download the new app."),
+  'new app' => t("CGPay has a new app: open Google Play and search CGPay. Keep this app open until its transactions are sent, then sign in to the new app with the manager's account."),
   'bad proof' => t('That transaction is not valid.'),
   'bad member' => t('That is not a valid account. The customer used a lost, stolen, or fraudulent %PROJECT card.'),
 //  'card deactivated' => t('The %PROJECT card has been de-activated.'),
@@ -179,7 +180,8 @@ function getTime($args) {
   extract(just($keys . ' data', $args, NULL));
   $time = now();
   
-  if ($version < RPOS_VERSION) $message = $version < 230 ? tr('old app') : '!update';
+  if (config('storeAppLive', 0)) $message = tr('new app'); // set in config.json once the new app is on Google Play (this app's own update link leads nowhere now)
+  elseif ($version < RPOS_VERSION) $message = $version < 230 ? tr('old app') : '!update';
   if ($data or !nn($message)) $message = handleAppMsg(@$data);
 
   return ok(compact(ray('time message')));

@@ -221,36 +221,10 @@ function testAcctLine($key, $info) { // used only by makeTestAccounts() - DO NOT
 }
 
 /**
- * Assign the given account a new id (or delete it).
- * @param int $oldUid: record ID of the account to change or delete
- * @param int $newUid: the new record ID to give the account (defaults to next available)
- * @param assoc $variant: one of the following values:
- *   change: change the uid
- *   unusable: mark the old account record ID as unusuable
- *   delete: delete the account rather than giving it a new ID (called by a\deleteAccount)
- *   undelete: reverse an account deletion
- *   merge: change references to the old account ID but instead of changing the uid of the account itself, delete the account
- * @return TRUE if successful else NULL
+ * Return every table:field holding an account ID, with :D if its rows may be deleted with the account (see changeUid).
  */
- 
-const ONE_MERGE = 'admins u_company u_photo r_ratings u_shout';
-
-function deleteUid($oldUid) {return a\changeUid($oldUid, 0, 'delete');}
-function unDeleteUid($oldUid) {return a\changeUid($oldUid, 0, 'undelete');}
-
-function changeUid($oldUid, $newUid = 0, $variant = 'change') {
-  global $mya;
-  foreach (ray('change unusable delete undelete merge') as $k) {
-    if ($$k = ($variant == $k)) $gotVariant = TRUE;
-  }
-  if (!nn($gotVariant)) return err(t('"%variant" is not a legal variant for changeUid.', compact('variant')));
-
-  if ($unusable or $merge) $change = TRUE;
-  
-  if (is_object($oldUid)) $oldUid = $oldUid->id;
-  foreach (ray('oldUid newUid') as $k) if (!is_numeric($$k)) return err(t('bad account ID "%k"', 'k', $$k));
-  
-  $subs = array( // all cg tables are listed, to be sure we don't leave any out (D=deletable)
+function uidTables() {
+  return [ // all cg tables are listed, to be sure we don't leave any out (D=deletable)
     // messages
     'admins:uid:D',
     'app_codes:uid:D',
@@ -339,7 +313,62 @@ function changeUid($oldUid, $newUid = 0, $variant = 'change') {
     'users:uid:D',
     'users:helper',
     'users:community',
-  );
+  ];
+}
+
+/**
+ * Return the SQL criteria for an account's rows in a table:field of uidTables() (the account ID is :oldUid).
+ */
+function uidWhere($table, $field) {
+  $where = "`$field`=:oldUid";
+  if (in($table, 'tx_rules tx_timed') and in($field, 'payer payee')) $where .= " AND `{$field}Type`=:REF_ACCOUNT";
+  if ($table == 'changes' and $field == 'rid') $where .= " AND `table`='users'";
+  return $where;
+}
+
+/**
+ * Return the first table:field with records that keep the account from being deleted (transactions and the like), or '' if it can be.
+ * deleteUid clears users:jid and users:helper itself, so those do not count.
+ */
+function deleteBlocker($uid) {
+  foreach (uidTables() as $one) {
+    list ($table, $field, $deletable) = explode(':', $one . '::');
+    if (!$deletable and !in("$table:$field", 'users:jid users:helper people:uid') and db\exists($table, uidWhere($table, $field), ['oldUid' => $uid])) return "$table:$field";
+  }
+  return '';
+}
+
+/**
+ * Assign the given account a new id (or delete it).
+ * @param int $oldUid: record ID of the account to change or delete
+ * @param int $newUid: the new record ID to give the account (defaults to next available)
+ * @param assoc $variant: one of the following values:
+ *   change: change the uid
+ *   unusable: mark the old account record ID as unusuable
+ *   delete: delete the account rather than giving it a new ID (called by a\deleteAccount)
+ *   undelete: reverse an account deletion
+ *   merge: change references to the old account ID but instead of changing the uid of the account itself, delete the account
+ * @return TRUE if successful else NULL
+ */
+ 
+const ONE_MERGE = 'admins u_company u_photo r_ratings u_shout';
+
+function deleteUid($oldUid) {return a\changeUid($oldUid, 0, 'delete');}
+function unDeleteUid($oldUid) {return a\changeUid($oldUid, 0, 'undelete');}
+
+function changeUid($oldUid, $newUid = 0, $variant = 'change') {
+  global $mya;
+  foreach (ray('change unusable delete undelete merge') as $k) {
+    if ($$k = ($variant == $k)) $gotVariant = TRUE;
+  }
+  if (!nn($gotVariant)) return err(t('"%variant" is not a legal variant for changeUid.', compact('variant')));
+
+  if ($unusable or $merge) $change = TRUE;
+  
+  if (is_object($oldUid)) $oldUid = $oldUid->id;
+  foreach (ray('oldUid newUid') as $k) if (!is_numeric($$k)) return err(t('bad account ID "%k"', 'k', $$k));
+  
+  $subs = uidTables();
   
   flog(t('Calling changeUid variant "%variant" for oldUid %oldUid.', compact(ray('variant oldUid'))));
 
@@ -393,9 +422,7 @@ function changeUid($oldUid, $newUid = 0, $variant = 'change') {
     list ($table, $field, $deletable) = explode(':', $one . '::'); // if deleting and not deletable, set to empty
     if ($delCtty and $table == 'users') continue; // for ctty deletion, skip users (already done)
     flog(t('%table: %field', compact(ray('table field'))));
-    $where = "`$field`=:oldUid";
-    if (in($table, 'tx_rules tx_timed') and in($field, 'payer payee')) $where .= " AND `{$field}Type`=:REF_ACCOUNT";
-    if ($table == 'changes' and $field == 'rid') $where .= " AND `table`='users'";
+    $where = uidWhere($table, $field);
     
     if ($delete) {
       if ($deletable) {
@@ -587,6 +614,7 @@ function ssnShow($a) {
   
   $ssnData = $a->ssnCheck();
   if (!is_array($ssnData)) return "<p class=\"loud\">$ssnData</p>";
+  if ($check = nni($ssnData, 'stripe')) return stripeShow($a, (object) $check, nni($ssnData, SSN_ERR_INDEX));
   
   $d = nni($ssnData, 'searchResults') ?: []; // [] for admin without vKeyE
   if ($err = nni($ssnData, SSN_ERR_INDEX)) $rows[] = ["<b class=\"err\">ERROR</b>", $err, '', '', ''];
@@ -619,6 +647,32 @@ function ssnShow($a) {
     </table>
 EOF;
 } 
+
+/**
+ * Show the cgpay app's Stripe Identity check (ssnData['stripe']: id, status, at, name, dob, code), next to the data the
+ * member gave, with a link to the verification session in Stripe's Dashboard.
+ */
+function stripeShow($a, $check, $err) {
+  $h = function ($s) {return htmlspecialchars((string) $s);};
+  $mode = u\starts(STRIPE_PUBLIC, 'pk_test') ? 'test/' : '';
+  $id = $h(nn($check->id));
+  $link = "<a href=\"https://dashboard.stripe.com/{$mode}identity/verification-sessions/$id\" target=\"_blank\">$id</a>";
+  $name = $h($a->fullName) . ($a->legalName == $a->fullName ? '' : '<br>' . $h($a->legalName));
+  $rows = [
+    [t('Data Given'), $name, fmtDt(is_numeric($a->dob) ? $a->dob : 0), ''], // is_numeric check for admin without vKeyE
+    [t('Stripe'), $h(nn($check->name)), nn($check->dob) ? fmtDt(strtotime($check->dob)) : '', $h(nn($check->status)) . ' ' . fmtDt(nn($check->at)) . "<br>$link"],
+  ];
+  if ($err) $rows[] = ['<b class="err">ERROR</b>', $h($err), '', $h(nn($check->code))];
+
+  $lines = '';
+  foreach ($rows as list ($head, $name, $dob, $status)) $lines .= "<tr><th>$head</th><td>$name</td><td>$dob</td><td>$status</td></tr>\n";
+  return <<< EOF
+    <table>
+    <tr><th>SSN CHECK</th><th>Name</th><th>BDate</th><th>Stripe check</th></tr>
+    $lines
+    </table>
+EOF;
+}
 
 /**
  * Redo all the stats

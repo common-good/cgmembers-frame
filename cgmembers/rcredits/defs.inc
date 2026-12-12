@@ -83,9 +83,6 @@ define('CG_SMTP_PASS', config('cgSmtpPass'));
 define('PRIVATE_KEY', config('privk'));
 define('DKIM_PRIVATE', PRIVATE_KEY);
 define('R_INVITE_KEY', basename(strstr($requestUri, '?', TRUE)) == 'tests' ? TEST_INVITE_KEY : config('inviteKey'));
-define('R_SSN_USER', config('ssnUser'));
-define('R_SSN_PASS', config('ssnPass'));
-define('R_SSN_REQUEST', config('ssnRequest'));
 define('POSTMARK_KEY', config('postmarkKey'));
 define('STRIPE_PUBLIC', config('stripePublic'));
 define('STRIPE_SECRET', config('stripeSecret'));
@@ -219,7 +216,7 @@ const UID_FLDS = 'uid jid inviter invitee person proxy helper payer payee fromId
 const ITEM_FLDS = 'special title subtext midtext midtext1 midtext2 midtext3 posttext buttons continue list back'; // names of common fields that are wrapped automatically in w\item()
 const R_DATE_FLDS = 'time start end start created completed deposit sent invited giftDate signed login access joined yesterday dob founded when sold deleted now received documented'; // date field names for testing and administrative display
 const CO_FLDS = 'coType website logo description shortDesc selling coFlags gross zips employees payrollStart payrollEnd staleNudge contact contactTitle mission activities checksIn checksOut founded target targetStart giftThanks'; // account fields stored in u_company (can't use DOB as company founding date because DOB is Vsecure)
-const DATA_FLDS = 'legalName shortName newAccount by calling wants giftPot giftCoupons notifyNowBy signupCo stepsDone stepsLeft task achMin pinThreshold lastiCode tenure moves mediaConx getAppData appData snap fundBy isSavings idVerifiedBy partnerInfo otherAssets otherLiabilities fyEnd iintent wentNeg lastBounce lastDup'; // fields stored in the account's "data" array field (serialized) -- UNUSED: stepsDone
+const DATA_FLDS = 'legalName shortName newAccount by calling wants giftPot giftCoupons notifyNowBy signupCo stepsDone stepsLeft task achMin pinThreshold lastiCode tenure moves mediaConx getAppData appData snap fundBy isSavings idVerifiedBy partnerInfo otherAssets otherLiabilities fyEnd iintent wentNeg lastBounce lastDup closing zapped'; // fields stored in the account's "data" array field (serialized) -- UNUSED: stepsDone
 const MASTER_NUMERIC_FLDS = 'minimum achMin savingsAdd saveWeekly';
 const MASTER_FLDS = MASTER_NUMERIC_FLDS . ' hasBank bankAccount last4bank fundBy isSavings refill draws wentNeg lastBounce'; // only in master, for joint accounts
 const R_MONEY_FLDS = 'balance rewards floor giftPot committed'; // financial amount fields in account record
@@ -552,8 +549,8 @@ const FUNDBY_CASH = 2; // buy with cash at a participating business
 // Membership steps (DO NOT CHANGE S_ALL -- each item represents a bit in the steps field)
 const S_ALL = 'signup:signup, verifyemail, verifyid, ssn, fund, contact, agree:community/agreement, donate:community/donate, invite:community/invite, proxies, preferences, company, photo, discount:community/discount, backing, stepup:community/stepup, crumbs:community/crumbs, work, partnersteptwo, partnerend, food, wantsPrint, printed'; // where to go to complete each step (unordered) -- add new steps to the end (or reuse an unused step)
 const S_ONESTEP = 1 + 64; // "only the signup and agreement steps have been done" (just the first page) -- items/bits 0 and 6 in S_ALL
-const S_PERSON = 'signup agree verifyid photo contact preferences donate fund verifyemail';
-const S_CARD = S_PERSON;
+const S_PERSON = 'signup agree verifyid contact preferences donate fund verifyemail'; // photo comes after activation, when the member wants a card or QR code
+const S_CARD = S_PERSON . ' photo';
 const S_APP = 'signup agree verifyid photo contact preferences verifyemail'; // donate and fund didn't use to be required, so don't require them now for app use
 const S_CO = 'signup fund contact backing photo donate company crumbs verifyemail';
 const S_COAPP = 'signup contact photo company verifyemail';
@@ -836,6 +833,9 @@ $GLOBALS['emailSubjects'] = array(
 //  'verify-trial' => t('NEXT STEP: Verify your company email address.'),
   'password-reset' => t('New PASSWORD'),
   'reset-code' => t('Your password reset code'),
+  'close-link' => t('Close your %PROJECT account'),
+  'acct-closed' => t('Your %PROJECT account is closed'),
+  'acct-deleted' => t('Your %PROJECT account is deleted'),
   'password-changed' => t('Your password was changed'),
   'tell-staff' => t('STAFF ALERT: %topic'),
   'notices' => t('Notices for %qid %todayDesc'),

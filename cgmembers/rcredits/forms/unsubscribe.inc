@@ -63,20 +63,18 @@ function formUnsubscribe_submit($form, &$sta) {
     $info['why'] = $why = join(', ', $why);
   }
   
-  if ($a = r\acct($qid) and $email == $a->email) {
-    $a->update('notes', r\stampNote("ZAP \"$why: $comments\"") . $a->notes);
-  } else { $info['fishy'] = t('Might be a hack; email disagrees with account.'); }
-  
-  r\tellCAdmin(t('%nm unsubscribed (%qid)', 'nm qid', $a->fullName, $qid), $info, $a->id);
-
   $msgs[] = 'thank tell';
-  if ($a and !$a->activated and !db\exists('r_invites', ray('inviter', $a->id))) {
-    if ($mya and in($a->id, [$mya->id, $mya->agentId])) signout(TRUE); // don't leave user with a deleted account open
-    if (f('a.deleteUid', $a->id)) $msgs[] = 'acct deleted|return welcome';
-  } elseif ($a and $a->balance == 0) {
-    if ($a->jid) $a->unjoinAllBut();
-    $a->setBit(B_OK, FALSE);
-    $msgs[] = 'now closed|return welcome';
+  $a = r\acct($qid);
+  $topic = tr('%nm unsubscribed (%qid)', 'nm qid', $a ? $a->fullName : '', $qid);
+  if (!$a or $email != $a->email) {
+    $info['fishy'] = t('Might be a hack; email disagrees with account.');
+    r\tellCAdmin($topic, $info, $a ? $a->id : NULL);
+    return go('empty', join('|', $msgs));
   }
+
+  if ($mya and in($a->id, [$mya->id, $mya->agentId]) and $a->closeOutcome()[0] == 'delete') signout(TRUE); // don't leave user with a deleted account open
+  $out = $a->close("$why: $comments", '', [$topic, $info]);
+  if ($out == 'deleted') $msgs[] = 'acct deleted|return welcome';
+  if ($out == 'closed') $msgs[] = 'now closed|return welcome';
   return go('empty', join('|', $msgs));
 }

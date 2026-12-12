@@ -808,6 +808,13 @@ EOF;
 function fieldSet($id, $flds, $label = '', $desc = '', $other = []) {return fld('fieldset', $label, $desc, compact('id') + $other) + $flds;}
 
 /**
+ * Return a form field for donating fractional dollars.
+ */
+function roundupFld($a) {
+  return w\boolFld(t('Round Up!'), t('Round all your payments up to a whole dollar amount and donate the cents toward building the %PROJECT Economy in your area.'), $a ? $a->roundup : FALSE);
+}
+
+/**
  * Return a boolean (Yes / No) field.
  * @param string $title: field label
  * @param string $help: helpful description of field
@@ -2507,6 +2514,11 @@ function goStepDone($step = '') {
   $ok = $mya && isset(r\allSteps()[$step]) && $mya->stepIsDone($step);
   return w\goNextStep($ok ? $step : '');
 }
+
+/**
+ * The node app's address (CGPAY_URL), or '' when there is none or a test scenario turned it off (t\nodeOff()).
+ */
+function nodeUrl() {return (test() and \drupal_static('testNoNode')) ? '' : CGPAY_URL;}
 
 function backButton($size = 'xs') {
   jsx('back-button'); 
