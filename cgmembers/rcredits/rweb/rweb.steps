@@ -2902,3 +2902,17 @@ function memberIsClosed($who) {
   global $testOnly; if (!$testOnly) return FALSE;
   return ($a = r\acct(t\uid($who)) and !$a->ok);
 }
+
+/**
+ * company (ARG) can (ARG)
+ *
+ * in: TEST company AManagerTurnsOnTips
+ */
+function companyCan($id, $flag) {return t\coCan($id, $flag);}
+
+/**
+ * company (ARG) cannot (ARG)
+ *
+ * in: TEST company AManagerTurnsOffTips
+ */
+function companyCannot($id, $flag) {return t\coCan($id, $flag, FALSE);}
