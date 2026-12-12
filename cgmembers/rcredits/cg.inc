@@ -1383,11 +1383,27 @@ function shortName($fullName) {
   return $name;
 }
 
+const PASS_ARGON = ['memory_cost' => 19456, 'time_cost' => 2, 'threads' => 1]; // argon2id settings (OWASP's minimum); node makes the same (web/src/lib/server/password.ts)
+
 function passHash($pass) {
   u\EXPECT(is_string($pass) and $pass !== '', 'bad pass to hash');
-  require_once DRUPAL_ROOT . '/includes/password.inc';
-  return \user_hash_password($pass);
+  return password_hash($pass, PASSWORD_ARGON2ID, PASS_ARGON);
 }
+
+/**
+ * Return whether the password matches the stored hash: argon2id, or the older Drupal kind ($S$).
+ */
+function passOk($pass, $hash) {
+  list ($pass, $hash) = [(string) $pass, (string) $hash];
+  if (!u\starts($hash, '$S$')) return $hash !== '' and password_verify($pass, $hash);
+  require_once DRUPAL_ROOT . '/includes/password.inc';
+  return ($h = \_password_crypt('sha512', $pass, $hash)) and hash_equals($hash, $h);
+}
+
+/**
+ * Return whether the stored hash is of an older kind or settings, so it should be made again at the next good sign-in.
+ */
+function passStale($hash) {return u\starts((string) $hash, '$S$') or password_needs_rehash((string) $hash, PASSWORD_ARGON2ID, PASS_ARGON);}
 
 /**
  * Return the median (untested)

@@ -1771,6 +1771,11 @@ function SERVER($key, $value = NULL) {
 }
 
 /**
+ * Set a config.json value for the rest of the scenario (clear() puts the file's values back).
+ */
+function configIs($k, $v) {global $configRay; $configRay[$k] = $v; return TRUE;}
+
+/**
  * Fake $_POST params for testing
  */
 function POST($values = NULL) {
@@ -1796,6 +1801,7 @@ function clear($ch = 0) {
   global $newThresholds; unset($newThresholds);
   global $testRewardStep; $testRewardStep = 500;
   global $T_POST; $T_POST = $_POST = []; // setting $_GET=[] makes things go kaflooey
+  global $configRay; static $config0; $configRay = $config0 ??= $configRay; // undo a scenario's config changes (see configIs)
 
   $vars = 'lastGo formOut formArray formSta testOp testConfirmation testLink tChecked tRadios testEmails rAPIResult testWho nextCode testSeq testFirst testThen testQr testVars testRecs boxId testShowAux testDemo';
   foreach (ray($vars) as $k) { global $$k; $$k = NULL; }
@@ -2335,6 +2341,20 @@ function failedSignins($id, $n) {
     if ($id) \flood_register_event('failed_login_attempt_user', 6 * HOUR_SECS, t\uid($id) . '-' . ip_address());
   }
   return TRUE;
+}
+
+/**
+ * Store the account's password as the older Drupal kind of hash ($S$), or say whether its stored hash is of the given kind ($S$ or argon2id).
+ */
+function oldPassHash($id, $pw) {
+  global $testOnly; if ($testOnly) return FALSE;
+  require_once DRUPAL_ROOT . '/includes/password.inc';
+  db\q('UPDATE users SET pass=:pass WHERE uid=:uid', ['pass' => \_password_crypt('sha512', $pw, '$S$D' . bin2hex(random_bytes(4))), 'uid' => t\uid($id)]);
+  return u\starts(db\get('pass', 'users', ['uid' => t\uid($id)]), '$S$');
+}
+function passHashIs($id, $kind) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return u\starts(db\get('pass', 'users', ['uid' => t\uid($id)]), $kind == 'argon2id' ? '$argon2id$' : '$S$');
 }
 function log($msg) {if (test()) u\log($msg, 'debug');}
 //function that($thing) {global $thatThing; return nni($thatThing, $thing, FALSE);}

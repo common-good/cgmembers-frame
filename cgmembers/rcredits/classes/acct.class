@@ -991,6 +991,127 @@ EOF;
   }
 
   /**
+   * Say what closing the account at its member's request would do now, changing nothing (for the confirm screens). Return [outcome, subs]:
+   *   closed: already closed; waiting: closing waits for a draw from the bank; unpaid: approved payment requests not yet paid (pay or cancel them first);
+   *   onlymanager: the only manager of an open company (staff decide, so the company is not left with nobody);
+   *   delete: no records the law makes us keep (no transactions), so the account is deleted; close: balance zero;
+   *   refund: positive balance, sent to the bank; nobank: positive balance and no bank (connect one, or donate the rest to Common Good);
+   *   draw: negative balance, drawn from the bank, closing when the draw arrives; nobankneg: negative balance and no bank (connect one first).
+   * subs: balance (the account's own, once a joint account is split), unpaid (how many), last4 (the bank account's last digits, if any),
+   *   companies (the open companies only this account manages)
+   */
+  public function closeOutcome() {
+    $a = $this;
+    $balance = round(($a->jid and $a->jA->ok) ? $a->balance / 2 : $a->balance, 2);
+    $unpaid = db\count('tx_requests', 'payer=:id AND status=:TX_APPROVED', ['id' => $a->id]);
+    $last4 = $a->hasBank ? substr(nni($a->vsecure, 'bankAccount'), -4) : '';
+    $soloSql = 'SELECT u.fullName FROM u_relations r JOIN users u ON u.uid=r.main WHERE r.other=:id AND r.permission>=:manage AND u.:IS_CO AND u.:IS_OK
+      AND NOT EXISTS (SELECT 1 FROM u_relations r2 WHERE r2.main=r.main AND r2.other<>:id AND r2.permission>=:manage)';
+    $companies = $a->co ? '' : join(', ', db\q($soloSql, ['id' => $a->id, 'manage' => r\perm(B_MANAGE)])->fetchCol());
+    $subs = compact(ray('balance unpaid last4 companies'));
+    $out = $a->closed ? 'closed' : ($a->closing ? 'waiting' : ($unpaid ? 'unpaid' : ($companies ? 'onlymanager'
+    : (($a->balance == 0 and !f('a.deleteBlocker', $a->id)) ? 'delete'
+    : ($balance == 0 ? 'close' : ($balance > 0 ? ($a->hasBank ? 'refund' : 'nobank') : ($a->hasBank ? 'draw' : 'nobankneg')))))));
+    return [$out, $subs];
+  }
+
+  /**
+   * Close the account at its member's request (Unsubscribe page, store app, close-account page), by closeOutcome()'s rules, and tell staff.
+   * A joint account is split first (the partner keeps an account of their own). Bank transfers still waiting to go out to the bank are canceled.
+   * @param string $why: the member's reason, for the account's notes
+   * @param string $choice: donate (no bank: give a positive balance to Common Good) or draw (the member confirmed the bank for a negative balance)
+   * @param mixed $alert: [topic, info] for the staff alert (default: "<name> asks to close the account (<qid>)"), or FALSE to tell nobody (demo)
+   * @return deleted, closed, drawing (the account closes when the draw arrives, see closeWhenFunded()), failed (the gift of the balance failed; staff are told), or closeOutcome()'s answer when nothing was done
+   */
+  public function close($why = '', $choice = '', $alert = []) {
+    $a = $this;
+    list ($out, $subs) = $a->closeOutcome();
+    list ($topic, $info) = ($alert ?: []) + [tr('%nm asks to close the account (%qid)', 'nm qid', $a->fullName, $a->mainQid), []];
+    $info += ray('why outcome', $why, $out) + $subs;
+    $tell = function ($more = []) use ($a, $alert, $topic, &$info) {if ($alert !== FALSE) r\tellCAdmin($topic, $more + $info, $a->id);};
+    if (in($out, 'closed waiting unpaid onlymanager nobankneg') or ($out == 'nobank' and $choice != 'donate') or ($out == 'draw' and $choice != 'draw')) {
+      $tell();
+      return $out;
+    }
+    $a->update('notes', r\stampNote($why === '' ? 'ZAP' : "ZAP \"$why\"") . $a->notes);
+
+    if ($out == 'delete') {
+      list ($to, $mailSubs) = [[$a->email => $a->fullName], ray('qid fullName', $a->mainQid, $a->fullName)];
+      $a->update('zapped', now()); // the daily purgeZapped erases the deleted copy 30 days from now
+      $tell();
+      if (f('a.deleteUid', $a->id)) {r\rMail('acct-deleted', $to, $mailSubs); return 'deleted';}
+      $a->update('zapped', 0);
+    }
+
+    include_once R_ROOT . '/forms/get.inc';
+    if ($xids = w\cancelTransfers($a, 'in')) $info['canceled'] = join(', ', $xids);
+    if ($a->jid) $a->unjoinAllBut();
+    $info['balance'] = $bal = round($a->balance, 2);
+    $done = '';
+    if ($bal > 0 and $a->hasBank) {
+      list ($info['xid']) = $a->bank(-$bal, t('to close the account'));
+      $done = tr('Its balance of %amt is on its way to your bank account.', 'amt', u\fmtAmt($bal));
+    } elseif ($bal > 0 and $choice == 'donate') {
+      $z = $a->payApproved(CGID, $bal, t('donation'), FOR_NONGOODS, ray('for button gift', 'donate', FALSE, TRUE));
+      if (!$z->ok) {$tell(['note' => t('the gift of the balance failed, so the account is still open') . ": $z->msg"]); return 'failed';}
+      $done = tr('Its balance of %amt was donated to %PROJECT. Thank you!', 'amt', u\fmtAmt($bal));
+    } elseif ($bal < 0 and $a->hasBank and $choice == 'draw') {
+      list ($info['xid'], $zot, $completed) = $a->bank(-$bal, t('to close the account'));
+      if (!$completed) {
+        $a->update('closing', now());
+        $tell(['note' => t('closes when the draw arrives; if it bounces, reverse it as usual: the closing stops')]);
+        return 'drawing';
+      }
+    }
+    if ($out == 'draw') $info['note'] = t('if this draw bounces, reverse it as usual: the account reopens');
+    if (round($a->balance, 2) != 0) $info['note'] = t('balance left in the closed account: settle it by hand');
+    if (w\transfersInProcess($a)) $info['note2'] = t('a bank transfer is still on its way: send any money that arrives back by hand');
+    $tell();
+    $a->closeNow($done);
+    return 'closed';
+  }
+
+  /**
+   * Finish closing an account whose closing waited for a draw from the bank (called when the draw arrives). A balance still negative waits for staff.
+   */
+  public function closeWhenFunded($xid = '') {
+    $a = $this;
+    $nm = "$a->fullName ($a->mainQid)";
+    if (round($a->balance, 2) < 0) return r\tellCAdmin(t('Closing waits: the draw arrived but the balance is still negative'), ray('who balance xid', $nm, $a->balance, $xid), $a->id);
+    $a->update('closing', 0);
+    if ($bal = round($a->balance, 2) and $a->hasBank) $a->bank(-$bal, t('to close the account'));
+    r\tellCAdmin(t('Account closed: the draw to bring it to zero arrived'), ray('who xid note', $nm, $xid, t('if this draw bounces, reverse it as usual: the account reopens')), $a->id);
+    $a->closeNow();
+  }
+
+  /**
+   * After staff reverse a bank transfer (a bounce): a closing that waited for the draw stops waiting, and a closed account
+   * left with a balance reopens, because a closed account must never keep a balance. Staff are told either way.
+   */
+  public function bounced($xid) {
+    $a = $this;
+    $info = ray('who balance xid', "$a->fullName ($a->mainQid)", $bal = round($a->balance, 2), $xid);
+    if ($a->closing) {
+      $a->update('closing', 0);
+      return r\tellCAdmin(t('Closing stopped: the draw to bring the account to zero was reversed'), $info, $a->id);
+    }
+    if (!$a->closed or $bal == 0) return;
+    $a->update('notes', r\stampNote('REOPENED (bank transfer reversed)') . $a->notes);
+    $a->setBit(B_OK, TRUE);
+    r\tellCAdmin(t('Account reopened: a bank transfer was reversed after it closed, leaving a balance'), $info, $a->id);
+  }
+
+  /**
+   * Close the account now: tell the member, sign the store app out of it, then turn it off (records stay; see closeOutcome()).
+   */
+  public function closeNow($done = '') {
+    $a = $this;
+    $a->tell('acct-closed', ray('qid fullName done', $a->mainQid, $a->fullName, $done));
+    db\q('UPDATE app_tokens SET revoked=IFNULL(revoked, :now) WHERE :id IN (uid, onlyAcct, lockedTo)', ['now' => now(), 'id' => $a->id]);
+    $a->setBit(B_OK, FALSE);
+  }
+
+  /**
    * De-activate the account for reasons of security or data integrity.
    * @param string $why: the reason for suspending (to tell member and staff)
    */
@@ -1190,9 +1311,9 @@ EOF;
     }
 
     if (!strlen($a->$passFieldName??'')) return !$err = 'password required';
-    require_once DRUPAL_ROOT . '/includes/password.inc';
-    $hash = \_password_crypt('sha512', $password, $a->$passFieldName);
-    return ($hash and hash_equals((string) $a->$passFieldName, (string) $hash)) ?: (!$err = t('bad login', '_a', w\atag('/settings/password')));
+    if (!r\passOk($password, $a->$passFieldName)) return !$err = t('bad login', '_a', w\atag('/settings/password'));
+    if ($passFieldName == 'pass' and r\passStale($a->pass)) db\q('UPDATE users SET pass=:new WHERE uid=:uid AND pass=:old', ['new' => r\passHash($password), 'uid' => $a->id, 'old' => $a->pass]); // not $a->update(), since the same password must not sign the store app out
+    return TRUE;
   }
   
   /**

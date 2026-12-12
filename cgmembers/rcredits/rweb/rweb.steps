@@ -2811,7 +2811,11 @@ function floodControlIsOn() {return t\floodOn();}
 /**
  * the node app is off
  *
- * in: 
+ * in: MAKE preferences AMemberVisitsThePreferencesPage
+ *     MAKE preferences ACompanyAgentVisitsThePreferencesPage
+ *     MAKE preferences ACompanyAgentSavesPreferencesWhereTheNodeAppIsOff
+ *     MAKE preferences AMemberChangesPreferences
+ *     MAKE preferences ANewMemberDoesThePreferencesStepWhereTheNodeAppIsOff
  */
 function theNodeAppIsOff() {return t\nodeOff();}
 
@@ -2892,3 +2896,37 @@ function memberHasTheRisk($id, $risk) {return t\hasRisk($id, $risk);}
  */
 function theNodeAppGetsATINCheckForMemberWithSSNAndName($id, $ssn, $name) {return t\nodeGotTin($id, $ssn, $name);}
 
+/**
+ * member (ARG) has an old-style hash of password (ARG)
+ *
+ * in: TEST signin AMemberWhosePasswordHasAnOlderKindOfHashSignsIn
+ */
+function memberHasAnOldstyleHashOfPassword($id, $pw) {return t\oldPassHash($id, $pw);}
+
+/**
+ * member (ARG) password hash is (ARG)
+ *
+ * in: TEST signin AMemberWhosePasswordHasAnOlderKindOfHashSignsIn
+ */
+function memberPasswordHashIs($id, $kind) {return t\passHashIs($id, $kind);}
+
+/**
+ * member (ARG) is not closed
+ *
+ * in: TEST undo AnAdministratorReversesTheDrawThatClosedAnAccountSoTheAccountReopens
+ *     TEST undo AnAdministratorReversesTheDrawAClosingWaitsForSoTheClosingStops
+ */
+function memberIsNotClosed($who) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return ($a = r\acct(t\uid($who)) and $a->ok);
+}
+
+/**
+ * member (ARG) is closed
+ *
+ * in: TEST undo AnAdministratorReversesTheDrawThatClosedAnAccountSoTheAccountReopens
+ */
+function memberIsClosed($who) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return ($a = r\acct(t\uid($who)) and !$a->ok);
+}
