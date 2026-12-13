@@ -107,6 +107,8 @@ Scenario: An administrator reverses a bank transfer in before it goes to the ban
   Then we say "status": "reversed bank tx" with subs:
   | amount | who     |*
   | $1,000 | Abe One |
+  And we message "bank tx canceled" to member ".ZZA" with subs:
+  | xid | 4 |**
   And these "txs2":
   | txid | payee | amount | completed | deposit | xid |*
   |   11 |  .ZZA |   1000 | %now      | %now    |   3 |

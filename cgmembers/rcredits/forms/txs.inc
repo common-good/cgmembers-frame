@@ -90,7 +90,7 @@ function reverseTx($xid, &$sta, $args) {
 
     $DBTX = \db_transaction();
     $z = be\reverse($xid, $mya); // create an offsetting tx
-    if (!$z->ok) return go($url, $z->msg, 'err');
+    if (!$z->ok) return w\go($url, $z->msg, 'err');
 
     $pending = !$deposit;
     $deposit = $tx['deposit'] = $pending ? now() // list reversals distinctly, for easy reconciliation
