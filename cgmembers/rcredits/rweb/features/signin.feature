@@ -175,16 +175,16 @@ Scenario: A member clicks a link to reset password
   Then we show "Choose a New Password"
 
   When member "?" confirms form "reset/qid=NEWZZA&code=wHatEveR" with values:
-  | pw       |*
-  | %whatever|
+  | pw              |*
+  | Tq8-vRw2#nZp5Lk |
   Then member ".ZZA" is logged in
   And we redirect to "%CGPAY_URL"
   #And we show "You: Abe One"
 
   Given member is logged out
   When member "?" confirms form "signin" with values:
-  | qid    | pass      |*
-  | .ZZA   | %whatever |
+  | qid    | pass            |*
+  | .ZZA   | Tq8-vRw2#nZp5Lk |
   Then we redirect to "%CGPAY_URL"
   #Then we show "You: Abe One"
   And member ".ZZA" is logged in
