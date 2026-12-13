@@ -579,7 +579,7 @@ function eachPagesFunctionIsInItsMenuFile() {
   $bad = [];
   foreach (r\menu() as $path => $m) {
     $f = basename(str_replace('\\', '/', $m['page callback']));
-    if ($f != 'showForm' and !preg_match("/^function $f\\(/mi", menuFileText(R_ROOT . "/$m[file]"))) $bad[] = "$path: $f is not in $m[file]";
+    if ($f != 'showForm' and !preg_match("/^\\s*function\\s+$f\\s*\\(/mi", menuFileText(R_ROOT . "/$m[file]"))) $bad[] = "$path: $f is not in $m[file]";
   }
   return t\eq('pages whose function is elsewhere', [], $bad);
 }
