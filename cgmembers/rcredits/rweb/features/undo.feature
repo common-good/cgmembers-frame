@@ -99,6 +99,29 @@ Scenario: An administrator reverses a bank transfer in
   | xid | created    | amount | payer | payee | purpose                  |*
   |   4 | %today-13m |  -1000 | bank  | .ZZA  | bank transfer adjustment |
 
+Scenario: An administrator reverses a bank transfer in before it goes to the bank
+  Given these "txs2":
+  | txid | payee | amount | created    | completed | deposit |*
+  |   11 |  .ZZA |   1000 | %today-30d | 0         | 0       |
+  When member "A:1" visits "history/transactions/period=365&undo=3"
+  Then we say "status": "reversed bank tx" with subs:
+  | amount | who     |*
+  | $1,000 | Abe One |
+  And we message "bank tx canceled" to member ".ZZA" with subs:
+  | xid | 4 |**
+  And these "txs2":
+  | txid | payee | amount | completed | deposit | xid |*
+  |   11 |  .ZZA |   1000 | %now      | %now    |   3 |
+  |  -11 |  .ZZA |  -1000 | %now      | %now    |   4 |
+  And these "txs":
+  | xid | amount | payer | payee | purpose                  |*
+  |   3 |      0 | bank  | .ZZA  | from bank                |
+  |   4 |      0 | bank  | .ZZA  | bank transfer adjustment |
+  When cron runs "completeUsdTxs"
+  Then these "txs":
+  | xid | amount | payer | payee | purpose   |*
+  |   3 |      0 | bank  | .ZZA  | from bank |
+
 Scenario: An administrator reverses a bank transfer out
   Given these "txs2":
   | txid | payee | amount | created    | completed  | deposit    |*
