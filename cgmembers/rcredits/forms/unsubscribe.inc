@@ -14,7 +14,7 @@ define('UNSUBSCRIBE_REASONS', t('moved:I have moved or am moving., clueless:I do
 function formUnsubscribe($form, &$sta, $args = '') {
   extract(just('code qid', $args, ''));
 
-  if (!u\crypted('P', $code) or !$qid or !$a = r\acct($qid)) {
+  if (!u\crypted('P', $code) or !$qid or !$a = r\acct($qid) or u\decry('P', $code) !== $a->email) { // a link for another account shows nothing of this one
     $title = t('Unsubscribe');
     $subtext = t('<p>To close your %PROJECT account, please click the "Unsubscribe" link at the bottom of any email from us. 
       Or send us a message by email or use our <%a>Contact form</a> to say "close my account" (be sure to include your account ID).</p>

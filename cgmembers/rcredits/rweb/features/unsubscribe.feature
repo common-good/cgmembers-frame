@@ -22,6 +22,16 @@ Scenario: A member clicks an unsubscribe link
   | Comments    |
   | Unsubscribe |
 
+Scenario: Someone changes the account in their own unsubscribe link
+  Given var "code" Pencrypts:
+  | email |*
+  | a@    |
+  When someone visits "unsubscribe/code=%code&qid=NEWZZB"
+  Then we show "Unsubscribe" with:
+  | click the "Unsubscribe" link |
+  And without:
+  | Reason |
+
 Scenario: A member follows through on unsubscribing
   Given var "code" Pencrypts:
   | email |*

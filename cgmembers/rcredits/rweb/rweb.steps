@@ -2628,6 +2628,7 @@ function varEncrypts($var, $ray) {
  * var (ARG) Pencrypts: (ARG)
  *
  * in: MAKE unsubscribe AMemberClicksAnUnsubscribeLink
+ *     MAKE unsubscribe SomeoneChangesTheAccountInTheirOwnUnsubscribeLink
  *     MAKE unsubscribe AMemberFollowsThroughOnUnsubscribing
  *     MAKE unsubscribe SomeoneChangesTheAccountInTheFormOfTheirOwnUnsubscribeLink
  */
