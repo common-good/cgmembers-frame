@@ -208,7 +208,7 @@ function appSlide($row) {
   if ((int) $row->unlockedUntil < $now) return $row;
   // only while the unlock still runs in the table: a lock (or an end of the unlock) written since $row was read must stand
   db\q('UPDATE app_tokens SET unlockedUntil=LEAST(:soon, unlockedAt+:most) WHERE id=:id AND unlockedUntil>=:now', ['soon' => $now + APP_UNLOCK_SECS, 'most' => APP_UNLOCK_MAX_SECS, 'id' => $row->id, 'now' => $now]);
-  $row->unlockedUntil = db\get('unlockedUntil', 'app_tokens', ['id' => $row->id]);
+  $row->unlockedUntil = db\get('unlockedUntil', 'app_tokens', 'id=:id', ['id' => $row->id]);
   return $row;
 }
 
