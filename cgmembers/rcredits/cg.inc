@@ -1666,7 +1666,7 @@ function nodePost($path, $body = []) {
   $res = curl_exec($ch);
   $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
   curl_close($ch);
-  if ($res === FALSE or $code != 200) {tellAdmin(t('node call %path failed (%code)', compact('path', 'code'))); return FALSE;}
+  if ($res === FALSE or $code != 200) {tellTech(t('node call %path failed (%code)', compact('path', 'code'))); return FALSE;}
   return json_decode($res, TRUE);
 }
 
