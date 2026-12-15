@@ -2866,7 +2866,7 @@ function noSession($sid) {return t\noSession($sid);}
  * in: TEST page-not-found AMembersIPhoneAsksForTheHomeScreenIcon
  *     TEST page-not-found AMembersIPhoneAsksForThePrecomposedHomeScreenIcon
  */
-function weDoNotTellAdmin($topic) {return !t\weTellAdmin($topic);}
+function weDoNotTellAdmin($topic) {return !t\staffEmails($topic);}
 
 /**
  * the IRS said (ARG) for member (ARG)
@@ -2930,3 +2930,25 @@ function memberIsClosed($who) {
   global $testOnly; if (!$testOnly) return FALSE;
   return ($a = r\acct(t\uid($who)) and !$a->ok);
 }
+
+/**
+ * company (ARG) can (ARG)
+ *
+ * in: TEST company AManagerTurnsOnTips
+ */
+function companyCan($id, $flag) {return t\coCan($id, $flag);}
+
+/**
+ * company (ARG) cannot (ARG)
+ *
+ * in: TEST company AManagerTurnsOffTips
+ */
+function companyCannot($id, $flag) {return t\coCan($id, $flag, FALSE);}
+
+/**
+ * we tell tech (ARG) with subs: (ARG)
+ *
+ * in: TEST changeaccount AMemberTriesToChangeToAnAccountWithoutPermission
+ *     TEST pagenotfound AMembersBrowserAsksForAMissingPicture
+ */
+function weTellTechWithSubs($topic, $subs) {return t\weTellTech($topic, $subs);}

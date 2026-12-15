@@ -225,13 +225,11 @@ function menu($submenu = '') {
     'signup-co' => ['call', t('Open a Company Account'), 'SignupCo', ANY],
     'menu' => ['call', 'Main Menu', 'Menu', ANY],
     'member' => ['call', 'Company Profile', 'Profile', ANY],
-    'coup' => ['call', t('Disable account'), '1', ANY, 'coup'],
     'app' => ['call', t('Web App'), 'Card', ANY], // call app from mobile icon (no params)
 //    'card' => ['call', t('Card'), 'Card 1 2', ANY],
 //    'card-scanned' => ['call', t('Customer Photo Pate'), 'Card', ANY], // customer photo etc. that comes up after scan
 
     'whosin' => ['call', t('Who\'s in?'), '1', ANY, 'whosin'], // called from promo site
-    'error' => ['call', 'System Error', '1', ANY, 'error'],
     'page-not-found' => ['call', t('Page Not Found'), 'PageNotFound', ANY],
     'go2' => ['call', t('Go to 2 pages'), '1', ANY, 'go2'],
     'authcode' => ['call', t('Supply a one-use auth code'), '1', ANY, 'authcode'], // deprecated

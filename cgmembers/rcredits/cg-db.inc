@@ -51,7 +51,7 @@ function q($sql, $subs = [], $retId = FALSE, $log = FALSE) {
 /**/flog($err);
     if (!$mya or $mya->admin) if (!isDEV) {
       include_once R_ROOT . '/cg.inc'; // this was missing once
-      r\tellAdmin('sql error', compact(ray('sql subs retId log channel err dbERR')));
+      r\tellTech('sql error', compact(ray('sql subs retId log channel err dbERR')));
     }
     $dbERR = $err; // pass this to insert
     if (!$dbTry and \Database::getConnection()->inTransaction()) u\FAIL($err); // otherwise the caller may ignore the NULL and commit the half-done job
