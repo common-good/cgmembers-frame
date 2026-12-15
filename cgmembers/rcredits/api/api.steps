@@ -1540,3 +1540,24 @@ function theTokenInVarNoLongerWorks($var) {
  * in: TEST transactions TheAppAsksToChargeACustomerWithABadOtherIdOffline
  */
 function weTellTechWithSubs($topic, $subs = []) {return t\weTellTech($topic, $subs);}
+
+/**
+ * a request has read the app token of (ARG)
+ *
+ * in: MAKE appregister ARequestAlreadyUnderWayWhenTheCashRegisterLocksAgainDoesNotUndoTheLock
+ */
+function aRequestHasReadTheAppTokenOf($id) {
+  global $testOnly, $testTokenRow; if ($testOnly) return FALSE;
+  return (bool) $testTokenRow = db\row('app_tokens', 'uid=:uid', ['uid' => t\uid($id)]);
+}
+
+/**
+ * that request uses the app token
+ *
+ * in: MAKE appregister ARequestAlreadyUnderWayWhenTheCashRegisterLocksAgainDoesNotUndoTheLock
+ */
+function thatRequestUsesTheAppToken() {
+  global $testOnly, $testTokenRow; if ($testOnly) return FALSE;
+  require_once R_ROOT . '/forms/cgpay/token.inc';
+  return (bool) \CG\Web\appSlide($testTokenRow);
+}
