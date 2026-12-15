@@ -65,7 +65,7 @@ function formUnsubscribe_submit($form, &$sta) {
   $msgs[] = 'thank tell';
   $a = r\acct($qid);
   $topic = tr('%nm unsubscribed (%qid)', 'nm qid', $a ? $a->fullName : '', $qid);
-  if (!$a or $email != $a->email) {
+  if (!$a or $email === '' or $email !== $a->email) {
     $info['fishy'] = t('Might be a hack; email disagrees with account.');
     r\tellCAdmin($topic, $info, $a ? $a->id : NULL);
     return go('empty', join('|', $msgs));
