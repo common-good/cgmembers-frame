@@ -615,7 +615,6 @@ function ssnShow($a) {
   $ssnData = $a->ssnCheck();
   if (!is_array($ssnData)) return "<p class=\"loud\">$ssnData</p>";
   if ($check = nni($ssnData, 'stripe')) return stripeShow($a, (object) $check, nni($ssnData, SSN_ERR_INDEX)) . irsShow($ssnData);
-  if (nni($ssnData, 'irs')) return irsShow($ssnData);
   
   $d = nni($ssnData, 'searchResults') ?: []; // [] for admin without vKeyE
   if ($err = nni($ssnData, SSN_ERR_INDEX)) $rows[] = ["<b class=\"err\">ERROR</b>", $err, '', '', ''];
@@ -641,11 +640,13 @@ function ssnShow($a) {
     $lines .= "<tr><th>$head</th><td>$name</td><td>$dob</td><td>$address</td><td>$county</td></tr>\n";
   }
   
+  $irs = irsShow($ssnData); // an IRS answer for a member checked before Stripe: shown with the old lookup, not instead of it
   return <<< EOF
     <table>
     <tr><th>SSN CHECK</th><th>Name</th><th>BDate</th><th>Address</th><th>County</th></tr>
     $lines
     </table>
+    $irs
 EOF;
 } 
 
