@@ -1535,6 +1535,13 @@ function theTokenInVarNoLongerWorks($var) {
 }
 
 /**
+ * we tell tech (ARG) with subs: (ARG)
+ *
+ * in: TEST transactions TheAppAsksToChargeACustomerWithABadOtherIdOffline
+ */
+function weTellTechWithSubs($topic, $subs = []) {return t\weTellTech($topic, $subs);}
+
+/**
  * member (ARG) has admin permissions: (ARG)
  *
  * in: MAKE cgpayadmin Setup

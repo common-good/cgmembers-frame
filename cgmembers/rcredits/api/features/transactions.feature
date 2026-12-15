@@ -121,7 +121,7 @@ Scenario: The app asks to charge a customer with a bad otherId offline
   | deviceId | amount | actorId | otherId    | description | created | proof                       | pending | offline |*
   | devC     | 123    | K6VMDCC | K6VMDCXccx | stuff       | %now    | K6VMDCC123.00K6VMDCBccB%now | false   | true    |
   Then we reply "ok"
-  And we tell Admin "bad card code" with subs:
+  And we tell tech "bad card code" with subs:
   | acctId     | code |*
   | K6VMDCXccx |      |
   And these "tx_bads":

@@ -40,3 +40,7 @@ Scenario: Deleted table fields are always the same as the source table fields
   And fields of "x_shout" match
   And fields of "x_txs2" match
   And fields of "x_users" match
+
+# The menu loads only the file it names for a page, so a function in another file is "not found" unless that file happens to be loaded already.
+Scenario: Every page's function is in the file the menu loads for it
+  Then each page's function is in its menu file
