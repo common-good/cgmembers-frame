@@ -345,6 +345,22 @@ Scenario: Locking again ends the unlock
   | lockedTo |*1
   | .ZPC   |
 
+Scenario: A request already under way when the cash register locks again does not undo the lock
+  Given cgpay posts "lock" with:
+  | token  | account |*
+  | %token | .ZPC    |
+  And cgpay posts "unlock" with:
+  | token  | password |*
+  | %token | Aa1      |
+  And a request has read the app token of ".ZPA"
+  And cgpay posts "lock" with:
+  | token  |*
+  | %token |
+  When that request uses the app token
+  Then these "app_tokens":
+  | uid  | lockedTo | unlockedUntil |*
+  | .ZPA | .ZPC     |               |
+
 Scenario: An unlocked cash register can be let go
   Given cgpay posts "lock" with:
   | token  | account |*
