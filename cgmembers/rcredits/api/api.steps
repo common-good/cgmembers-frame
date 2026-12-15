@@ -1475,6 +1475,13 @@ function weSayWithSubs($type, $index, $subs) {return t\weSayWithSubs($type, $ind
 function weSay($type, $index) {return weSayWithSubs($type, $index, []);}
 
 /**
+ * we notice (ARG) to member (ARG)
+ *
+ * in: TEST cgpay TheNodeAppAsksAMemberToCorrectTheNameOrSSNTheIRSCouldNotMatch
+ */
+function weNoticeToMember($notice, $id) {return t\notice($notice, $id);}
+
+/**
  * member (ARG) is not closed
  *
  * in: TEST appclose TheAppAsksWhatClosingWouldDoToAnAccountWithAPositiveBalanceAndABank

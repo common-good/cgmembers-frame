@@ -193,6 +193,7 @@ function menu($submenu = '') {
     'sadmin/util' => ['call', 'Util', '2', 'admCode', 'util'],
     'sadmin/delete-account' => ['call', t('Delete Account'), '2', 'admDeleteAcct', 'deleteAccount'],
     'sadmin/staff-alerts' => ['call', t('Staff Alerts'), 'StaffAlerts', 'admin'],
+    'sadmin/irs-tin' => ['call', t('IRS SSN Check'), 'IrsTin', 'admTen99'],
     'sadmin/variables' => ['call', t('List/Edit Variables'), 'Variables', 'admCode'],
     'sadmin/variables/edit' => ['call', t('Edit Variable'), 'VariableEdit', 'admCode'],
     'print-rcard' => ['call', t('Print ID Card'), '1 2 3', 'ok', 'printCard'],

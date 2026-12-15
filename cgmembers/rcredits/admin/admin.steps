@@ -570,6 +570,20 @@ function qBOHasTx($doc) {
 }
 
 /**
+ * the IRS said (ARG) for member (ARG)
+ *
+ * in: MAKE irsTin Setup
+ */
+function theIRSSaidForMember($code, $id) {return t\irsSaid($code, $id);}
+
+/**
+ * the node app gets a TIN check for member (ARG) with SSN (ARG) and name (ARG)
+ *
+ * in: TEST irsTin AnAdminQueuesTheMembersNotYetCheckedForTheIRSAPI
+ */
+function theNodeAppGetsATINCheckForMemberWithSSNAndName($id, $ssn, $name) {return t\nodeGotTin($id, $ssn, $name);}
+
+/**
  * each page's function is in its menu file
  *
  * in: TEST aaOther EveryPagesFunctionIsInTheFileTheMenuLoadsForIt

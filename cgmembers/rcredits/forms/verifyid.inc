@@ -66,7 +66,10 @@ function formVerifyId_submit($form, &$sta) {
 
   if (nn($filedata)) {
     r\tellAdmin('id to verify', unserialize($filedata));
-  } else $mya->update(compact('federalId'));
+  } else {
+    $mya->update(compact('federalId'));
+    r\tinQueue($mya, $federalId, $legalName ?: $mya->fullName);
+  }
 
   say(t('info saved'));
 
