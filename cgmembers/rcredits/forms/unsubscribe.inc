@@ -31,7 +31,6 @@ function formUnsubscribe($form, &$sta, $args = '') {
   if (db\exists('tx_requests', 'payer=:id AND status=:TX_APPROVED', ray('id', $a->id))) return softErr(t('You have approved one or more payments that you have not yet actually paid. You will need to pay or cancel those before closing your %PROJECT account. Sign in at :CG_DOMAIN and click History, then Pending Payments.'));
   
   $msg = t('<p>Your request to unsubscribe is received.</p>');  
-  $email = u\decry('P', $code);
   
   if ($qid) {
     $title = t('Unsubscribe');
@@ -40,10 +39,8 @@ function formUnsubscribe($form, &$sta, $args = '') {
     $why['clueless'] = tr($why['clueless'], '_vid', lnk(VIDEO_URL, t('video')));
     $why = boxesFld(t('Reason:'), '', '', $why);
     $comments = areaFld(t('Comments:'));
-    $qid = hidFld($qid);
-    $email = hidFld($email);
     $submit = t('Unsubscribe');
-    return cgform(compact(ray('title subtext why comments email qid submit')));
+    return cgform(compact(ray('title subtext why comments submit')));
   } else { say($msg); }
 }
 
@@ -55,7 +52,9 @@ function formUnsubscribe_validate($form, &$sta) {
 function formUnsubscribe_submit($form, &$sta) {
   global $mya;
   
-  extract($info = just('why comments email qid', $sta['input'], NULL));
+  extract($info = just('why comments', $sta['input'], NULL));
+  extract(just('code qid', nni($sta['build_info']['args'], 0, ''), '')); // the signed link names the account, not the posted fields
+  $info += compact('qid') + ['email' => $email = u\crypted('P', $code) ? u\decry('P', $code) : ''];
 
   if ($why) {
     $whys = ray(UNSUBSCRIBE_REASONS);

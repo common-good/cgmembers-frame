@@ -27,8 +27,20 @@ Scenario: A member follows through on unsubscribing
   | email |*
   | b@    |
   When someone submits "unsubscribe/code=%code&qid=NEWZZB" with:
-#  | why   | comments | email | qid  |*
+  | why   | comments |*
+  | other | yuck     |
+  Then we redirect to "empty"
+  And we say "status": "thank tell|acct deleted|return welcome"
+
+Scenario: Someone changes the account in the form of their own unsubscribe link
+  Given var "code" Pencrypts:
+  | email |*
+  | a@    |
+  When someone submits "unsubscribe/code=%code&qid=NEWZZB" with:
   | why   | comments | email | qid  |*
   | other | yuck     | b@    | .ZZB |
   Then we redirect to "empty"
-  And we say "status": "thank tell|acct deleted|return welcome"
+  And we say "status": "thank tell"
+  And members have:
+  | uid  | fullName | flags                         |*
+  | .ZZB | Bea Two  | member,ok,confirmed,ided,debt |
