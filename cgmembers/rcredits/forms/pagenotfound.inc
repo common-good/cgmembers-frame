@@ -23,7 +23,7 @@ function formPageNotFound($form, &$sta, $arg = '') {
   if ($mya) {
     if (!$page) return go('dashboard');
     if (in(substr($page, -4), '.jpg jpeg .png')) {
-      r\tellAdmin('page not found', compact('page'));
+      r\tellTech('page not found', compact('page'));
     } else return go('dashboard', $subtext);
   }
   

@@ -331,7 +331,7 @@ function transactions($params) {
   }
 
   if (!$anyProof) { // bad proof
-    r\tellAdmin('bad proof', compact(ray('version actorId amount otherId created offline')));
+    r\tellTech('bad proof', compact(ray('version actorId amount otherId created offline')));
     if (test()) f('t.output', "Wanted proof: $testProofWanted or $testProofWantedUndo or $testProofWantedPay or $testProofWantedPayUndo, got: $gotProof");
     return badTx($a, $params, t('bad proof'), X_SYNTAX);
   }
@@ -700,7 +700,7 @@ function keepBadTx($a, $info, $msg) {
   $by = $mya->proSe ? '' : t(' (agent %agent)', 'agent', $mya->agentA->fullName);
   $dpy = ray('name account amount created by', $a ? $a->fullName : t('UNKNOWN'), $a ? $a->mainQid : '', u\fmtAmt(abs($amount)), fmtDt($created), $by); // a payment's amount is negative
   if ($offline) $mya->tell("bad forced tx|$msg", $dpy);
-  r\tellAdmin("bad forced tx|$msg", $info + $dpy);
+  r\tellTech("bad forced tx|$msg", $info + $dpy);
 }
 
 /**

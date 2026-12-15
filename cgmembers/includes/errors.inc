@@ -109,7 +109,7 @@ function handleError($level, $msg, $file, $line, $trace = NULL) {
   
   if (isPRODUCTION and (!$mya or !$mya->admCode)) {
     $msg = strtr($msg . $traceMsg, ['&nbsp;' => '', '<br>' => '', '&gt;' => '>']) . print_r($_SERVER, TRUE);
-    mail(R_ADMIN_EMAIL, t('%PROJECT ' . $title), $msg);
+    mail(TECH_EMAIL, t('%PROJECT ' . $title), $msg);
     if (!$nasty) return;
     if ($channel == TX_WEB) return w\softErr(tr('crash msg'));
 /**/die();

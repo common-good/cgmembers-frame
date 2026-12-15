@@ -47,7 +47,7 @@ function notifyTxRelations($a, $index, array $subs, $type) {
       try {
         r\rMail($index, $other, $subs, nni($subs, 'reply') ?: 'ctty');
       } catch (\Throwable $e) {
-        r\tellAdmin('tx-notify-email-failed', ray('to err', $other->email, $e->getMessage()));
+        r\tellTech('tx-notify-email-failed', ray('to err', $other->email, $e->getMessage()));
       }
     }
 
@@ -55,7 +55,7 @@ function notifyTxRelations($a, $index, array $subs, $type) {
       try {
         twilioSend($other->phone, txNotifyBodyForSms($subs, $type));
       } catch (\Throwable $e) {
-        r\tellAdmin('tx-notify-sms-failed', ray('to err', $other->phone, $e->getMessage()));
+        r\tellTech('tx-notify-sms-failed', ray('to err', $other->phone, $e->getMessage()));
       }
     }
   }

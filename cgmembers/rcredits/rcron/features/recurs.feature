@@ -161,7 +161,7 @@ Scenario: A second recurring payment from a non-member by card fails
   | xid | created | completed | amount | payee | pid | bankAccount | isSavings |*
   | 2   | %now-8d | %now-8d   | 10     | .ZZC  | 123 | %NUL        | %NUL      |
   When cron runs "recurs"
-  Then we tell admin "Stripe charge failed" with subs:
+  Then we tell tech "Stripe charge failed" with subs:
   | amount |*
   | 10     |
   And we email "cc-payment-failed" to member "9@example.com" with subs:

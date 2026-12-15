@@ -145,7 +145,7 @@ function photoUpload($uid = '', $sid = '') {
   if (!$what) return w\photoRet(t('That is not an image file.'));
   
   list ($actualW, $actualH, $type, $zotAttr) = $what;
-  if ($actualW != $w0 or $actualH != $h0) r\tellAdmin('photo problem?', $_POST + compact('actualW', 'actualH', 'uid'));
+  if ($actualW != $w0 or $actualH != $h0) r\tellTech('photo problem?', $_POST + compact('actualW', 'actualH', 'uid'));
   if (!(imagetypes() & $type)) return w\photoRet(t('That image format is not recognized.'));
   $ext = image_type_to_extension($type, FALSE);
   $func = 'imagecreatefrom' . ($ext == 'bmp' ? 'wbmp' : $ext);

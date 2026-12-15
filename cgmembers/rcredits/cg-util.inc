@@ -500,7 +500,7 @@ function post($url, $content = FALSE, $responseFormat = 'raw', $extra_headers = 
   } else $postResponse = FALSE;
 
   if ($postResponse === FALSE) {
-    r\tellAdmin("$method $url failed");
+    r\tellTech("$method $url failed");
     return FALSE;
   }
   
@@ -897,7 +897,7 @@ function decryIf($type, $s) {return crypted($type, $s) ? decry($type, $s) : $s;}
 
 function decry($type, $data, $pwInstead = '') {
   global $mya, $cryTest;
-  if ($type == 'V' and !t\deCryVok()) {r\tellAdmin(t('deCry(V) by non-super') . (nn($cryTest) == 'test' ? pr($mya) : trace())); return NULL;}
+  if ($type == 'V' and !t\deCryVok()) {r\tellTech(t('deCry(V) by non-super') . (nn($cryTest) == 'test' ? pr($mya) : trace())); return NULL;}
   return ($type == 'D' or u\starts($data, CRYPT_FLAG)) ? cry($type, $data, TRUE, $pwInstead) : $data;
 }
 
@@ -1039,7 +1039,7 @@ function randomString($len = 16, $choices = '') {
 function badName(&$name) {
 //  $name = preg_replace('/[\x00-\x1F\x7F-\xA0\xAD]/u', '', $name);
 /*if ($name and !ctype_print($name)) {
-    r\tellAdmin('bad char', ray('name trace', bin2hex($name), trace()));
+    r\tellTech('bad char', ray('name trace', bin2hex($name), trace()));
     return 'illegal char';
   } */
   if (empty($name)) return '';
@@ -1140,7 +1140,7 @@ function getLocus($q, $city = '', $state = '', $zip = '') {
   
 /*
   $params = ray('street city state', $address, $city, r\realState($state)); // US Census
-  if (!$matches = (array) @$res->result->addressMatches) return r\tellAdmin(t('setLocus <%a>returned</a> no matches', 'a', w\atag($url))); // US Census
+  if (!$matches = (array) @$res->result->addressMatches) return r\tellTech(t('setLocus <%a>returned</a> no matches', 'a', w\atag($url))); // US Census
   $coods = @$matches[0]->coordinates;
   $coods = [$coods->y, $coods->x];
   */
@@ -1149,7 +1149,7 @@ function getLocus($q, $city = '', $state = '', $zip = '') {
   } catch (\Exception $e) { }
   
   if (!nn($res) or !$res = u\dejsonize($res, FALSE) or !is_object($res)) {
-    r\tellAdmin(t('setLocus <%a>failed</a>', '_a', w\atag(nn($url))), compact('res'));
+    r\tellTech(t('setLocus <%a>failed</a>', '_a', w\atag(nn($url))), compact('res'));
     return $none;
   }
 
