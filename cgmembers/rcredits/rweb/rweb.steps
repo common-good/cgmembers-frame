@@ -2628,12 +2628,17 @@ function varEncrypts($var, $ray) {
  * var (ARG) Pencrypts: (ARG)
  *
  * in: MAKE unsubscribe AMemberClicksAnUnsubscribeLink
+ *     MAKE unsubscribe SomeoneChangesTheAccountInTheirOwnUnsubscribeLink
  *     MAKE unsubscribe AMemberFollowsThroughOnUnsubscribing
+ *     MAKE unsubscribe SomeoneChangesTheAccountInTheFormOfTheirOwnUnsubscribeLink
  */
 function varPencrypts($var, $ray) {
   global $testOnly, $testVars;
-  if ($ok = varEncrypts($var, $ray) and !$testOnly) $testVars[$var] = CRYPT_FLAG . $testVars[$var];
-  return $ok;
+  $ray = $ray[0];
+  t\fixData($ray);
+  t\fixTestVars($ray);
+  $want = u\cry('P', count($ray) == 1 ? reset($ray) : u\jsonize($ray)); // a lone value as an email's unsubscribe link codes it
+  return $testOnly ? t\eq(t('test Var'), nni($testVars, $var), $want) : ($testVars[$var] = $want or true);
 }
 
 /**
