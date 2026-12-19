@@ -1561,3 +1561,53 @@ function thatRequestUsesTheAppToken() {
   require_once R_ROOT . '/forms/cgpay/token.inc';
   return (bool) \CG\Web\appSlide($testTokenRow);
 }
+
+/**
+ * member (ARG) was sent (ARG) sign-in codes today
+ *
+ * in: MAKE cgpaysignin TheNodeAppAsksToSendASigninPasscodeToAnAccountThatHadManyToday
+ */
+function memberWasSentSigninCodesToday($id, $n) {
+  global $testOnly; if ($testOnly) return FALSE;
+  for ($i = 0; $i < $n; $i++) \flood_register_event('cgpay_send_signin', DAY_SECS, t\uid($id));
+  return TRUE;
+}
+
+/**
+ * member (ARG) has an old-style hash of password (ARG)
+ *
+ * in: MAKE cgpaysignin TheNodeAppStoresANewHashAfterASigninWithAnOlderKindOfHash
+ *     MAKE cgpaysignin TheNodeAppsNewHashIsNotStoredOnceThePasswordHasChanged
+ */
+function memberHasAnOldstyleHashOfPassword($id, $pw) {return t\oldPassHash($id, $pw);}
+
+/**
+ * var (ARG) is the password hash of (ARG)
+ *
+ * in: MAKE cgpaysignin TheNodeAppStoresANewHashAfterASigninWithAnOlderKindOfHash
+ *     MAKE cgpaysignin TheNodeAppsNewHashIsNotStoredOnceThePasswordHasChanged
+ *     MAKE cgpaysignin TheNodeAppsNewHashMustBeArgonid
+ */
+function varIsThePasswordHashOf($var, $id) {
+  global $testOnly, $testVars; if ($testOnly) return FALSE;
+  return (bool) $testVars[$var] = db\get('pass', 'users', ['uid' => t\uid($id)]);
+}
+
+/**
+ * var (ARG) is a new hash of password (ARG)
+ *
+ * in: MAKE cgpaysignin TheNodeAppStoresANewHashAfterASigninWithAnOlderKindOfHash
+ *     MAKE cgpaysignin TheNodeAppsNewHashIsNotStoredOnceThePasswordHasChanged
+ */
+function varIsANewHashOfPassword($var, $pw) {
+  global $testOnly, $testVars; if ($testOnly) return FALSE;
+  return (bool) $testVars[$var] = r\passHash($pw);
+}
+
+/**
+ * member (ARG) password hash is (ARG)
+ *
+ * in: TEST cgpaysignin TheNodeAppStoresANewHashAfterASigninWithAnOlderKindOfHash
+ *     TEST cgpaysignin TheNodeAppsNewHashIsNotStoredOnceThePasswordHasChanged
+ */
+function memberPasswordHashIs($id, $kind) {return t\passHashIs($id, $kind);}

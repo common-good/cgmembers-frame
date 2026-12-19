@@ -233,6 +233,7 @@ function uidTables() {
     'app_migrations:account:D',
     'app_tokens:uid:D',
     'device_trust:uid:D',
+    'signin_codes:uid:D',
     'changes:rid:D', // sometimes rid is a uid
     'changes:changedBy:D',
     'grants:uid',
