@@ -66,6 +66,17 @@ Scenario: The node app asks to email a sign-in passcode
   | nonce    |*
   | 12345678 |
 
+Scenario: The node app asks to text a sign-in passcode
+  When cgpay posts "send-code" with:
+  | uid  | code     | purpose | channel |*
+  | .ZPB | 12345678 | signin  | sms     |
+  Then we reply "ok" with JSON:
+  | channel |*
+  | email   |
+  And we email "confirm-signin" to member ".ZPB" with subs:
+  | nonce    |*
+  | 12345678 |
+
 Scenario: The node app asks to email a reset code
   When cgpay posts "send-code" with:
   | uid  | code   | purpose | channel |*
@@ -173,6 +184,15 @@ Scenario: The node app looks up a real company card
   Then we reply "ok" with JSON values:
   | uid  | ok | mfa | actFor | demo |*1
   | .ZPB | 1  | 1   | .ZPC   | 0    |
+
+Scenario: The node app looks up a real personal card
+  Given var "card" is the "real" card of ".ZPB"
+  When cgpay posts "card-lookup" with:
+  | qr    |*
+  | %card |
+  Then we reply "ok" with JSON values:
+  | uid  | ok | actFor | demo |*1
+  | .ZPB | 1  | .ZPB   | 0    |
 
 Scenario: The node app looks up a test card on a server that is not demo
   Given var "card" is the "test" card of ".ZPB"

@@ -1,6 +1,7 @@
 <?php
 namespace CG\Web;
 use CG as r;
+use CG\Db as db;
 use CG\Util as u;
 
 require_once __DIR__ . '/token.inc';

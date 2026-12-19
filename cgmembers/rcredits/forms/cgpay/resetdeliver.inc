@@ -1,5 +1,7 @@
 <?php
 namespace CG\Web;
+use CG as r;
+use CG\Util as u;
 
 require_once __DIR__ . '/sendcode.inc';
 
