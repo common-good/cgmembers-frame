@@ -1,12 +1,19 @@
-Feature: CGPay whoami messages
+Feature: CGPay whoami
 AS a member
-I WANT the messages PHP leaves for me to show on the node page I land on
-SO I see them in context, for example after PHP sends me to the dashboard.
+I WANT the node pages to know who I am, which accounts I may switch to, and the messages PHP leaves for me
+SO the account menu can change account, and I see messages in context, for example after PHP sends me to the dashboard.
 
 Setup:
   Given members:
   | uid  | fullName | flags                                |*
   | .ZPB | Bea Two  | member,confirmed,ok,carded,ided,debt |
+  | .ZPA | Abe One  | ok                                   |
+  | .ZPC | Citre    | ok,co                                |
+  | .ZPE | Eli Five | ok,admin                             |
+  And these "u_relations":
+  | main | agent | num | permission |*
+  | .ZPC | .ZPB  |   1 | manage     |
+  And member ".ZPE" has admin permissions: "seeAccts"
   And session "live" belongs to member ".ZPB"
 
 # Rule: node gets the waiting messages once, as plain text
@@ -52,3 +59,42 @@ Scenario: Messages with markup reach node as plain text
   Then reply list "messages" is:
   | type   | text            |*
   | status | Go now & see it |
+
+# Rule: node gets the accounts the member may switch to, as the member site's account selector shows them
+
+Scenario: A member who manages a company gets both accounts
+  When cgpay posts "whoami" with:
+  | ssid |*
+  | live |
+  Then reply list "accounts" is:
+  | qid    | name    |*
+  | NEWZPB | Bea Two |
+  | NEWZPC | Citre   |
+  And reply "search" is "false"
+
+Scenario: A member acting for the company gets the same accounts
+  Given session "live" acts for account ".ZPC"
+  When cgpay posts "whoami" with:
+  | ssid |*
+  | live |
+  Then reply list "accounts" is:
+  | qid    | name    |*
+  | NEWZPB | Bea Two |
+  | NEWZPC | Citre   |
+
+Scenario: A member with one account gets just that one
+  Given session "abe" belongs to member ".ZPA"
+  When cgpay posts "whoami" with:
+  | ssid |*
+  | abe  |
+  Then reply list "accounts" is:
+  | qid    | name    |*
+  | NEWZPA | Abe One |
+
+Scenario: An admin who sees all accounts switches by search instead of a list
+  Given session "eli" belongs to member ".ZPE"
+  When cgpay posts "whoami" with:
+  | ssid |*
+  | eli  |
+  Then reply list "accounts" is empty
+  And reply "search" is "true"
