@@ -19,6 +19,13 @@ Scenario: A member clicks the profile photo
   Then we show "" with:
   | Abe One |
   | Our Pub |
+  And we show link "Our Pub" to change to account ".ZZC"
+  And we show no link to change to account ".ZZA"
+
+Scenario: A company agent clicks the profile photo
+  When member "C:A" visits page "accounts"
+  Then we show link "Abe One" to change to account ".ZZA"
+  And we show no link to change to account ".ZZC"
 
 Scenario: A member changes account
   When member "A" visits page "change-account/acct=NEWZZC"
