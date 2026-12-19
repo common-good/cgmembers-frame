@@ -775,6 +775,80 @@ function expiredScopesAre($want) {
 }
 
 /**
+ * config file (ARG) has: (ARG)
+ *
+ * in: MAKE configlocal ALocalFileChangesSomeSettings
+ *     MAKE configlocal WithoutALocalFileTheSharedConfigIsUsedAsItIs
+ *     MAKE configlocal ALocalFileThatChangesTheStageIsRefused
+ *     MAKE configlocal ALocalFileThatIsNotValidJSONIsRefused
+ */
+function configFileHas($name, $rows = NULL) {
+  global $testOnly; if ($testOnly) return FALSE;
+  return configFileIs($name, json_encode($rows[0]));
+}
+
+/**
+ * the config is read from (ARG) and (ARG)
+ *
+ * in: MAKE configlocal ALocalFileChangesSomeSettings
+ *     MAKE configlocal WithoutALocalFileTheSharedConfigIsUsedAsItIs
+ *     MAKE configlocal ALocalFileThatChangesTheStageIsRefused
+ *     MAKE configlocal ALocalFileThatIsNotValidJSONIsRefused
+ */
+function theConfigIsReadFromAnd($flnm, $localFlnm) {
+  global $testOnly, $testConfig; if ($testOnly) return FALSE;
+  $testConfig = \configRead(t\configFlnm($flnm), t\configFlnm($localFlnm));
+  return TRUE;
+}
+
+/**
+ * read config (ARG) is (ARG)
+ *
+ * in: TEST configlocal ALocalFileChangesSomeSettings
+ *     TEST configlocal WithoutALocalFileTheSharedConfigIsUsedAsItIs
+ */
+function readConfigIs($k, $want) {
+  global $testOnly, $testConfig; if (!$testOnly) return FALSE;
+  if (is_array($testConfig)) return t\eq("config $k", $want, $testConfig[$k] ?? NULL);
+  t\output('Config refused: ' . $testConfig);
+  return FALSE;
+}
+
+/**
+ * there is no config file (ARG)
+ *
+ * in: MAKE configlocal WithoutALocalFileTheSharedConfigIsUsedAsItIs
+ */
+function thereIsNoConfigFile($name) {
+  global $testOnly; if ($testOnly) return FALSE;
+  if (file_exists($f = t\configFlnm($name))) unlink($f);
+  return TRUE;
+}
+
+/**
+ * the config is refused with (ARG)
+ *
+ * in: TEST configlocal ALocalFileThatChangesTheStageIsRefused
+ *     TEST configlocal ALocalFileThatIsNotValidJSONIsRefused
+ */
+function theConfigIsRefusedWith($why) {
+  global $testOnly, $testConfig; if (!$testOnly) return FALSE;
+  if (is_string($testConfig) and strhas($testConfig, $why)) return TRUE;
+  t\output('Config not refused with "' . $why . '": ' . pr($testConfig));
+  return FALSE;
+}
+
+/**
+ * config file (ARG) is (ARG)
+ *
+ * in: MAKE configlocal ALocalFileThatIsNotValidJSONIsRefused
+ */
+function configFileIs($name, $text) {
+  global $testOnly; if ($testOnly) return FALSE;
+  return file_put_contents(t\configFlnm($name), $text) !== FALSE;
+}
+
+/**
  * session (ARG) belongs to member (ARG)
  *
  * in: MAKE sessioncookies Setup

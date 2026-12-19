@@ -1780,6 +1780,11 @@ function SERVER($key, $value = NULL) {
 }
 
 /**
+ * Return the path of a scenario's config file with this name (see config-local.feature).
+ */
+function configFlnm($name) {return sys_get_temp_dir() . "/cg-test-config-$name.json";}
+
+/**
  * Set a config.json value for the rest of the scenario (clear() puts the file's values back).
  */
 function configIs($k, $v) {global $configRay; $configRay[$k] = $v; return TRUE;}
