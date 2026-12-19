@@ -59,7 +59,7 @@ X
     $foodId = r\foodFundId();
     if ($recurs = db\get('id,period,amount', 'tx_timed', 't.from=:payer AND t.to=:foodId AND t.end IS NULL', ray('from foodId', $mya->id, $foodId))) {
       extract($recurs);
-      $recurs = hidFld(serialize($recurs));
+      $recurs = hidFlds($recurs);
       $replaces = t('donation replaces', 'period amt', $oftens[$period], u\fmtAmt($amount));
       $period0 = $period;
       $amount += 0;
@@ -122,7 +122,7 @@ function formFood_submit($form, &$sta) {
   } elseif ($food) {say(t('%pctGift is unchanged.', compact('pctGift')));}
   
   if ($recurs) {
-    extract(just('id period amount', unser($recurs)), EXTR_PREFIX_ALL, 'x');
+    extract(just('id period amount', hidFlds($sta, 'recurs'), NULL), EXTR_PREFIX_ALL, 'x');
     if ($x_period != $period or $x_amount != $amount) {
       db\update('tx_timed', ray('id end', $x_id, now()), 'id');
       say(t('Your previous recurring contribution has been canceled.'));
