@@ -1561,3 +1561,10 @@ function thatRequestUsesTheAppToken() {
   require_once R_ROOT . '/forms/cgpay/token.inc';
   return (bool) \CG\Web\appSlide($testTokenRow);
 }
+
+/**
+ * selling: (ARG)
+ *
+ * in: MAKE cgpaypay Setup
+ */
+function selling($selling) {return t\selling($selling);}
