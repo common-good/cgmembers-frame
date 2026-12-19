@@ -845,7 +845,18 @@ function theConfigIsRefusedWith($why) {
  */
 function configFileIs($name, $text) {
   global $testOnly; if ($testOnly) return FALSE;
+  thereIsNoConfigFile($name); // a scenario may have left it unreadable
   return file_put_contents(t\configFlnm($name), $text) !== FALSE;
+}
+
+/**
+ * config file (ARG) cannot be read
+ *
+ * in: MAKE configlocal ALocalFileThatCannotBeReadIsRefused
+ */
+function configFileCannotBeRead($name) {
+  global $testOnly; if ($testOnly) return FALSE;
+  return configFileIs($name, '{}') and chmod(t\configFlnm($name), 0);
 }
 
 /**

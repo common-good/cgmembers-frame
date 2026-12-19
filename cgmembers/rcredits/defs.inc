@@ -905,9 +905,10 @@ function configRead($flnm, $localFlnm = '') {
   $read = function ($f) {return json_decode(iconv('ISO-8859-1', 'UTF-8', file_get_contents($f)));};
   $res = (array) $read($flnm);
   if (!$localFlnm or !file_exists($localFlnm)) return $res;
+  if (!is_readable($localFlnm)) return 'The local config file cannot be read: ' . $localFlnm;
   if (!is_object($local = $read($localFlnm))) return 'The local config file is not valid JSON: ' . $localFlnm;
   if (property_exists($local, 'stage')) return 'The local config file may not change the stage: ' . $localFlnm;
-  return array_merge($res, (array) $local);
+  return array_replace($res, (array) $local);
 }
 
 /**

@@ -46,3 +46,11 @@ Scenario: A local file that is not valid JSON is refused
   And config file "local" is "{cgpayUrl: oops"
   When the config is read from "shared" and "local"
   Then the config is refused with "not valid JSON"
+
+Scenario: A local file that cannot be read is refused
+  Given config file "shared" has:
+  | stage | cgpayUrl |*
+  | main  |          |
+  And config file "local" cannot be read
+  When the config is read from "shared" and "local"
+  Then the config is refused with "cannot be read"
