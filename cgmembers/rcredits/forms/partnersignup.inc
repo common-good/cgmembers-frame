@@ -54,7 +54,7 @@ function signedContract($code, &$sta = '') {
   $pagePartner = $pA->id; // tell page.html to use the partner's branding
   if (!$cgAccount or !$mya = cgA($cgAccount)) return softErr(t('You have already completed your signup with ') . $partnerName);
   
-  $myid = hidFld($mya->id);
+  $myid = hidFld(seal(['myid' => $mya->id]));
   $mya->stepDone('verifyemail');
   
   if (!file_exists(contractFlnm($customer))) fillContract($pA->name, $info, [], TRUE); // only if first time clicking the link
@@ -100,7 +100,8 @@ function formPartnerSignup_validate($form, &$sta, $args = '') {
   if (!checkBankAccount($sta)) return;
   if (nn($sta['input']['city2'])) { // solar1, so extra fields
     extract(u\normalizeCase(just($normals = 'fullName address2 city2', $sta['input'])));
-    extract(just('email phone state2 zip2 years months myid', $sta['input']));
+    extract(just('email phone state2 zip2 years months', $sta['input']));
+    $myid = nni(unseal(nni($sta['input'], 'myid')), 'myid');
 
     if ($err = u\badName($fullName)) return say($err, ['field' => 'fullName'], 'fullName');
     $mya = r\acct($myid); // shortname uses this
@@ -124,7 +125,8 @@ function formPartnerSignup_validate($form, &$sta, $args = '') {
 function formPartnerSignup_submit($form, &$sta) {
   global $mya;
   
-  extract(just('routingNumber bankAccount processor data myid', $sta['input'], NULL));
+  extract(just('routingNumber bankAccount processor data', $sta['input'], NULL));
+  $myid = nni(unseal(nni($sta['input'], 'myid')), 'myid');
   extract(just('info pid', $data ? unserialize($data) : [], NULL));
   if (!$pid or !$pA = r\acct($pid)) return partnerErr('no partner account');
   if (!$myid or !$mya = r\acct($myid)) return partnerErr('no customer account');
@@ -472,7 +474,7 @@ X
   $months = intFld(BARE, [t('Months')], suffix(t('&nbsp months')));
   $tenure = fieldSet('tenure2', compact('years', 'months'), t('How long:'), t('How long have you been at your current address (roughly)'));
   $owns = radiosFld('', '', required(-1), [t('Rent'), t('Own')]);
-  $myid = hidFld($mya->id);
+  $myid = hidFld(seal(['myid' => $mya->id]));
 
   jsx('contact');
 

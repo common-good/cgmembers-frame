@@ -125,6 +125,20 @@ Scenario: A member tries to reset a password to a weak one
   | Passw0rd!|
   Then we say "error": "weak pass"
 
+Scenario: A reset link sets the password of its own account only
+  Given members:
+  | uid  | fullName | pass | email | flags  |*
+  | .ZZB | Bea Two  | b1   | b@    | member |
+  And next random code is "wHatEveR"
+  And member "?" completes form "settings/password" with values:
+  | qid           |*
+  | a@example.com |
+  When member "?" confirms form "reset/qid=NEWZZA&code=wHatEveR" with values:
+  | pw              | uid  |*
+  | Tq8-vRw2#nZp5Lk | .ZZB |
+  Then member ".ZZB" password is set to "b1"
+  And member ".ZZA" password is set to "a1"
+
 Scenario: A member clicks a link to reset password with wrong code
   Given next random code is "wHatEveR"
   And member "?" completes form "settings/password" with values:
