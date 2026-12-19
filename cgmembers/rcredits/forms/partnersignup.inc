@@ -85,7 +85,7 @@ X
 
   $processor = radiosFld(t('Payment Processor:'), '', required(0), [PROJECT, t('Standard ACH')]);
   
-  $data = hidFld(serialize(compact(ray('info pid'))));
+  $data = hidFld(seal(compact(ray('info pid'))));
   $submit = t('Submit');
   
   return cgForm(compact(ray('title subtext routingNumber bankAccount midtext processor submit data myid')));
@@ -101,7 +101,7 @@ function formPartnerSignup_validate($form, &$sta, $args = '') {
   if (nn($sta['input']['city2'])) { // solar1, so extra fields
     extract(u\normalizeCase(just($normals = 'fullName address2 city2', $sta['input'])));
     extract(just('email phone state2 zip2 years months', $sta['input']));
-    $myid = nni(unseal(nni($sta['input'], 'myid')), 'myid');
+    if (!$myid = nni(unseal(nni($sta['input'], 'myid')), 'myid')) return partnerErr('no customer account');
 
     if ($err = u\badName($fullName)) return say($err, ['field' => 'fullName'], 'fullName');
     $mya = r\acct($myid); // shortname uses this
@@ -127,7 +127,7 @@ function formPartnerSignup_submit($form, &$sta) {
   
   extract(just('routingNumber bankAccount processor data', $sta['input'], NULL));
   $myid = nni(unseal(nni($sta['input'], 'myid')), 'myid');
-  extract(just('info pid', $data ? unserialize($data) : [], NULL));
+  extract(just('info pid', unseal($data), NULL));
   if (!$pid or !$pA = r\acct($pid)) return partnerErr('no partner account');
   if (!$myid or !$mya = r\acct($myid)) return partnerErr('no customer account');
   r\setAcct($mya, $sta); // part way through, so gotta sign back in
@@ -450,7 +450,7 @@ X
 
 //  $bankInfo = fieldSet(BARE . 'bankInfo', compact(ray('midtext2 routingNumber bankAccount sorch')));
   
-  $data = hidFld(serialize(compact(ray('info pid'))));
+  $data = hidFld(seal(compact(ray('info pid'))));
   $submit = t('Submit');
 
   // additions for Solar One
