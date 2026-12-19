@@ -2209,6 +2209,16 @@ function monthChoices($title, $things, $params = []) {
  */
 function hidFlds($ray, $k = '') {return $k ? unserialize(unplain($ray['input'][$k])) : hidFld(plain(serialize($ray)));}
 
+/**
+ * Return the array as text a page can carry and give back: readable, but signed, so a changed copy is refused by unseal().
+ */
+function seal($ray) {$s = base64_encode(serialize($ray)); return "$s." . drupal_hmac_base64($s, sealKey());}
+function unseal($s) {
+  list ($data, $mac) = explode('.', is_string($s) ? $s : '', 2) + ['', ''];
+  return ($mac !== '' and hash_equals(drupal_hmac_base64($data, sealKey()), $mac) and is_array($ray = unserialize(base64_decode($data), ['allowed_classes' => FALSE]))) ? $ray : [];
+}
+function sealKey() {return 'seal' . drupal_get_private_key() . drupal_get_hash_salt();}
+
 function focusOn($focusFieldName) {
   u\EXPECT(!empty($focusFieldName), 'focus on null');
   $focusFieldName = str_replace('_', '-', $focusFieldName);

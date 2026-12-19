@@ -32,7 +32,7 @@ function formResetPassword($form, &$sta, $args = '') {
   $passFlds = w\pickPassword(TRUE, REQ);
   $submit = t('Submit');
   
-  $uid = hidFld($uid);
+  $uid = hidFld(seal(['uid' => $mya->id]));
 
   return cgform(compact(ray('title subtext uid')) + $passFlds + compact('submit'));
 }
@@ -41,7 +41,8 @@ function formResetPassword_validate($form, &$sta) {return formChangePassword_val
 
 function formResetPassword_submit($form, &$sta) {
   global $mya;
-  extract(just('pw uid', $sta['input']));
+  extract(just('pw', $sta['input']));
+  if (!$uid = nni(unseal(nni($sta['input'], 'uid')), 'uid')) return w\softErr(t('There was a problem with that page request.'));
 
   $mya = r\setAcct($uid, $sta);
 
