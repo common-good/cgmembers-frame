@@ -65,7 +65,7 @@ function formVerifyId_submit($form, &$sta) {
   $mya->update('legalName dob yob', $legalName ?: $mya->fullName, $dob, date('Y', $dob)); // must precede ->verifySsn...
 
   if (nn($filedata)) {
-    r\tellAdmin('id to verify', unserialize($filedata));
+    r\tellAdmin('id to verify', unser($filedata));
   } else $mya->update(compact('federalId'));
 
   say(t('info saved'));
