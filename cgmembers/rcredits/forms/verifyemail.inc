@@ -64,7 +64,7 @@ function formVerifyEmail_validate($form, &$sta) {if (nni($sta['input'], 'showPas
 function formVerifyEmail_submit($form, &$sta) {
   global $mya;
   extract(just('pw', $sta['input'], NULL));
-  if (!$uid = nni(hidFlds($sta, 'uid'), 'uid')) return w\softErr(t('There was a problem with that page request.'));
+  if (!$uid = nni(hidFlds($sta, 'uid'), 'uid')) return w\badPage();
 
   $mya = r\setAcct($uid, $sta);
 

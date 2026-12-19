@@ -42,7 +42,7 @@ function formResetPassword_validate($form, &$sta) {return formChangePassword_val
 function formResetPassword_submit($form, &$sta) {
   global $mya;
   extract(just('pw', $sta['input']));
-  if (!$uid = nni(hidFlds($sta, 'uid'), 'uid')) return w\softErr(t('There was a problem with that page request.'));
+  if (!$uid = nni(hidFlds($sta, 'uid'), 'uid')) return w\badPage();
 
   $mya = r\setAcct($uid, $sta);
 

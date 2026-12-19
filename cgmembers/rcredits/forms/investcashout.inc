@@ -34,7 +34,8 @@ function formInvestCashout_submit($form, &$sta) {
   global $mya; $clubid = $mya->id; // the signed-in club's own members only
   
   extract(just('method', $sta['input'], NULL));
-  extract(just('avail total', hidFlds($sta, 'hid'), 0));
+  if (!$hid = hidFlds($sta, 'hid')) return w\badPage();
+  extract(just('avail total', $hid, 0));
   $icA = r\acct($clubid);
   $pct = ($partial = $method) ? min(1, $avail / $total) : 1;
   $count = $sum = 0;

@@ -55,7 +55,7 @@ function formMessage_validate($form, &$sta) {
 
 function formMessage_submit($form, &$sta) {
   extract(just('subject message secret expires', $sta['input'], NULL));
-  $fromQid = nni(hidFlds($sta, 'fromQid'), 'fromQid');
+  if (!$fromQid = nni(hidFlds($sta, 'fromQid'), 'fromQid')) return w\badPage();
   $fileData = nni($sta, 'fileData');
   global $base_url;
   
