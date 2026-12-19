@@ -100,7 +100,7 @@ function formTx_validate($form, &$sta) {
     if ($ckDate and $err = u\badDate($ckDate)) return txErr($err, 'ckDate');
   }
   
-  if ([$err, $k] = txBad($sta['input'])) return txErr($err, $k);
+  if ($bad = txBad($sta['input'])) return txErr(...$bad);
   u\preray(compact(ray('fullName zip phone ckDate')), $sta['input']);
 }
 

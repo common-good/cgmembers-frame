@@ -32,7 +32,7 @@ function cgpayPay() {
   if (!$a = r\acct((int) $uid) or $a->id == $mya->id or ($paying and !$a->ok)) return payReply(FALSE, t('That account is not one you can %intent.', compact('intent')), 'uid');
 
   $tx = just('amount start end period isGift isLoan', $in, NULL) + ['periods' => (int) $periods, 'purpose' => trim($purpose), 'paying' => $paying];
-  if ([$err, $k] = txBad($tx)) return payReply(FALSE, tr($err), $k);
+  if ($bad = txBad($tx)) return payReply(FALSE, tr($bad[0]), $bad[1]);
   [$ok, $msg] = txSend($tx, $a->id);
   return payReply($ok, $msg);
 }
