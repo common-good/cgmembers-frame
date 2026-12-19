@@ -24,7 +24,6 @@ function menu($submenu = '') {
 
     'tx/charge' => ['call', t('Charge'), 'Tx 1 2', 'sell ok'],
     'tx/charge/invoices' => ['sub', t('Upload Invoices'), 'InvoiceUpload', 'co sell ok'],
-    'tx/charge/nonmember' => ['call', t('Charge Nonmember'), 'TxNonmember', 'sell ok'],
     
     'tx/receipt' => ['call', t('Receipt'), 'Tx 1 2', 'sell ok'],
     'tx/undo' => ['call', t('Receipt'), 'Tx 1 2', 'sell ok'],
