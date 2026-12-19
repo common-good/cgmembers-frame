@@ -48,7 +48,7 @@ X
     $ourShares = item(t('%shares (at %price)', 'shares price', number_format($shares), u\fmtAmt($price)), t('Current Shares:'));
   } else $ourShares = item(u\fmtAmt($shares), t('Current Loan'));
   $shares = numFld($shares ? "$buyOrSell:" : "$amtToBuy:", $amtTip, required());
-  $old = hidFld(serialize(compact(ray('vestid coid clubqid types count'))));
+  $old = hidFlds(compact('vestid'));
 
   return cgform(compact(ray('title subtext ourShares selling shares submit old')));
 }
@@ -60,16 +60,19 @@ function formInvestBuySell_validate($form, &$sta) {
 }
 
 function formInvestBuySell_submit($form, &$sta) {
-  extract(just('shares old', $sta['input']));
-  extract(just('vestid coid clubqid types count', unser($old)));
+  global $mya; $clubid = $mya->id;
+  extract(just('shares', $sta['input']));
+  extract(just('vestid', hidFlds($sta, 'old'), 0));
+  if (!$res = db\get('coid,types,price', 'r_investments', compact(ray('vestid clubid')))) return w\go('/page-not-found'); // this club's own investment only
+  extract($res);
+  $clubqid = r\qid($clubid);
   
   $equity = ($types[0] == 'D');
   $type = $equity ? t('investment') : t('loan');
-  $price = db\get('price', 'r_investments', compact('vestid'));
   $total = round($shares * $price, 2);
   $sharesDpy = number_format($shares, 0);
   $priceDpy = u\fmtAmt($price);
-  $clubA = r\acct($clubqid);
+  $clubA = r\acct($clubid);
   $coA = r\acct($coid);
   
   $DBTX = \db_transaction();

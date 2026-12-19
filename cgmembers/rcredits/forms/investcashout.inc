@@ -25,16 +25,16 @@ function formInvestCashout($form, &$sta, $args = '') {
   $method = $avail < $total ? w\radiosFld(t('Method:'), '', ray('inline', TRUE), [t('Oldest Request First'), t('Partial Cashout for All')]) : NULL;
   $submit = t('Cash Them Out');
   $back = backButton();
-  $hid = hidFld(serialize(compact(ray('clubid avail total'))));
+  $hid = hidFlds(compact(ray('avail total')));
   
   return cgform(compact(ray('back title available requests method submit hid')));
 }
 
 function formInvestCashout_submit($form, &$sta) {
-  global $mya;
+  global $mya; $clubid = $mya->id; // the signed-in club's own members only
   
-  extract(just('method hid', $sta['input'], NULL));
-  extract(just('clubid avail total', unser($hid)));
+  extract(just('method', $sta['input'], NULL));
+  extract(just('avail total', hidFlds($sta, 'hid'), 0));
   $icA = r\acct($clubid);
   $pct = ($partial = $method) ? min(1, $avail / $total) : 1;
   $count = $sum = 0;
