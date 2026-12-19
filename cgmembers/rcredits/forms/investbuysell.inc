@@ -62,7 +62,7 @@ function formInvestBuySell_validate($form, &$sta) {
 function formInvestBuySell_submit($form, &$sta) {
   global $mya; $clubid = $mya->id;
   extract(just('shares', $sta['input']));
-  extract(just('vestid', hidFlds($sta, 'old'), 0));
+  if (!$vestid = nni(hidFlds($sta, 'old'), 'vestid')) return w\badPage();
   if (!$res = db\get('coid,types,price', 'r_investments', compact(ray('vestid clubid')))) return w\go('/page-not-found'); // this club's own investment only
   extract($res);
   $clubqid = r\qid($clubid);

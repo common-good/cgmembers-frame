@@ -122,7 +122,8 @@ function formFood_submit($form, &$sta) {
   } elseif ($food) {say(t('%pctGift is unchanged.', compact('pctGift')));}
   
   if ($recurs) {
-    extract(just('id period amount', hidFlds($sta, 'recurs'), NULL), EXTR_PREFIX_ALL, 'x');
+    if (!$old = hidFlds($sta, 'recurs')) return w\badPage();
+    extract(just('id period amount', $old, NULL), EXTR_PREFIX_ALL, 'x');
     if ($x_period != $period or $x_amount != $amount) {
       db\update('tx_timed', ray('id end', $x_id, now()), 'id');
       say(t('Your previous recurring contribution has been canceled.'));
