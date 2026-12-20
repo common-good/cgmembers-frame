@@ -125,7 +125,7 @@ function formPartnerSignup_submit($form, &$sta) {
   global $mya;
   
   extract(just('routingNumber bankAccount processor data myid', $sta['input'], NULL));
-  extract(just('info pid', $data ? unserialize($data) : [], NULL));
+  extract(just('info pid', $data ? unser($data) : [], NULL));
   if (!$pid or !$pA = r\acct($pid)) return partnerErr('no partner account');
   if (!$myid or !$mya = r\acct($myid)) return partnerErr('no customer account');
   r\setAcct($mya, $sta); // part way through, so gotta sign back in

@@ -98,7 +98,7 @@ function formInvest_validate($form, &$sta) {
   
  // buy or sell
   if ($err = u\badAmount($amount, '>0')) return say($err, 'amount');
-  extract(just('request stake', unserialize($old)));
+  extract(just('request stake', unser($old)));
   u\setDft($request, 0);
 
   if (op($sta) == 'buy') {
@@ -115,7 +115,7 @@ function formInvest_submit($form, &$sta) {
   extract(just('signedBy old amount short reserve', $sta['input'], NULL));
   
   if ($signedBy) {
-    extract(just('clubid', unserialize($old)));
+    extract(just('clubid', unser($old)));
     db\insert('r_stakes', ray('uid clubid joined', $mya->id, $clubid, now()), 'stakeid');
     return say(t('now a member'));
   }
@@ -127,7 +127,7 @@ function formInvest_submit($form, &$sta) {
   }
   
   // buy or sell  
-  extract(just('stakeid clubid stake request requestedOut', unserialize($old)));
+  extract(just('stakeid clubid stake request requestedOut', unser($old)));
   if (test() and !nn($stakeid)) return say('no stakeid -- invest module may be disabled', 'err'); // keep tests from dying
 
   $buy = (op($sta) == 'buy');

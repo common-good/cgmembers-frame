@@ -161,7 +161,7 @@ function formConnect_submit($form, &$sta) {
   }
   $mya->update(compact(ray($fields)));
   
-  if ($autoboxes and $orig = unserialize($autoboxes)) foreach ($orig as $uid => $wasSet) {
+  if ($autoboxes and $orig = unser($autoboxes)) foreach ($orig as $uid => $wasSet) {
     $setNow = isset($autopay[$uid]);
     if ($setNow xor $wasSet) r\acct($uid, $mya->id)->setRel('autopay', $setNow);
   }

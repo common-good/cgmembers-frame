@@ -60,7 +60,7 @@ function formMessage_submit($form, &$sta) {
   $uid = whoId($sta);
   $a = r\acct($uid);
   
-  if ($fileData = unserialize(nn($fileData)) or strlen(nn($secret))) { // encrypted file and/or message
+  if ($fileData = unser(nn($fileData)) or strlen(nn($secret))) { // encrypted file and/or message
     $at = now() + DAY_SECS * $expires;
     $ray = ray('qid from exp', $a->mainQid, $fromQid, $at);
     if (strlen(nn($secret))) $ray += compact('secret');

@@ -2218,7 +2218,7 @@ function monthChoices($title, $things, $params = []) {
  *   $hid = hidFlds($ray) or
  *   $ray = hidFlds($sta, 'hid')
  */
-function hidFlds($ray, $k = '') {return $k ? unserialize(unplain($ray['input'][$k])) : hidFld(plain(serialize($ray)));}
+function hidFlds($ray, $k = '') {return $k ? unser(unplain($ray['input'][$k])) : hidFld(plain(serialize($ray)));}
 
 function focusOn($focusFieldName) {
   u\EXPECT(!empty($focusFieldName), 'focus on null');

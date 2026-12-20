@@ -61,7 +61,7 @@ function formInvestBuySell_validate($form, &$sta) {
 
 function formInvestBuySell_submit($form, &$sta) {
   extract(just('shares old', $sta['input']));
-  extract(just('vestid coid clubqid types count', unserialize($old)));
+  extract(just('vestid coid clubqid types count', unser($old)));
   
   $equity = ($types[0] == 'D');
   $type = $equity ? t('investment') : t('loan');

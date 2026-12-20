@@ -34,7 +34,7 @@ function formInvestCashout_submit($form, &$sta) {
   global $mya;
   
   extract(just('method hid', $sta['input'], NULL));
-  extract(just('clubid avail total', unserialize($hid)));
+  extract(just('clubid avail total', unser($hid)));
   $icA = r\acct($clubid);
   $pct = ($partial = $method) ? min(1, $avail / $total) : 1;
   $count = $sum = 0;

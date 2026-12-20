@@ -61,7 +61,7 @@ function formInvite_submit($form, &$sta) {
     extract(just('email subs', $sta['input'], NULL));
     $email = mb_strtolower($email); // otherwise constantSubs breaks on cap after @
     $subject = t('%nm invites you to %PROJECT', 'nm', $mya->fullName);
-    $subs = unserialize($subs) + ray('subject uid noFrame', $subject, $mya->id, TRUE);
+    $subs = unser($subs) + ray('subject uid noFrame', $subject, $mya->id, TRUE);
     $code = r\invite($email, $mya->id, '', $subject, '', $mya->zip);
     r\rMail('invite', $email, $subs + compact(ray('code')), $mya);
     say('invite sent|repeat invite', compact('email'));
