@@ -1080,18 +1080,35 @@ function uploadrows($filename) {
 }
 
 /**
- * Return whether this browser is trusted for the account, so signing in skips the emailed passcode.
+ * Return this browser's device key (or a new one, if it has none and $make), kept in a cookie on the domain the node app
+ * shares, so the node app's "This device" page sees the same key. A key in an older cookie for this host alone moves there.
  */
-function deviceTrusted($uid) {return ($k = r\cook('cgDevice')) and db\exists('device_trust', 'uid=:uid AND deviceHash=:h', ['uid' => $uid, 'h' => hash('sha256', $k)]);}
+function deviceKey($make = FALSE) {
+  $k = r\cook('cgDevice') ?: ($make ? bin2hex(random_bytes(32)) : '');
+  if ($k) r\setCook('cgDevice', $k, NULL, FALSE, TRUE, TRUE);
+  return $k;
+}
 
 /**
- * Trust this browser for the account, or stop trusting it. The browser keeps a random key in a cookie; only its hash is stored.
+ * Return whether the device with key $k is trusted for the account, after trusting it (or not) if $trust is TRUE (or FALSE).
+ * A trusted device's sign-in skips the emailed passcode. Only the key's hash is stored.
  */
-function trustDevice($uid, $trust = TRUE) {
-  if (!$trust) return ($k = r\cook('cgDevice')) ? db\q('DELETE FROM device_trust WHERE uid=:uid AND deviceHash=:h', ['uid' => $uid, 'h' => hash('sha256', $k)]) : NULL;
-  $k = r\cook('cgDevice') ?: r\setCook('cgDevice', bin2hex(random_bytes(32)), NULL, FALSE, TRUE);
-  db\q('INSERT IGNORE INTO device_trust SET uid=:uid, deviceHash=:h, created=:now', ['uid' => $uid, 'h' => hash('sha256', $k), 'now' => now()]);
+function keyTrust($uid, $k, $trust = NULL) {
+  $sub = ['uid' => $uid, 'h' => hash('sha256', $k)];
+  if ($trust === FALSE) db\q('DELETE FROM device_trust WHERE uid=:uid AND deviceHash=:h', $sub);
+  if ($trust === TRUE) db\q('INSERT IGNORE INTO device_trust SET uid=:uid, deviceHash=:h, created=:now', $sub + ['now' => now()]);
+  return db\exists('device_trust', 'uid=:uid AND deviceHash=:h', $sub);
 }
+
+/**
+ * Return whether this browser is trusted for the account, so signing in skips the emailed passcode.
+ */
+function deviceTrusted($uid) {return ($k = deviceKey()) ? keyTrust($uid, $k) : FALSE;}
+
+/**
+ * Trust this browser for the account, or stop trusting it.
+ */
+function trustDevice($uid, $trust = TRUE) {if ($k = deviceKey($trust)) keyTrust($uid, $k, $trust);}
 
 /**
  * See whether someone is trying too many logins.
