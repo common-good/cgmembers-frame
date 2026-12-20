@@ -2411,6 +2411,26 @@ function transactionSets($name, $how) {
 function variableIsSet($name, $want) {return t\eq("variable $name is set", (int) $want, (int) (bool) db\exists('variable', 'name=:name', compact('name')));}
 
 /**
+ * Make lock $name free (when $expired is NULL) or held by another request, its time up or not.
+ */
+function holdLock($name, $expired) {
+  global $locks;
+  unset($locks[$name]);
+  db\del('semaphore', 'name', $name);
+  if (!is_null($expired)) db\insert('semaphore', ray('name value expire', $name, 'another request', microtime(TRUE) + ($expired ? -1 : 30)), 'name');
+  return TRUE;
+}
+
+function askLock($name) {global $lockGot; $lockGot = \lock_acquire($name); return TRUE;}
+
+function gotLock($name, $want) {
+  global $lockGot;
+  $holder = db\get('value', 'semaphore', compact('name'));
+  return (t\eq("this request gets lock $name", $want, $lockGot ? 'yes' : 'no')
+    and t\eq("lock $name holder", $want == 'yes' ? \_lock_id() : 'another request', $holder));
+}
+
+/**
  * Check who may use the PHP window when the server is not a local machine.
  * @param array $list: rows of who (account id, or "super" for the superAdmin) and open (yes or no)
  */
