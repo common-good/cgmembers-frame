@@ -1312,7 +1312,7 @@ EOF;
 
     if (!strlen($a->$passFieldName??'')) return !$err = 'password required';
     if (!r\passOk($password, $a->$passFieldName)) return !$err = t('bad login', '_a', w\atag('/settings/password'));
-    if ($passFieldName == 'pass' and r\passStale($a->pass)) db\q('UPDATE users SET pass=:new WHERE uid=:uid AND pass=:old', ['new' => r\passHash($password), 'uid' => $a->id, 'old' => $a->pass]); // not $a->update(), since the same password must not sign the store app out
+    if ($passFieldName == 'pass' and r\passStale($a->pass)) r\passRehash($a->id, $a->pass, r\passHash($password));
     return TRUE;
   }
   

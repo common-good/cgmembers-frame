@@ -1886,6 +1886,7 @@ function clear($ch = 0) {
     'app_codes',          // users
     'app_migrations',     // users
     'device_trust',       // users
+    'signin_codes',       // users
     'app_tokens',         // users
     'reset_codes',        // users
     'semaphore',          // -
