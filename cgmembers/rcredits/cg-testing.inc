@@ -2411,6 +2411,34 @@ function transactionSets($name, $how) {
 function variableIsSet($name, $want) {return t\eq("variable $name is set", (int) $want, (int) (bool) db\exists('variable', 'name=:name', compact('name')));}
 
 /**
+ * Send a crash report through crashMail() with stand-ins for Postmark and mail() that work or fail as told, noting what each was asked to send.
+ */
+function sendCrashReport($msg, $postmark, $mail) {
+  global $crashSent;
+  $crashSent = [];
+  $viaPostmark = function ($from, $to, $subject, $text) use ($postmark) {
+    if ($postmark == 'failing') throw new \Exception('stand-in Postmark failure');
+    $GLOBALS['crashSent'][] = ray('how to text', 'postmark', $to, $text);
+  };
+  $viaMail = function ($to, $subject, $text) use ($mail) {
+    if ($mail == 'failing') return FALSE;
+    $GLOBALS['crashSent'][] = ray('how to text', 'mail', $to, $text);
+    return TRUE;
+  };
+  $crashSent['result'] = \crashMail(t('%PROJECT CRASH!'), $msg, $viaPostmark, $viaMail);
+  return TRUE;
+}
+
+function crashReportWent($how, $to) {
+  global $crashSent;
+  $sent = nni($crashSent, 0, []);
+  return (t\eq('crash report sent by', $how, nni($sent, 'how') ?: 'nothing')
+    and t\eq('crash report result', $how == 'nothing' ? '' : $how, (string) $crashSent['result'])
+    and t\eq('crash report to', $to, nni($sent, 'to', ''))
+    and t\eq('crash report text', $how == 'nothing' ? '' : 'zzBoom', substr(nni($sent, 'text', ''), 0, 6)));
+}
+
+/**
  * Check who may use the PHP window when the server is not a local machine.
  * @param array $list: rows of who (account id, or "super" for the superAdmin) and open (yes or no)
  */
