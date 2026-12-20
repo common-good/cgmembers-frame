@@ -632,3 +632,17 @@ function theSiteSendsCrashReportWithPostmarkAndMail($msg, $postmark, $mail) {ret
  *     TEST crashreports ACrashReportThatCannotBeSentDoesNotStopTheSite
  */
 function theCrashReportWentByTo($how, $to) {return t\crashReportWent($how, $to);}
+
+/**
+ * a crash report describes a request with: (ARG)
+ *
+ * in: MAKE crashreports ACrashReportLeavesOutTheRequestsCredentials
+ */
+function aCrashReportDescribesARequestWith($list) {return t\crashServer($list);}
+
+/**
+ * the crash report shows only: (ARG)
+ *
+ * in: TEST crashreports ACrashReportLeavesOutTheRequestsCredentials
+ */
+function theCrashReportShowsOnly($keys) {return t\crashServerShows($keys);}

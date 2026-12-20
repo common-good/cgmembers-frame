@@ -2429,6 +2429,9 @@ function sendCrashReport($msg, $postmark, $mail) {
   return TRUE;
 }
 
+function crashServer($list) {global $crashServer; $crashServer = \noCredentials($list[0]); return TRUE;}
+function crashServerShows($keys) {global $crashServer; return t\eq('crash report request info', $keys, join(' ', array_keys($crashServer)));}
+
 function crashReportWent($how, $to) {
   global $crashSent;
   $sent = nni($crashSent, 0, []);

@@ -108,8 +108,7 @@ function handleError($level, $msg, $file, $line, $trace = NULL) {
   $traceMsg = \filter_xss_admin($msg . join("<br>\n", $traceMsg));
   
   if (isPRODUCTION and (!$mya or !$mya->admCode)) {
-    $server = array_filter($_SERVER, fn($k) => !preg_match('/COOKIE|AUTH|TOKEN|SECRET|PASS|_PW|KEY/i', $k), ARRAY_FILTER_USE_KEY); // no credentials in email
-    $msg = strtr($msg . $traceMsg, ['&nbsp;' => '', '<br>' => '', '&gt;' => '>']) . print_r($server, TRUE);
+    $msg = strtr($msg . $traceMsg, ['&nbsp;' => '', '<br>' => '', '&gt;' => '>']) . print_r(noCredentials($_SERVER), TRUE);
     crashMail(t('%PROJECT ' . $title), $msg);
     if (!$nasty) return;
     if ($channel == TX_WEB) return w\softErr(tr('crash msg'));
@@ -125,6 +124,8 @@ function handleError($level, $msg, $file, $line, $trace = NULL) {
       
 }
 
+function noCredentials($server) {return array_filter($server, fn($k) => !preg_match('/COOKIE|AUTH|TOKEN|SECRET|PASS|_PW|KEY/i', $k), ARRAY_FILTER_USE_KEY);}
+
 /**
  * Email a crash or warning report to tech: by Postmark, like the rest of the system's email, or else by PHP's mail()
  * (the servers may have no local mail program, and Postmark may be what failed).
@@ -133,7 +134,7 @@ function handleError($level, $msg, $file, $line, $trace = NULL) {
 function crashMail($subject, $msg, $postmark = NULL, $mailer = 'mail') {
   try {
     if (!$postmark) {
-      include_once DRUPAL_ROOT . '/../vendor/autoload.php'; // not require: a missing file must fall through to mail()
+      if (is_file($f = DRUPAL_ROOT . '/../vendor/autoload.php')) include_once $f; // a missing file falls through to mail(), with no new error
       $postmark = fn($from, $to, $subject, $text) => (new \Postmark\PostmarkClient(POSTMARK_KEY))->sendEmail($from, $to, $subject, NULL, $text);
     }
     $postmark(SYS_EMAIL, TECH_EMAIL, $subject, $msg);
