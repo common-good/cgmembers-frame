@@ -39,3 +39,16 @@ Scenario: The node app opens an account for a visitor with an unknown invitation
   And members:
   | uid  | fullName | helper | flags |*
   | .AAA | Al Aargh | 0      |       |
+
+# Rule: the sources the visitor came through (the ad cookie) come before what they typed in "Referred by"
+
+Scenario: The node app opens an account for a visitor who came through an ad and names a referrer
+  When cgpay posts "signup" with:
+  | fullName | email | phone        | zip   | source  | source2  |*
+  | Al Aargh | z@    | 413-253-0000 | 01002 | Bea Two | cge card |
+  Then we reply "ok" with JSON values:
+  | qid    | status       |*1
+  | NEWAAA | verify_email |
+  And members:
+  | uid  | fullName | source           |*
+  | .AAA | Al Aargh | CGE CARD-Bea Two |

@@ -116,10 +116,9 @@ function cgpaySignup() {
   // non-member rather than overwriting, so we see the whole path - e.g.
   // "cge brochure26 card NEWABE" - not just the last touch). cg4.us has three
   // URL types that feed this cookie: a= go-to-app, w= go-to-website, q=
-  // company account ID. Store it as-is in the `source` field if there is one,
-  // otherwise keep whatever `source` the browser passed (invitation / helper
-  // attribution, kept separate).
-  if ($source2 !== '' && $source === '') $source = $source2;
+  // company account ID. It goes in the `source` field as it is, or before
+  // what the visitor typed in "Referred by" when there is both.
+  if ($source2 !== '') $source = $source === '' ? $source2 : mb_strtoupper($source2) . "-$source";
 
   $info = compact(ray('fullName email phone country zip city state'));
   if ($source !== '') $info['source'] = $source;
