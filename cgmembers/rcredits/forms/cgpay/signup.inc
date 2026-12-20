@@ -33,7 +33,7 @@ function cgpaySignup() {
     return exitJust(X_UNAUTH);
   }
 
-  $body = json_decode(file_get_contents('php://input'), TRUE);
+  $body = json_decode(test() ? nni($GLOBALS, 'testBody') : file_get_contents('php://input'), TRUE);
   if (!is_array($body)) return exitJust(X_SYNTAX);
 
   $fullName     = trim((string) nni($body, 'fullName'));
@@ -123,7 +123,7 @@ function cgpaySignup() {
 
   $info = compact(ray('fullName email phone country zip city state'));
   if ($source !== '') $info['source'] = $source;
-  if ($invitationCode !== '') $info['code'] = $invitationCode;
+  if ($invitationCode !== '' and invitation($invitationCode, '', $inviter, $iCode) and $inviter) $info += ['helper' => $inviter, 'iCode' => $iCode, 'flags' => $iCode == IBY_FORM ? u\bit(B_CONFIRMED) : 0]; // as formSignup does: only an invitation by form is confirmed in advance
 
   $a = new r\Acct($info);
   if (!$a) return exitJust(X_SYNTAX);
@@ -147,7 +147,7 @@ function cgpaySignup() {
     if (in_array('food', $tokens, TRUE)) $a->stepDone('food', FALSE);
   }
 
-  if ($invitationCode !== '') invitation($invitationCode, $uid);
+  if (nn($iCode, 0) < 0) invitation($invitationCode, $uid); // mark the emailed invitation used
   db\q('UPDATE r_invites SET invitee=:myid WHERE email=:email', ['myid' => $uid, 'email' => u\cry('P', $email)]);
 
   tellStaffNewMember($info + ['acctType' => CO_PERSONAL, 'qid' => $a->mainQid, 'name' => $a->name]);
