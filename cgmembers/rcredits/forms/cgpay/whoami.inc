@@ -2,6 +2,7 @@
 namespace CG\Web;
 use CG as r;
 use CG\Db as db;
+use CG\Backend as be;
 
 /**
  * @file
@@ -16,9 +17,12 @@ use CG\Db as db;
  *     X-CG-Internal-Token: <shared secret>
  *     body: {"ssid": "<value of the SSESS... cookie>", "messages": <bool>}
  *   200 {"uid": <int>, "agent": <int>, "name": "<bestName>", "sponsored": <bool>,
- *        "admin": <bool>, "manage": <bool>, "menu": [...], "messages": [{"type", "text"}, ...]}
+ *        "admin": <bool>, "manage": <bool>, "menu": [...], "accounts": [{"qid", "name"}, ...], "search": <bool>,
+ *        "messages": [{"type", "text"}, ...]}
  *   (uid is the account being acted on, agent the signed-in user, manage whether the agent may change
- *   that account's settings, as for the Settings menu)
+ *   that account's settings, as for the Settings menu; accounts are the ones the agent may switch to, as in
+ *   the member site's account selector, the agent's own first; search: an admin who switches by typing an
+ *   account instead, so accounts is empty; a cash register's session gets neither)
  *   401 no matching session, or bad/missing shared secret
  *   400 missing ssid
  *
@@ -70,6 +74,12 @@ function cgpayWhoami() {
   if ($isAdmin) $menu[] = 'Admin';
   $menu[] = 'Settings'; // always last
 
+  $search = !$register && $am && $am->admSeeAccts;
+  $accounts = [];
+  if (!$register && !$search && $am) foreach (be\accountChoices($am) ?: [] as $k => $nm) {
+    if ($b = r\acct($k)) $accounts[] = ['qid' => $b->mainQid, 'name' => $nm];
+  }
+
   return exitJson([
     'uid'       => (int) $a->id,
     'agent'     => $agent,
@@ -79,6 +89,8 @@ function cgpayWhoami() {
     'sponsored' => (bool) $a->sponsored,
     'admin'     => $isAdmin,
     'menu'      => $menu,
+    'accounts'  => $accounts,
+    'search'    => $search,
     'register'  => $register, // a cash register's session: it cannot change account, and ends when the register locks again
     'messages'  => empty($body['messages']) ? [] : takeMessages($ssid, (string) $row->session),
   ], X_OK);

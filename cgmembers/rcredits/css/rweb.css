@@ -320,6 +320,12 @@ a.buttino {font-size:70%; display:inline-block; background-color:lightgray; bord
 #extras button {-webkit-appearance:none; -moz-appearance:none; border:1px solid silver;} /* keep Safari from making it oval & squeezed */
 #extras img {height:100%; width:100%;}
 .not-logged-in #extras {display:none;}
+@media (max-width:767px) { /* phones: the menu button sits just left of the account picture, which takes the far right */
+  .nav2 {left:0;}
+  #extras {margin-right:15px;}
+  .navbar-toggle {margin-right:58px;}
+  body:has(#extras .photo.co) .navbar-toggle {margin-right:85px;}
+}
 
 /* nav */
 #edit-accounts {display:none; position:absolute; z-index:5; top:49px; width:100%;}

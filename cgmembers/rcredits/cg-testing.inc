@@ -1600,6 +1600,16 @@ function pageForm($page) {
   return $formArray; // this got set in w\showForm
 }
 
+/**
+ * Return the texts of the links on the page just shown whose address ends with $path.
+ */
+function linksTo($path) {
+  global $formOut;
+  preg_match_all('~<a [^>]*href="([^"]*)"[^>]*>(.*?)</a>~s', nni($formOut, 'html', ''), $m, PREG_SET_ORDER);
+  foreach ($m as $one) if (u\ends(html_entity_decode($one[1]), $path)) $res[] = trim(strip_tags($one[2]));
+  return $res ?? [];
+}
+
 function setFormOut($out) {
   global $formOut;
 
@@ -1609,6 +1619,7 @@ function setFormOut($out) {
   $formOut['done'] = join('', t\getSteps($out, TRUE));
   $formOut['text'] = t\strip($out);
   $formOut['notags'] = strip_tags($out);
+  $formOut['html'] = $out;
   $formOut['hasDate'] = strhas($out, 'type="date"');
   t\output('ACTUAL: ' . $formOut['text'], 'screen');
 }
@@ -1778,6 +1789,11 @@ function SERVER($key, $value = NULL) {
   global $T_SERVER;
   if (isset($value)) $_SERVER[$key] = $T_SERVER[$key] = $value; else return $T_SERVER[$key];
 }
+
+/**
+ * Return the path of a scenario's config file with this name (see config-local.feature).
+ */
+function configFlnm($name) {return sys_get_temp_dir() . "/cg-test-config-$name.json";}
 
 /**
  * Set a config.json value for the rest of the scenario (clear() puts the file's values back).

@@ -24,7 +24,7 @@ function formConnect($form, &$sta, $args = '') {
   $refills = $mya->sponsored ? NULL : boolFld(t('Refills:'), $desc, $mya->refill);
   $cashout = ($mya->co and !$mya->sponsored) ? radiosFld(t('Cashout:'), t('If you choose weekly or monthly automatic transfers to your bank account, the system will leave some amount in your %PROJECT account for your short term expenses.'), required($mya->cashoutW ? 1 : ($mya->cashoutM ? 2 : 0)), ray('0 1 2', t('no automatic cashout'), t('weekly (automatic)'), t('monthly (automatic)'))) : NULL;
   $autopay = autopays($orig);
-  $autoboxes = hidFld(serialize($orig));
+  $autoboxes = hidFlds($orig);
   $minDesc = t('How much to keep in your %PROJECT Account, for purchases. Aim for enough to cover a month of expenses. When your balance goes below this amount, the system automatically refills it for you from your bank account. Refilling may take 1-4 days.');
   $minDescNegative = $mya->balance < 0 ? t(' <b>If you choose a negative amount</b>, it will be increased by %bump a week until it is greater than zero.', 'bump', u\fmtAmt(MIN_WEEKLY_BUMP)) : '';
   $target = numFld(t('Target Bal:'), [t('Your preferred "normal" balance'), "<p>$minDesc$minDescNegative</p>"], dft($mya->minimum ?: 0));
@@ -161,7 +161,7 @@ function formConnect_submit($form, &$sta) {
   }
   $mya->update(compact(ray($fields)));
   
-  if ($autoboxes and $orig = unserialize($autoboxes)) foreach ($orig as $uid => $wasSet) {
+  if ($orig = hidFlds($sta, 'autoboxes')) foreach ($orig as $uid => $wasSet) {
     $setNow = isset($autopay[$uid]);
     if ($setNow xor $wasSet) r\acct($uid, $mya->id)->setRel('autopay', $setNow);
   }
