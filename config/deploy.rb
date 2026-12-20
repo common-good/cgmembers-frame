@@ -54,6 +54,15 @@ namespace :deploy do
   end
   after 'deploy:updated', 'deploy:copy_admin_keys'
 
+  desc 'Link the stage\'s own config-local.json into the release, if it has one (its keys replace those of config.json, see configRead in defs.inc)'
+  task :link_local_config do
+    on roles(:app) do
+      f = shared_path.join("config-local.json")
+      execute :ln, "-s", f.to_s, release_path.join("config-local.json").to_s if test("[ -f #{f} ]")
+    end
+  end
+  after 'deploy:updated', 'deploy:link_local_config'
+
   desc 'Stop the app websocket switchboard (if it left a pid file); cron restarts it from the new release, not one a deploy will delete'
   task :restart_switchboard do
     on roles(:app) do

@@ -38,3 +38,17 @@ Scenario: A member resets password
   | Tq8-vRw2#nZp5Lk |
   Then member ".ZZA" is logged in
   And no session "elseA"
+
+Scenario: A reset link sets the password of its own account only
+  Given members:
+  | uid  | fullName | pass | email | flags  |*
+  | .ZZB | Bea Two  | b1   | b@    | member |
+  And next random code is "wHatEveR"
+  When member "?" completes form "settings/password" with values:
+  | qid           |*
+  | a@example.com |
+  And member "?" confirms form "reset/qid=NEWZZA&code=wHatEveR" with values:
+  | pw              | uid  |*
+  | Tq8-vRw2#nZp5Lk | .ZZB |
+  Then member ".ZZB" password is set to "b1"
+  And member ".ZZA" password is set to "a1"

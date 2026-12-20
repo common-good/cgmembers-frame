@@ -53,7 +53,7 @@ function formVerifyEmail($form, &$sta, $args = '') {
   $subtext = tr('verified email') . tr('pass advice');
   $submit = submit($a->stepCount() > 1 ? t('Next') : t('Finish')); // can't use setupFoot() here because not signed in
   
-  $uid = hidFld($a->id);
+  $uid = hidFlds(['uid' => $a->id]);
   $verify = hidFld($verify);
 
   return cgform(compact(ray('title subtext uid verify')) + w\pickPassword(FALSE) + compact('submit'));
@@ -63,7 +63,8 @@ function formVerifyEmail_validate($form, &$sta) {if (nni($sta['input'], 'showPas
 
 function formVerifyEmail_submit($form, &$sta) {
   global $mya;
-  extract(just('pw uid', $sta['input'], NULL));
+  extract(just('pw', $sta['input'], NULL));
+  if (!$uid = nni(hidFlds($sta, 'uid'), 'uid')) return w\badPage();
 
   $mya = r\setAcct($uid, $sta);
 

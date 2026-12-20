@@ -2213,12 +2213,22 @@ function monthChoices($title, $things, $params = []) {
 }
 
 /**
- * Consolidate or extract hidden fields.
+ * Consolidate or extract hidden fields, signed so that what comes back is what the form sent (anything else reads as []).
  * call with:
  *   $hid = hidFlds($ray) or
  *   $ray = hidFlds($sta, 'hid')
  */
-function hidFlds($ray, $k = '') {return $k ? unserialize(unplain($ray['input'][$k])) : hidFld(plain(serialize($ray)));}
+function hidFlds($ray, $k = '') {return $k ? unseal(nni($ray['input'], $k)) : hidFld(seal($ray));}
+
+/**
+ * Return the array as text a page can carry and give back: readable, but signed, so a changed copy is refused by unseal().
+ */
+function seal($ray) {$s = base64_encode(serialize($ray)); return "$s." . drupal_hmac_base64($s, sealKey());}
+function unseal($s) {
+  list ($data, $mac) = explode('.', is_string($s) ? $s : '', 2) + ['', ''];
+  return ($mac !== '' and hash_equals(drupal_hmac_base64($data, sealKey()), $mac) and is_array($ray = unser(base64_decode($data)))) ? $ray : [];
+}
+function sealKey() {return 'seal' . drupal_get_private_key() . drupal_get_hash_salt();}
 
 function focusOn($focusFieldName) {
   u\EXPECT(!empty($focusFieldName), 'focus on null');
@@ -2608,6 +2618,7 @@ function away() {return ['target' => '_blank'];}
 function js($script, $args = '') {global $pageScripts; $pageScripts[$script] = http_build_query(rayy(func_get_args(), 1));} // see html.tpl
 function jsx($script, $args = '') {global $scriptScraps; $scriptScraps[$script] = http_build_query(rayy(func_get_args(), 1));} // see html.tpl
 function softErr($msg) {return sayEmpty($msg, 'err');}
+function badPage() {return softErr(t('There was a problem with that page request.'));} // a form came back changed or broken
 function sayEmpty($msg, $type = '') {say($msg, $type); return w\go('empty');}
 function skipButton() {return button(t('Skip for now'), '/settings/skip', t('Leave this step for last'), 'default', 'xs', ['class' => 'skip']);}
 function notab() {return tabindex(-1);}

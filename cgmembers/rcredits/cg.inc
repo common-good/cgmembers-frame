@@ -1419,6 +1419,12 @@ function passOk($pass, $hash) {
 function passStale($hash) {return u\starts((string) $hash, '$S$') or password_needs_rehash((string) $hash, PASSWORD_ARGON2ID, PASS_ARGON);}
 
 /**
+ * Store a new hash of the same password, only if the stored one is still the old one. Return whether it was stored.
+ * Not through Acct::update(), since the same password must not sign the store app out.
+ */
+function passRehash($uid, $old, $new) {return (bool) db\q('UPDATE users SET pass=:new WHERE uid=:uid AND pass=:old', compact(ray('new uid old')))->rowCount();}
+
+/**
  * Return the median (untested)
  */
 function median($field, $table = 'users', $where = 1, $subs = []) {
