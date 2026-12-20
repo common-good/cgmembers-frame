@@ -8,6 +8,7 @@ use CG\Db as db;
 
 require_once __DIR__ . '/tx.inc';
 include_once R_ROOT . '/forms/api.inc';
+include_once R_ROOT . '/forms/tx.inc';
 
 
 /**
