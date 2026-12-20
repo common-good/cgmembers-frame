@@ -108,7 +108,7 @@ function handleError($level, $msg, $file, $line, $trace = NULL) {
   $traceMsg = \filter_xss_admin($msg . join("<br>\n", $traceMsg));
   
   if (isPRODUCTION and (!$mya or !$mya->admCode)) {
-    $server = array_diff_key($_SERVER, array_flip(ray('HTTP_COOKIE HTTP_AUTHORIZATION PHP_AUTH_PW')));
+    $server = array_filter($_SERVER, fn($k) => !preg_match('/COOKIE|AUTH|TOKEN|SECRET|PASS|_PW|KEY/i', $k), ARRAY_FILTER_USE_KEY); // no credentials in email
     $msg = strtr($msg . $traceMsg, ['&nbsp;' => '', '<br>' => '', '&gt;' => '>']) . print_r($server, TRUE);
     crashMail(t('%PROJECT ' . $title), $msg);
     if (!$nasty) return;
@@ -133,7 +133,7 @@ function handleError($level, $msg, $file, $line, $trace = NULL) {
 function crashMail($subject, $msg, $postmark = NULL, $mailer = 'mail') {
   try {
     if (!$postmark) {
-      require_once DRUPAL_ROOT . '/../vendor/autoload.php';
+      include_once DRUPAL_ROOT . '/../vendor/autoload.php'; // not require: a missing file must fall through to mail()
       $postmark = fn($from, $to, $subject, $text) => (new \Postmark\PostmarkClient(POSTMARK_KEY))->sendEmail($from, $to, $subject, NULL, $text);
     }
     $postmark(SYS_EMAIL, TECH_EMAIL, $subject, $msg);
