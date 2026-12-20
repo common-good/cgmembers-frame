@@ -31,7 +31,7 @@ function formMessage($form, &$sta, $args = '') {
   $expires = numFld(t('Expires In:'), '', vmax(9999) + dft(MAX_FILE_DAYS) + suffix(t(' days')));
   $secrets = fieldSet('secrets', compact(ray('secret file expires')), BARE);
   $submit = t('Send');
-  $fromQid = hidFld($a->mainQid);
+  $fromQid = hidFlds(['fromQid' => $a->mainQid]);
   w\whoFldSubmit('to', t('Send to %name?'), '', ''); // allow sending to self (3rd argument empty)
 
   return cgform(compact(ray('title subtext to subject message addSecret secrets submit fromQid')));
@@ -48,19 +48,21 @@ function formMessage_validate($form, &$sta) {
     $path = MSG_DIR . '/' . $flnm;
     $fileData = uploadFile($path, NULL);
     if (!is_array($fileData)) return err($fileData, 'file');
-    $sta['input']['fileData'] = serialize($fileData);
+    $sta['fileData'] = $fileData; // in the form state, not the input, so only an upload can set it
     u\cryFile($path);
   } elseif (empty($message) and empty($secret)) return say(t('You forgot to include a message.'), 'message');
 }
 
 function formMessage_submit($form, &$sta) {
-  extract(just('subject message secret fileData expires fromQid', $sta['input'], NULL));
+  extract(just('subject message secret expires', $sta['input'], NULL));
+  if (!$fromQid = nni(hidFlds($sta, 'fromQid'), 'fromQid')) return w\badPage();
+  $fileData = nni($sta, 'fileData');
   global $base_url;
   
   $uid = whoId($sta);
   $a = r\acct($uid);
   
-  if ($fileData = unser(nn($fileData)) or strlen(nn($secret))) { // encrypted file and/or message
+  if ($fileData or strlen(nn($secret))) { // encrypted file and/or message
     $at = now() + DAY_SECS * $expires;
     $ray = ray('qid from exp', $a->mainQid, $fromQid, $at);
     if (strlen(nn($secret))) $ray += compact('secret');

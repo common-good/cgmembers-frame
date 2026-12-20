@@ -61,7 +61,7 @@ function formInvite_submit($form, &$sta) {
     extract(just('email subs', $sta['input'], NULL));
     $email = mb_strtolower($email); // otherwise constantSubs breaks on cap after @
     $subject = t('%nm invites you to %PROJECT', 'nm', $mya->fullName);
-    $subs = unser($subs) + ray('subject uid noFrame', $subject, $mya->id, TRUE);
+    $subs = ray('subject uid noFrame', $subject, $mya->id, TRUE) + hidFlds($sta, 'subs');
     $code = r\invite($email, $mya->id, '', $subject, '', $mya->zip);
     r\rMail('invite', $email, $subs + compact(ray('code')), $mya);
     say('invite sent|repeat invite', compact('email'));
@@ -92,7 +92,7 @@ function inviteOne($mya, $code, $info) {
   $_aInvite = atag(BASE_URL . "/signup/code=$code");
   $_aStd = atag("/community/invite/example=1&allow=acct&qid=$mya->mainQid&ecode=$mya->emailCode", away());
   $friend = $mya->co ? t('customer, employee, or supplier') : t('friend');
-  $subs = hidFld(serialize($info));
+  $subs = hidFlds($info);
   
   $subtext = t('<p>Invite a %friend</b> to sign up for a free %PROJECT card! Type an email address below and we\'ll send a message <%aStd>[like this]</a>. Or copy this link: [<%aInvite>Sign up for %PROJECT</a>] into an email you write yourself (or copy the whole example into an email).</p><p>Some people may need your help signing up &mdash; especially uploading or emailing a photo.</p>'
   , compact(ray('_aStd _aInvite friend')));
