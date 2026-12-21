@@ -19,8 +19,14 @@ function formSsn($form, &$sta, $args = '') {
   
   $ssnData = $mya->ssnData;
   $retry = (!empty($ssnData) or (isDEV and !$mya->member) or $mya->task == 'person');
+  $legalName = NULL;
   
-  if ($retry) {
+  if (irsNoMatch($mya)) { // the IRS could not match the name and SSN: the member corrects either
+    $title = t('Correct Your Name or SSN');
+    $subtext = t('The IRS could not match the name and social security number you gave us, which we need for your tax forms. Please type your legal name exactly as it appears on your Social Security card, and your social security number.');
+    $legalName = textFld(REQ . t('Legal Name:'), [t('Legal name')], dft($mya->legalName ?: $mya->fullName));
+    $dob = NULL;
+  } elseif ($retry) {
     if ($badBday = (is_array($ssnData) and nni($ssnData, SSN_ERR_INDEX) == t('bad birthdate'))) {
       $thing = t('Birth Date');
       $federalId = NULL;
@@ -38,7 +44,7 @@ function formSsn($form, &$sta, $args = '') {
   $retrying = hidFld($retry);
   $submit = t('Submit');
   
-  $form = compact(ray('title subtext federalId dob retrying'));
+  $form = compact(ray('title subtext legalName federalId dob retrying'));
   $form += $retry ? compact('submit') : setupFoot($submit, [], TRUE);
   return cgform($form);
 }
@@ -48,17 +54,20 @@ function formSsn_validate($form, &$sta) {
 }
 
 function formSsn_submit($form, &$sta) {
-  extract(just('federalId dob retrying', $sta['input']));
+  extract(just('legalName federalId dob retrying', $sta['input']));
   $mya = w\eLinkAcct($sta);
+  $irs = irsNoMatch($mya); // an IRS answer may serve only to get a correct SSN (26 USC 3406(f)), so it sets no risk
 
   foreach (ray('federalId dob') as $k) {
     if (isset($$k)) {
-      if (!empty($mya->$k)) {
+      if (!empty($mya->$k) and !$irs) {
         if ($same = ($mya->$k == $$k)) $mya->setRisk($k == 'dob' ? 'dobOff' : 'ssnOff');
       }
       $mya->update(compact($k));
     }
   }
+  if (isset($legalName)) $mya->update('legalName', trim($legalName));
+  if (isset($federalId)) r\tinQueue($mya, $federalId, $mya->legalName ?: $mya->fullName);
  
   if (!r\acct()) return doSay(t('info saved|setup complete')); // r\acct not $mya!
   if ($mya->stepCount() > 1 and !$retrying) {
@@ -66,4 +75,12 @@ function formSsn_submit($form, &$sta) {
     return w\skipStep();
   } else return w\goNextStep('ssn');
 //  return ($mya->stepCount() > 1 and !$retrying) ? w\skipStep() : w\goNextStep('ssn');
+}
+
+/**
+ * Say whether the IRS's TIN Matching last said the member's name and SSN do not match (or the SSN is bad or not issued).
+ */
+function irsNoMatch($a) {
+  $irs = is_array($d = $a->ssnData) ? nni($d, 'irs') : NULL;
+  return is_array($irs) and in((int) nni($irs, 'code'), [1, 2, 3, 7]);
 }

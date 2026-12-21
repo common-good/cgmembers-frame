@@ -304,28 +304,6 @@ function signout($continue = FALSE) {
  */
 function formSystemDown($form, &$sta) {return array('zot' => item(t('system down')));}
 
-/**
- * Pay or charge a nonmember (continued from Charge page)
- */
-function formTxNonmember($form, &$sta, $args = '') {
-  if (!$args or !$info = unserialize(u\deurlify($args))) return w\softErr(t('Url Error'));
-  extract($info = just('who amount goods purpose', $info));
-  if (count($info) != 4) return w\softErr(t('Url Error'));
-  
-  $title = t('Invoice a Non-member');
-  $subtext = t('Sending an invoice to %email (%amount for %purpose)', 'email amount purpose', $who, u\fmtAmt($amount), $purpose);
-  $name = textFld(t('Recipient Name:'), [t('Recipient\'s full name')], required());
-  $submit = t('Send Invoice');
-  $args = hidFld($args);
-  return cgform(compact(ray('title subtext name submit args')));
-}
-
-function formTxNonmember_submit($form, &$sta) {
-  extract(just('name args', $sta['input']));
-  $info = unserialize(u\deurlify($args));
-  be\invoiceNonmember($name, $info);
-}
-
 function formMenu($form, &$sta) {return cgform(['title' => t('Menu')]);}
 
 /**

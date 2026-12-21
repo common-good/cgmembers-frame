@@ -2337,6 +2337,17 @@ function itsLater() {return timeIs(now() + 1);}
 function timeIs($tm) {global $testOnly, $tTime; return $testOnly ? FALSE : ($tTime = $tm);}
 function floodOn() {global $testOnly; if ($testOnly) return FALSE; $on = &\drupal_static('testFlood'); return $on = TRUE;}
 function nodeOff() {global $testOnly; if ($testOnly) return FALSE; $off = &\drupal_static('testNoNode'); return $off = TRUE;}
+function irsSaid($code, $id) {global $testOnly; if ($testOnly) return FALSE; $a = r\acct(uid($id)); return $a->update('ssnData', ['irs' => ['code' => (int) $code, 'at' => now(), 'name' => $a->fullName, 'how' => 'signup']]);}
+function hasRisk($id, $risk, $want = TRUE) {global $testOnly; if (!$testOnly) return FALSE; return r\acct(uid($id))->risk($risk) == $want;}
+
+/**
+ * Say whether the node app was asked (nodePost) to check this member's SSN and name with the IRS.
+ */
+function nodeGotTin($id, $ssn, $name) {
+  global $testOnly, $testNode; if (!$testOnly) return FALSE;
+  foreach ($testNode ?: [] as $call) if ($call['path'] == '/api/tin/queue' and nni($call['body'], 'items') == [['uid' => uid($id), 'ssn' => $ssn, 'name' => $name]]) return TRUE;
+  return output('node calls: ' . pr($testNode));
+}
 
 /**
  * Record this many reset codes sent to the account today.
@@ -2409,6 +2420,57 @@ function transactionSets($name, $how) {
 }
 
 function variableIsSet($name, $want) {return t\eq("variable $name is set", (int) $want, (int) (bool) db\exists('variable', 'name=:name', compact('name')));}
+
+/**
+ * Make lock $name free (when $expired is NULL) or held by another request, its time up or not.
+ */
+function holdLock($name, $expired) {
+  global $locks;
+  unset($locks[$name]);
+  db\del('semaphore', 'name', $name);
+  if (!is_null($expired)) db\insert('semaphore', ray('name value expire', $name, 'another request', microtime(TRUE) + ($expired ? -1 : 30)), 'name');
+  return TRUE;
+}
+
+function askLock($name) {global $lockGot; $lockGot = \lock_acquire($name); return TRUE;}
+
+function gotLock($name, $want) {
+  global $lockGot;
+  $holder = db\get('value', 'semaphore', compact('name'));
+  return (t\eq("this request gets lock $name", $want, $lockGot ? 'yes' : 'no')
+    and t\eq("lock $name holder", $want == 'yes' ? \_lock_id() : 'another request', $holder));
+}
+
+/**
+ * Send a crash report through crashMail() with stand-ins for Postmark and mail() that work or fail as told, noting what each was asked to send.
+ */
+function sendCrashReport($msg, $postmark, $mail) {
+  global $crashSent;
+  $crashSent = [];
+  $viaPostmark = function ($from, $to, $subject, $text) use ($postmark) {
+    if ($postmark == 'failing') throw new \Exception('stand-in Postmark failure');
+    $GLOBALS['crashSent'][] = ray('how to text', 'postmark', $to, $text);
+  };
+  $viaMail = function ($to, $subject, $text) use ($mail) {
+    if ($mail == 'failing') return FALSE;
+    $GLOBALS['crashSent'][] = ray('how to text', 'mail', $to, $text);
+    return TRUE;
+  };
+  $crashSent['result'] = \crashMail(t('%PROJECT CRASH!'), $msg, $viaPostmark, $viaMail);
+  return TRUE;
+}
+
+function crashServer($list) {global $crashServer; $crashServer = \noCredentials($list[0]); return TRUE;}
+function crashServerShows($keys) {global $crashServer; return t\eq('crash report request info', $keys, join(' ', array_keys($crashServer)));}
+
+function crashReportWent($how, $to) {
+  global $crashSent;
+  $sent = nni($crashSent, 0, []);
+  return (t\eq('crash report sent by', $how, nni($sent, 'how') ?: 'nothing')
+    and t\eq('crash report result', $how == 'nothing' ? '' : $how, (string) $crashSent['result'])
+    and t\eq('crash report to', $to, nni($sent, 'to', ''))
+    and t\eq('crash report text', $how == 'nothing' ? '' : 'zzBoom', substr(nni($sent, 'text', ''), 0, 6)));
+}
 
 /**
  * Check who may use the PHP window when the server is not a local machine.
