@@ -142,6 +142,21 @@ Scenario: The node app tells the staff something about a member
   | topic       | uid  |*
   | preferences | .ZPB |
 
+Scenario: The node app asks a member to correct the name or SSN the IRS could not match
+  When cgpay posts "tell" with:
+  | to     | message      | topic   | uid  |*
+  | member | tin mismatch | account | .ZPB |
+  Then we reply "ok" with JSON:
+  | sent |*
+  | 1    |
+  And we notice "tin mismatch" to member ".ZPB"
+
+Scenario: The node app may send a member only the notices allowed for it
+  When cgpay posts "tell" with:
+  | to     | message      | topic   | uid  |*
+  | member | you won      | account | .ZPB |
+  Then we reply "syntax" with: "?"
+
 Scenario: The node app's sixth notice about a member in an hour is refused
   Given these "flood":
   | event      | identifier | timestamp | expiration |*
