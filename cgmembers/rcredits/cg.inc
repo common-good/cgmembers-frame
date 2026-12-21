@@ -573,14 +573,15 @@ function iCardAcct($code0, &$iCode = NULL) {
  * @param bool $private: <scripts on the page cannot read it, and it goes only over https when the site uses https>
  * @return: the value
  */
-function setCook($key, $value = '', $expires = NULL, $raw = FALSE, $private = FALSE) {
+function setCook($key, $value = '', $expires = NULL, $raw = FALSE, $private = FALSE, $shared = FALSE) {
   u\EXPECT(($len = mb_strlen(rawurlencode("$key=$value"))) <= 4096, "cookie too long len=$len"); // 4094 not 4096 (browser bug?)
   if (isset($value)) $_COOKIE[$key] = $value; else unset($_COOKIE[$key]); // make it available also before going to a new page
   if (test()) return $value;
 
   u\setDft($expires, COOK_NO_EXPIRE);
   $func = $raw ? 'setrawcookie' : 'setcookie';
-  $res = $func($key, nn($value), ['expires' => (int) $expires, 'path' => '/'] + ($private ? ['httponly' => TRUE, 'secure' => !empty($GLOBALS['is_https']), 'samesite' => 'Lax'] : [])); // make it easy (fails without '/')
+  $dom = $shared ? ini_get('session.cookie_domain') : ''; // the session's domain, which the node app's host is under (none on a local site)
+  $res = $func($key, nn($value), ['expires' => (int) $expires, 'path' => '/'] + ($dom ? ['domain' => $dom] : []) + ($private ? ['httponly' => TRUE, 'secure' => !empty($GLOBALS['is_https']), 'samesite' => 'Lax'] : [])); // make it easy (fails without '/')
   u\EXPECT($res, 'cookie failed');
   return $value;
 }
