@@ -661,3 +661,35 @@ function thisRequestGetsLock($name, $want) {return t\gotLock($name, $want);}
  *     MAKE locks ARequestTakesALockWhoseHolderLetItExpire
  */
 function anotherRequestHoldsLockExpired($name, $expired) {return t\holdLock($name, $expired == 'yes');}
+
+/**
+ * the site sends crash report (ARG) with Postmark (ARG) and mail (ARG)
+ *
+ * in: MAKE crashreports ACrashReportGoesByPostmark
+ *     MAKE crashreports ACrashReportGoesByMailWhenPostmarkFails
+ *     MAKE crashreports ACrashReportThatCannotBeSentDoesNotStopTheSite
+ */
+function theSiteSendsCrashReportWithPostmarkAndMail($msg, $postmark, $mail) {return t\sendCrashReport($msg, $postmark, $mail);}
+
+/**
+ * the crash report went by (ARG) to (ARG)
+ *
+ * in: TEST crashreports ACrashReportGoesByPostmark
+ *     TEST crashreports ACrashReportGoesByMailWhenPostmarkFails
+ *     TEST crashreports ACrashReportThatCannotBeSentDoesNotStopTheSite
+ */
+function theCrashReportWentByTo($how, $to) {return t\crashReportWent($how, $to);}
+
+/**
+ * a crash report describes a request with: (ARG)
+ *
+ * in: MAKE crashreports ACrashReportLeavesOutTheRequestsCredentials
+ */
+function aCrashReportDescribesARequestWith($list) {return t\crashServer($list);}
+
+/**
+ * the crash report shows only: (ARG)
+ *
+ * in: TEST crashreports ACrashReportLeavesOutTheRequestsCredentials
+ */
+function theCrashReportShowsOnly($keys) {return t\crashServerShows($keys);}

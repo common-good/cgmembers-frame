@@ -108,8 +108,8 @@ function handleError($level, $msg, $file, $line, $trace = NULL) {
   $traceMsg = \filter_xss_admin($msg . join("<br>\n", $traceMsg));
   
   if (isPRODUCTION and (!$mya or !$mya->admCode)) {
-    $msg = strtr($msg . $traceMsg, ['&nbsp;' => '', '<br>' => '', '&gt;' => '>']) . print_r($_SERVER, TRUE);
-    mail(TECH_EMAIL, t('%PROJECT ' . $title), $msg);
+    $msg = strtr($msg . $traceMsg, ['&nbsp;' => '', '<br>' => '', '&gt;' => '>']) . print_r(noCredentials($_SERVER), TRUE);
+    crashMail(t('%PROJECT ' . $title), $msg);
     if (!$nasty) return;
     if ($channel == TX_WEB) return w\softErr(tr('crash msg'));
 /**/die();
@@ -122,6 +122,26 @@ function handleError($level, $msg, $file, $line, $trace = NULL) {
 /**/die();
   }
       
+}
+
+function noCredentials($server) {return array_filter($server, fn($k) => !preg_match('/COOKIE|AUTH|TOKEN|SECRET|PASS|_PW|KEY/i', $k), ARRAY_FILTER_USE_KEY);}
+
+/**
+ * Email a crash or warning report to tech: by Postmark, like the rest of the system's email, or else by PHP's mail()
+ * (the servers may have no local mail program, and Postmark may be what failed).
+ * $postmark and $mailer are for testing. Returns how it went: 'postmark', 'mail' or FALSE.
+ */
+function crashMail($subject, $msg, $postmark = NULL, $mailer = 'mail') {
+  try {
+    if (!$postmark) {
+      if (is_file($f = DRUPAL_ROOT . '/../vendor/autoload.php')) include_once $f; // a missing file falls through to mail(), with no new error
+      $postmark = fn($from, $to, $subject, $text) => (new \Postmark\PostmarkClient(POSTMARK_KEY))->sendEmail($from, $to, $subject, NULL, $text);
+    }
+    $postmark(SYS_EMAIL, TECH_EMAIL, $subject, $msg);
+    return 'postmark';
+  } catch (\Throwable $e) {
+    return @$mailer(TECH_EMAIL, $subject, $msg . "\n\nPostmark failed: " . $e->getMessage()) ? 'mail' : FALSE;
+  }
 }
 
 /**
