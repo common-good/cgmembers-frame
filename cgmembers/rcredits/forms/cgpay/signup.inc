@@ -130,7 +130,7 @@ function cgpaySignup() {
 
   if ($jointTo) {
     $a = r\acct(jointSignup($m));
-    $a->update($info + ['legalName' => $fullName, 'name' => r\uniqueName($fullName, $info), 'phone' => u\fmtPhone($phone, '+n')]);
+    $a->update(['legalName' => $fullName, 'name' => r\uniqueName($fullName, $info), 'phone' => u\fmtPhone($phone, '+n')] + $info);
   } else $a = new r\Acct($info);
   if (!$a) return exitJust(X_SYNTAX);
   $uid = (int) $a->id;
