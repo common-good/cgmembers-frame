@@ -45,6 +45,7 @@ Scenario: The app asks what closing would do to an activated account, whose bank
   Then we reply "ok" with JSON values:
   | outcome | name    | balance | last4 | unpaid |*1
   | refund  | Bea Two | 12.34   | 0006  | 0      |
+  And member ".ZPB" is not closed
 
 # Rule: Closing takes the member's password.
 
