@@ -399,11 +399,12 @@ function bankTx($amount, $created, $undo) {
 /**
  * Ask for a transfer between the account and its bank, if the rules allow it (see transferErr), and reply {ok, message} as /api/transactions does.
  * @param int $created: when the member asked, if not now (a request the store app took offline)
+ * @param int $cat: the transfer's category (a sponsored account's, from the website)
  */
-function bankRequest($a, $amount, $created = NULL) {
+function bankRequest($a, $amount, $created = NULL, $cat = NULL) {
   include_once R_ROOT . '/forms/get.inc';
   if ($err = transferErr($a, $amount)) return postErr(plainMsg(tr($err[0], $err[1])));
-  list ($xid, , , $report) = $a->bank($amount, t('as soon as possible'), ray('explicit txCreated', TRUE, $created));
+  list ($xid, , , $report) = $a->bank($amount, t('as soon as possible'), ray('explicit txCreated cat', TRUE, $created, $cat));
   return exitJson(ray('ok message xid', TRUE, plainMsg($report), (int) $xid), X_OK);
 }
 

@@ -10,6 +10,13 @@ Setup:
   | uid  | fullName | phone  | email | cc  | flags        | pass | city | state | balance | floor | bankAccount |*
   | .ZPA | Abe One  | +20001 | a@    | ccA | ok,bankOk    | Aa1  | Aton | AL    | 300     | 0     | USkk9000001 |
   | .ZPB | Bea Two  | +20002 | b@    | ccB | ok           |      | Bton | MA    | 300     | 0     |             |
+  | .ZPC | Our Pub  | +20003 | c@    | ccC | ok,co,bankOk |      | Cton | CA    | 300     | 0     | USkk9000003 |
+  And these "u_relations":
+  | main | agent | num | permission |*
+  | .ZPC | .ZPA  |   1 | manage     |
+  And these "u_company":
+  | uid  | coFlags   |*
+  | .ZPC | sponsored |
   And member ".ZPA" has a token from server "%STAGE" kept as var "tokA"
   And member ".ZPB" has a token from server "%STAGE" kept as var "tokB"
 
@@ -124,6 +131,33 @@ Scenario: The website asks for a transfer from the bank
   And these "txs2":
   | payee | amount | completed |*
   | .ZPA  | 50     | 0         |
+
+# Rule: A sponsored account chooses a category for a transfer to its bank, as on the Transfer Funds page.
+
+Scenario: The website asks for a sponsored account's transfer to the bank without a category
+  Given member ".ZPA" has a live-site session for ".ZPC" kept as var "sessC"
+  When cgpay posts "transfer" with:
+  | ssid   | amount |*
+  | %sessC | -50    |
+  Then we reply "ok" with JSON values:
+  | ok | message            |*1
+  | 0  | Choose a category. |
+  And count "txs2" is 0
+
+Scenario: The website asks for a sponsored account's transfer to the bank with a category
+  Given member ".ZPA" has a live-site session for ".ZPC" kept as var "sessC"
+  When cgpay posts "transfer" with:
+  | ssid   | amount | cat       |*
+  | %sessC | -50    | FBO-LABOR |
+  Then we reply "ok" with JSON values:
+  | ok |*1
+  | 1  |
+  And these "txs2":
+  | payee | amount |*
+  | .ZPC  | -50    |
+  And these "txs":
+  | xid | payee | amount | cat2      |*
+  |   1 | .ZPC  | -50    | FBO-LABOR |
 
 # Rule: Transfers that have not gone to the bank can be canceled, one direction at a time.
 
