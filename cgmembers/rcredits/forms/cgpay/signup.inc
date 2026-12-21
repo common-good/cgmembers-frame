@@ -54,7 +54,7 @@ function cgpaySignup() {
   // new signup path carries the same attribution the legacy /signup form picks
   // up itself.
   $source2        = trim((string) nni($body, 'source2'));
-  $jointTo        = (int) nni($body, 'jointTo'); // the signed-in member opening a joint account with this new person (node takes it from the session)
+  $jointTo        = (int) nni($body, 'jid'); // the signed-in member opening a joint account with this new person (node takes it from the session)
   $co             = trim((string) nni($body, 'co')); // company first: the company form's answers (encrypted by formSignupCo_submit), kept until the account exists
 
   // Verify the captcha before touching the database. Fails closed on anything
