@@ -1097,7 +1097,7 @@ function keyTrust($uid, $k, $trust = NULL) {
   $sub = ['uid' => $uid, 'h' => hash('sha256', $k)];
   if ($trust === FALSE) db\q('DELETE FROM device_trust WHERE uid=:uid AND deviceHash=:h', $sub);
   if ($trust === TRUE) db\q('INSERT IGNORE INTO device_trust SET uid=:uid, deviceHash=:h, created=:now', $sub + ['now' => now()]);
-  return db\exists('device_trust', 'uid=:uid AND deviceHash=:h', $sub);
+  return (bool) db\exists('device_trust', 'uid=:uid AND deviceHash=:h', $sub);
 }
 
 /**
