@@ -336,7 +336,7 @@ function transactions($params) {
     return badTx($a, $params, t('bad proof'), X_SYNTAX);
   }
   
-  if (r\isBank($a->id)) return bankTx($amount, $created, !$proofOk and !$proofOkPay);
+  if (r\isBank($a->id)) return bankTx($amount, $created, !$proofOk and !$proofOkPay, nni($params, 'cat'));
 
   $goods = nni($params, 'cash') ? FOR_USD : FOR_GOODS; $selfhelp = FALSE; // cash: an exchange for cash (only from the store app)
   $info = ray('created uid1 uid2 amt goods for2', $created, $a->id, $mya->id, $amount, $goods, $description);
@@ -387,26 +387,36 @@ function transactions($params) {
 /**
  * A transfer between the account and its bank, sent like a transaction (from the store app; amount positive: from the bank, negative: to it).
  * A request sent again (same account, amount and created) makes no second transfer. A transfer is canceled (see cancelTransfers), never undone.
+ * $cat: the category, which a sponsored account must give (see transferCats)
  */
-function bankTx($amount, $created, $undo) {
+function bankTx($amount, $created, $undo, $cat = NULL) {
   global $mya;
   if ($undo) return postErr(t('A bank transfer can be canceled while it waits, but not undone.'));
   $amount = round($amount, 2);
   if (db\exists('tx_hdrs h JOIN txs2 t USING(xid)', 'h.actorId=:id AND h.created=:created AND t.amount=:amount', ray('id created amount', $mya->id, $created, $amount))) return exitJson(ray('ok message', TRUE, t('Your transfer request is in.')), X_OK);
-  return bankRequest($mya, $amount, $created);
+  return bankRequest($mya, $amount, $created, $cat);
 }
 
 /**
  * Ask for a transfer between the account and its bank, if the rules allow it (see transferErr), and reply {ok, message} as /api/transactions does.
  * @param int $created: when the member asked, if not now (a request the store app took offline)
- * @param int $cat: the transfer's category (a sponsored account's, from the website)
+ * @param int $cat: the transfer's category, which a sponsored account must choose from transferCats() (from the website or the store app)
  */
 function bankRequest($a, $amount, $created = NULL, $cat = NULL) {
   include_once R_ROOT . '/forms/get.inc';
   if ($err = transferErr($a, $amount)) return postErr(plainMsg(tr($err[0], $err[1])));
-  list ($xid, , , $report) = $a->bank($amount, t('as soon as possible'), ray('explicit txCreated cat', TRUE, $created, $cat));
+  $cats = transferCats($a); $cat = (int) $cat;
+  if ($cat and !isset($cats[$cat])) return postErr(t('That category cannot be chosen here.'));
+  if ($cats and !$cat) return postErr(t('Choose a category.'));
+  list ($xid, , , $report) = $a->bank($amount, t('as soon as possible'), ray('explicit txCreated cat', TRUE, $created, $cat ?: NULL));
   return exitJson(ray('ok message xid', TRUE, plainMsg($report), (int) $xid), X_OK);
 }
+
+/**
+ * The categories account $a chooses one from for a transfer to its bank: a sponsored account's expense categories (as the Transfer Funds page
+ * offers them); none for other accounts.
+ */
+function transferCats($a) {return $a->sponsored ? fboCatChoices('OUT') : [];}
 
 function plainMsg($s) {return trim(html_entity_decode(strip_tags($s), ENT_QUOTES));}
 
