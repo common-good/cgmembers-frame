@@ -556,7 +556,7 @@ const S_COAPP = 'signup contact photo company verifyemail';
 const S_SELL = S_CARD . ' ssn crumbs'; // keep this for when an individual member goes over the limit for not filing 1099K
 const S_VOTE = S_CARD . ' backing work invite proxies'; // add comment
 const S_PARTNER = 'signup fund'; // partner signup is gone; an account begun that way finishes with these
-const S_DROPPED = 'partnersteptwo partnerend'; // steps no page offers any more (stepsLeft skips them)
+const S_DROPPED = 'partnersteptwo partnerend'; // steps no page offers any more
 
 const S_FU_TASKS = 'card vote co'; // followup tasks for members
 const S_PTASKS = 'person card sell vote partner';
