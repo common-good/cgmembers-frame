@@ -616,6 +616,39 @@ function menuFileText($file, &$seen = []) {
 }
 
 /**
+ * no request holds lock (ARG)
+ *
+ * in: MAKE locks ARequestTakesAFreeLock
+ */
+function noRequestHoldsLock($name) {return t\holdLock($name, NULL);}
+
+/**
+ * this request asks for lock (ARG)
+ *
+ * in: MAKE locks ARequestTakesAFreeLock
+ *     MAKE locks ARequestAsksForALockAnotherRequestHolds
+ *     MAKE locks ARequestTakesALockWhoseHolderLetItExpire
+ */
+function thisRequestAsksForLock($name) {return t\askLock($name);}
+
+/**
+ * this request gets lock (ARG): (ARG)
+ *
+ * in: TEST locks ARequestTakesAFreeLock
+ *     TEST locks ARequestAsksForALockAnotherRequestHolds
+ *     TEST locks ARequestTakesALockWhoseHolderLetItExpire
+ */
+function thisRequestGetsLock($name, $want) {return t\gotLock($name, $want);}
+
+/**
+ * another request holds lock (ARG), expired: (ARG)
+ *
+ * in: MAKE locks ARequestAsksForALockAnotherRequestHolds
+ *     MAKE locks ARequestTakesALockWhoseHolderLetItExpire
+ */
+function anotherRequestHoldsLockExpired($name, $expired) {return t\holdLock($name, $expired == 'yes');}
+
+/**
  * the site sends crash report (ARG) with Postmark (ARG) and mail (ARG)
  *
  * in: MAKE crashreports ACrashReportGoesByPostmark
