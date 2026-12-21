@@ -276,6 +276,7 @@ function menu($submenu = '') {
     'cgpay/close-link' => ['call', 'CGPay Close Link', '', ANY, 'cgpayCloseLink'], // server-to-server: email a link to the close-account page
     'cgpay/feedback' => ['call', 'CGPay Feedback', '', ANY, 'cgpayFeedback'], // server-to-server: a member's feedback from the store app (token, with the app's log) or node's website form (uid)
     'cgpay/photo' => ['call', 'CGPay Photo', '', ANY, 'cgpayPhoto'], // server-to-server: store app token -> the scanned account's photo
+    'cgpay/trust' => ['call', 'CGPay Trust', '', ANY, 'cgpayTrust'], // server-to-server: whether the member trusts a browser (its device key), after trusting it or not
     'cgpay/tell' => ['call', 'CGPay Tell', '', ANY, 'cgpayTell'], // server-to-server: SvelteKit cgpay tells the staff something (a notice to the admin)
     'cgpay/step-done' => ['call', 'CGPay Step Done', '', ANY, 'cgpayStepDone'], // server-to-server: SvelteKit cgpay saved the last step left; finish the task (and activate)
     'cgpay/gift' => ['call', 'CGPay Gift', '', ANY, 'cgpayGift'], // server-to-server: the payment part of a gift to Common Good from the node donate page
