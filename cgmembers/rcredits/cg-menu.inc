@@ -24,7 +24,6 @@ function menu($submenu = '') {
 
     'tx/charge' => ['call', t('Charge'), 'Tx 1 2', 'sell ok'],
     'tx/charge/invoices' => ['sub', t('Upload Invoices'), 'InvoiceUpload', 'co sell ok'],
-    'tx/charge/nonmember' => ['call', t('Charge Nonmember'), 'TxNonmember', 'sell ok'],
     
     'tx/receipt' => ['call', t('Receipt'), 'Tx 1 2', 'sell ok'],
     'tx/undo' => ['call', t('Receipt'), 'Tx 1 2', 'sell ok'],
@@ -193,6 +192,7 @@ function menu($submenu = '') {
     'sadmin/util' => ['call', 'Util', '2', 'admCode', 'util'],
     'sadmin/delete-account' => ['call', t('Delete Account'), '2', 'admDeleteAcct', 'deleteAccount'],
     'sadmin/staff-alerts' => ['call', t('Staff Alerts'), 'StaffAlerts', 'admin'],
+    'sadmin/irs-tin' => ['call', t('IRS SSN Check'), 'IrsTin', 'admTen99'],
     'sadmin/variables' => ['call', t('List/Edit Variables'), 'Variables', 'admCode'],
     'sadmin/variables/edit' => ['call', t('Edit Variable'), 'VariableEdit', 'admCode'],
     'print-rcard' => ['call', t('Print ID Card'), '1 2 3', 'ok', 'printCard'],
@@ -284,6 +284,9 @@ function menu($submenu = '') {
     'cgpay/transfer' => ['call', 'CGPay Transfer', '', ANY, 'cgpayTransfer'], // server-to-server: website session -> a transfer to or from the bank
     'cgpay/transfer-cancel' => ['call', 'CGPay Transfer Cancel', '', ANY, 'cgpayTransferCancel'], // server-to-server: store app token or website session -> cancel waiting bank transfers
     'cgpay/bank-info' => ['call', 'CGPay Bank Info', '', ANY, 'cgpayBankInfo'], // server-to-server: store app token or website session -> what the Transfer sheet needs
+    'cgpay/who' => ['call', 'CGPay Who', '', ANY, 'cgpayWho'], // server-to-server: website session -> the account a member means to pay or charge (or suggestions while typing)
+    'cgpay/tx-form' => ['call', 'CGPay Tx Form', '', ANY, 'cgpayTxForm'], // server-to-server: website session -> what node's Pay and Charge form needs to know
+    'cgpay/pay' => ['call', 'CGPay Pay', '', ANY, 'cgpayPay'], // server-to-server: website session -> a payment or charge from node's form, as PHP's form makes it
     'cc' => ['call', 'Credit Card Donation', 'Pay 1', ANY],
     'update-card' => ['call', t('Update Card'), 'UpdateCard 1', ANY], // non-member donor replaces the card for recurring donations (link from cardLink())
     'donate-fbo' => ['call', t('Donate'), 'Pay 1', ANY], // deprecated (use donate instead), but still used by Kibilio as of 11/22/2021
