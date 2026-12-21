@@ -10,4 +10,5 @@ msgs/
 .idea/
 db/migrations/migrate.log
 config/config.json
+config-local.json
 config/phinx.json

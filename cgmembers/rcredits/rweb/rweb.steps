@@ -42,8 +42,20 @@ function tlog($msg, $type = 'test', $info = array()) {return u\log($msg, $type, 
 /**
  * member (ARG) completes form (ARG) with values: (ARG)
  *
- * in: MAKE backing AMemberIncreasesBackingAmount
+ * in: MAKE coupons AMemberCompanyCreatesAGiftCoupon
+ *     MAKE coupons AMemberRedeemsAGiftCoupon
+ *     MAKE coupons AMemberCompanyCreatesADollarAmountDiscountCoupon
+ *     MAKE joint AJoinedAccountSlaveMemberConnectsABankAccount
+ *     MAKE joint AJoinedAccountSlaveMemberRequestsANewMinimum
+ *     MAKE connect AMemberConnectsABankAccountDuringSignup
+ *     MAKE connect AMemberConnectsABankAccountLater
+ *     MAKE connect AnActiveMemberConnectsABankAccountWithABadRoutingNumber
+ *     MAKE connect AMemberRemovesABankConnection
+ *     MAKE connect AMemberWithNoBankSeesALeftoverTargetBalanceAndClearsIt
+ *     MAKE sponsor ASponseeDrawsCreditFromTheBank
+ *     MAKE backing AMemberIncreasesBackingAmount
  *     MAKE backing AMemberDecreasesBackingAmount
+ *     MAKE invite AMemberInvites
  *     MAKE bank AMemberMovesCreditToTheBank
  *     MAKE bank AMemberDrawsCreditFromTheBankWithZeroFloor
  *     MAKE bank AMemberDrawsCreditFromTheBankWithAdequateFloor
@@ -55,20 +67,16 @@ function tlog($msg, $type = 'test', $info = array()) {return u\log($msg, $type, 
  *     MAKE bank AMemberWithANegativeBalanceRequestsATransferFromTheBank
  *     MAKE bank ASlaveMemberRequestsATransfer
  *     MAKE bank AMemberRequestsMoreThanTheTotalTheBankAllowsInOneDay
- *     MAKE connect AMemberConnectsABankAccountDuringSignup
- *     MAKE connect AMemberConnectsABankAccountLater
- *     MAKE connect AnActiveMemberConnectsABankAccountWithABadRoutingNumber
- *     MAKE coupons AMemberCompanyCreatesAGiftCoupon
- *     MAKE coupons AMemberRedeemsAGiftCoupon
- *     MAKE coupons AMemberCompanyCreatesADollarAmountDiscountCoupon
- *     MAKE donate AMemberDonates
- *     MAKE donate AMemberMakesARecurringDonation
- *     MAKE donate AMemberMakesANewRecurringDonation
- *     MAKE donate AMemberMakesANewRecurringDonationOfZero
- *     MAKE donate ACompanyMakesARecurringDonation
- *     MAKE donate AMemberDonatesWithInsufficientFunds
- *     MAKE fbo ASponsoredOrganizationMovesCreditToTheBank
  *     MAKE flow AMemberOverdrawsWithNotEnoughToDrawOn
+ *     MAKE newpassword AMemberResetsPassword
+ *     MAKE signupco AVisitorDescribesACompanyBeforeOpeningAPersonalAccount
+ *     MAKE signupco ACompanySignsUp
+ *     MAKE signupco ACompanySuppliesCompanyInformation
+ *     MAKE signupco ACompanySuppliesCrumbsChoices
+ *     MAKE signupco AnUnverifiedCompanyAgentCompletesACompanyAccount
+ *     MAKE tx AMemberAsksToChargeAnotherMemberForGoods
+ *     MAKE tx AMemberAsksToPayAnotherMemberForGoods
+ *     MAKE tx AMemberAsksToPayAnotherMemberForLoanreimbursement
  *     MAKE invest AMemberJoinsTheInvestmentClub
  *     MAKE invest AMemberCompanyJoinsTheInvestmentClub
  *     MAKE invest AMemberBuysAStakeInTheClub
@@ -83,13 +91,9 @@ function tlog($msg, $type = 'test', $info = array()) {return u\log($msg, $type, 
  *     MAKE invest TheInvestmentClubIssuesDividends
  *     MAKE invest MembersRateAProposedLoan
  *     MAKE invest TheClubMakesALoan
- *     MAKE invite AMemberInvites
- *     MAKE joint AJoinedAccountSlaveMemberConnectsABankAccount
- *     MAKE joint AJoinedAccountSlaveMemberRequestsANewMinimum
  *     MAKE partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
  *     MAKE partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
  *     MAKE partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
- *     MAKE preferences AMemberChangesPreferences
  *     MAKE signin AMemberAsksForANewPasswordForUsername
  *     MAKE signin AMemberAsksForANewPasswordForAccountID
  *     MAKE signin AMemberAsksForANewPasswordForEmail
@@ -99,56 +103,49 @@ function tlog($msg, $type = 'test', $info = array()) {return u\log($msg, $type, 
  *     MAKE signin AMemberTriesToResetAPasswordToAWeakOne
  *     MAKE signin AMemberClicksALinkToResetPasswordWithWrongCode
  *     MAKE signin AMemberClicksALinkToResetPasswordForUnknownAccount
- *     MAKE signupco ACompanySignsUp
- *     MAKE signupco ACompanySuppliesCompanyInformation
- *     MAKE signupco ACompanySuppliesCrumbsChoices
- *     MAKE signupco AnUnverifiedCompanyAgentCompletesACompanyAccount
+ *     MAKE fbo ASponsoredOrganizationMovesCreditToTheBank
  *     MAKE signup AMemberSignsUp
- *     MAKE signup AMemberVerifiesID
- *     MAKE signup AMemberUploadsAPhoto
- *     MAKE signup AMemberGivesContactInfo
- *     MAKE signup AMemberSetsPreferences
- *     MAKE signup AMemberDonates
- *     MAKE signup AMemberConnectsABankAccount
+ *     MAKE signup AMemberWithAnAccentedNameSignsUp
+ *     MAKE signup AMemberVerifiesIDWhereTheNodeAppIsOff
+ *     MAKE signup AMemberGivesContactInfoWhereTheNodeAppIsOff
+ *     MAKE signup AMemberConnectsABankAccountWhereTheNodeAppIsOff
  *     MAKE signup AMemberVerifiesEmail
  *     MAKE signup AMemberSetsBacking
  *     MAKE signup AMemberSetsCalling
  *     MAKE signup AMemberInvites
  *     MAKE signup AMemberChoosesProxies
  *     MAKE signup AMemberConfirmsSocialSecurityNumber
- *     MAKE sponsor ASponseeDrawsCreditFromTheBank
- *     MAKE tx AMemberAsksToChargeAnotherMemberForGoods
- *     MAKE tx AMemberAsksToPayAnotherMemberForGoods
- *     MAKE tx AMemberAsksToPayAnotherMemberForLoanreimbursement
+ *     MAKE donate AMemberDonates
+ *     MAKE donate AMemberMakesARecurringDonation
+ *     MAKE donate AMemberMakesANewRecurringDonation
+ *     MAKE donate AMemberMakesANewRecurringDonationOfZero
+ *     MAKE donate ACompanyMakesARecurringDonation
+ *     MAKE donate AMemberDonatesWithInsufficientFunds
+ *     MAKE preferences ACompanyAgentSavesPreferencesWhereTheNodeAppIsOff
+ *     MAKE preferences AMemberChangesPreferences
+ *     MAKE preferences ANewMemberDoesThePreferencesStepWhereTheNodeAppIsOff
  */
 function memberCompletesFormWithValues($id, $page, $values) {return t\completeForm($id, $page, $values);}
 
 /**
  * member (ARG) confirms form (ARG) with values: (ARG)
  *
- * in: MAKE boxes AMemberSignsInForTheFirstTimeOnADevice
- *     MAKE boxes AMemberSignsInAgain
- *     MAKE boxes AMemberTransactsAndBoxIdGetsRecorded
- *     MAKE cgpay AMemberRedeemsStoreCredit
- *     MAKE cgpay AMemberRedeemsStoreCreditOverspendingAZeroBalance
- *     MAKE company AMemberUpdatesCompanyInfo
- *     MAKE company AMemberGivesABadEmployeeCount
- *     MAKE company AMemberGivesABadGross
- *     MAKE contact AMemberUpdatesContactInfo
- *     MAKE contact AMemberGivesABadPhone
- *     MAKE contact AMemberGivesABadEmail
- *     MAKE contact AMemberUpdatesToADifferentState
- *     MAKE contact AMemberUpdatesToADifferentName
- *     MAKE coupons AMemberRedeemsADollarAmountDiscountCoupon
+ * in: MAKE coupons AMemberRedeemsADollarAmountDiscountCoupon
  *     MAKE coupons AMemberRedeemsAPercentageDiscountCoupon
  *     MAKE coupons AMemberRedeemsADiscountCouponInDribsAndDrabs
  *     MAKE coupons AMemberWithNothingRedeemsAZeroMinimumDiscountCoupon
  *     MAKE coupons AMemberRedeemsADiscountCouponSponsoredByAThirdParty
- *     MAKE fbo ASponsoredMemberChargesAMember
+ *     MAKE company AMemberUpdatesCompanyInfo
+ *     MAKE company AManagerTurnsOnTips
+ *     MAKE company AManagerTurnsOffTips
+ *     MAKE company AMemberGivesABadEmployeeCount
+ *     MAKE company AMemberGivesABadGross
+ *     MAKE investinterest ANonmemberExpressesInterest
+ *     MAKE joint AMemberRequestsAJointAccountFromTheRelationsPage
+ *     MAKE joint AMemberWithAJoinedAccountViewsInvoices
  *     MAKE flow AMemberDraws
  *     MAKE flow AJointAccountSlaveMemberDraws
  *     MAKE flow AMemberDrawsAgain
- *     MAKE investinterest ANonmemberExpressesInterest
  *     MAKE invoice AMemberInvoicesSomeone
  *     MAKE invoice AMemberPaysAnInvoiceWithSufficientBalance
  *     MAKE invoice AFiscallySponsoredPartnerPaysAnInvoiceWithSufficientBalance
@@ -168,25 +165,20 @@ function memberCompletesFormWithValues($id, $page, $values) {return t\completeFo
  *     MAKE invoice APayeeMarksAnInvoicePaidManually
  *     MAKE invoice APayeeCancelsAnInvoice
  *     MAKE invoice APayeeReopensAnInvoice
- *     MAKE joint AMemberRequestsAJointAccountFromTheRelationsPage
- *     MAKE joint AMemberWithAJoinedAccountViewsInvoices
- *     MAKE pale AMemberMakesATransactionThatTriggersPayingALittleExtra
- *     MAKE signin AMemberSignsInWithAccountIDOnTheMemberSite
- *     MAKE signin AMemberSignsInWithEmailOnTheMemberSite
- *     MAKE signin AMemberTypesTheWrongPassword
- *     MAKE signin AMemberTypesAnUnknownUsernameID
- *     MAKE signin AMemberClicksALinkToResetPassword
- *     MAKE signin AMemberTriesToResetAPasswordToAWeakOne
- *     MAKE signup AMemberConfirmsSocialSecurityNumber
- *     MAKE signup ANewbieRegistersWithNoCase
- *     MAKE signup AMemberRegistersBadEmail
- *     MAKE signup AMemberRegistersBadName
- *     MAKE signup AMemberRegistersBadZip
- *     MAKE signup AMemberRegistersAgain
- *     MAKE signup AMemberRegistersWithCriminalName
- *     MAKE stepup AMembersRulesComeIntoPlay
- *     MAKE stepup ASurtxAmountRoundsToZero
- *     MAKE stepup CommonGoodGetsAStepupDonation
+ *     MAKE invoice ACompanyAgentCancelsAnInvoiceAndThePayerSeesWhoDidIt
+ *     MAKE invoice APayerDisputesAnInvoiceAndThePayeeSeesTheHistory
+ *     MAKE cgpay AMemberRedeemsStoreCredit
+ *     MAKE cgpay AMemberRedeemsStoreCreditOverspendingAZeroBalance
+ *     MAKE boxes AMemberSignsInForTheFirstTimeOnADevice
+ *     MAKE boxes AMemberSignsInAgain
+ *     MAKE boxes AMemberTransactsAndBoxIdGetsRecorded
+ *     MAKE newpassword AMemberChangesPassword
+ *     MAKE newpassword AMemberResetsPassword
+ *     MAKE contact AMemberUpdatesContactInfo
+ *     MAKE contact AMemberGivesABadPhone
+ *     MAKE contact AMemberGivesABadEmail
+ *     MAKE contact AMemberUpdatesToADifferentState
+ *     MAKE contact AMemberUpdatesToADifferentName
  *     MAKE tx AMemberConfirmsRequestToChargeAnotherMember
  *     MAKE tx AMemberConfirmsRequestToPayAnotherMember
  *     MAKE tx AMemberConfirmsRequestToMakeAGift
@@ -199,23 +191,46 @@ function memberCompletesFormWithValues($id, $page, $values) {return t\completeFo
  *     MAKE tx AMemberAskToPayAnotherMemberTooMuchRepeatedly
  *     MAKE tx AMemberPaysAnotherMemberLater
  *     MAKE tx AMemberPaysBackedByAnInactiveCreditLine
+ *     MAKE signin AMemberSignsInWithAccountIDOnTheMemberSite
+ *     MAKE signin AMemberSignsInWithEmailOnTheMemberSite
+ *     MAKE signin AMemberWithAnAccentedNameSignsInByFullNameTypedWithoutTheAccents
+ *     MAKE signin AMemberWhoseShortNameDroppedItsAccentedLettersSignsInByFullName
+ *     MAKE signin AMemberTypesTheWrongPassword
+ *     MAKE signin TheAdministratorTypesTheWrongPassword
+ *     MAKE signin AMemberTypesAnUnknownUsernameID
  *     MAKE signin AMemberWhoseAccountHadTooManyFailedSigninsIsBlocked
  *     MAKE signin AnAddressWithTooManyFailedSigninsIsBlockedEvenForAnUnknownAccount
+ *     MAKE signin AMemberWhosePasswordHasAnOlderKindOfHashSignsIn
+ *     MAKE signin AMemberWithAnOlderKindOfHashTypesTheWrongPassword
+ *     MAKE signin AMemberClicksALinkToResetPassword
+ *     MAKE signin AMemberTriesToResetAPasswordToAWeakOne
+ *     MAKE fbo ASponsoredMemberChargesAMember
+ *     MAKE signup AMemberConfirmsSocialSecurityNumber
+ *     MAKE signup ANewbieRegistersWithNoCase
+ *     MAKE signup AMemberRegistersBadEmail
+ *     MAKE signup AMemberRegistersBadName
+ *     MAKE signup AMemberRegistersBadZip
+ *     MAKE signup AMemberRegistersAgain
+ *     MAKE signup AMemberRegistersWithCriminalName
+ *     MAKE pale AMemberMakesATransactionThatTriggersPayingALittleExtra
+ *     MAKE stepup AMembersRulesComeIntoPlay
+ *     MAKE stepup ASurtxAmountRoundsToZero
+ *     MAKE stepup CommonGoodGetsAStepupDonation
  */
 function memberConfirmsFormWithValues($id, $page, $values) {return t\completeForm($id, $page, $values, TRUE);}
 
 /**
  * member (ARG) confirms (ARG) with: (ARG)
  *
- * in: MAKE accredit AMemberCompanyGivesACustomerCredit
- *     MAKE accredit AMemberCompanyGivesACustomerCreditAgainBeforeItRunsOut
- *     MAKE accredit AMemberTriesToBuyCreditWithCredit
- *     MAKE cgpay AMemberSubmitsAPayButtonPaymentWithAccountID
+ * in: MAKE cgpay AMemberSubmitsAPayButtonPaymentWithAccountID
  *     MAKE cgpay AMemberSubmitsAPayButtonPaymentWithAccountIDAndChosenAmount
  *     MAKE cgpay AMemberClicksAButtonToBuyStoreCreditForADifferentAmount
  *     MAKE cgpay AMemberBuysStoreCreditAgain
  *     MAKE cgpay AMemberTypesAccountIDToBuyStoreCredit
  *     MAKE cgpay AMemberTypesAccountIDToBuyAGiftOfStoreCredit
+ *     MAKE accredit AMemberCompanyGivesACustomerCredit
+ *     MAKE accredit AMemberCompanyGivesACustomerCreditAgainBeforeItRunsOut
+ *     MAKE accredit AMemberTriesToBuyCreditWithCredit
  *     MAKE message AMemberSendsAMessageToAnotherMember
  */
 function memberConfirmsWith($id, $page, $values) {return t\completeForm($id, $page, $values, TRUE);}
@@ -258,114 +273,145 @@ function aMemberConfirmsFormwhichLogsOutWithValues($page, $values) {
 /**
  * members: (ARG)
  *
- * in: MAKE accredit Setup
- *     MAKE ajax Setup
- *     MAKE backing Setup
- *     TEST backing AMemberIncreasesBackingAmount
- *     TEST backing AMemberDecreasesBackingAmount
- *     MAKE balancesheet Setup
- *     MAKE bank Setup
- *     MAKE bank ASlaveMemberRequestsATransfer
- *     MAKE bank AMemberRequestsMoreThanTheTotalTheBankAllowsInOneDay
- *     MAKE boxes Setup
- *     MAKE ccpay Setup
- *     MAKE cgpay Setup
- *     MAKE changeaccount Setup
- *     MAKE community Setup
+ * in: MAKE txs Setup
+ *     MAKE txs AdminReversesABankTransfer
+ *     MAKE posts Setup
+ *     MAKE coupons Setup
+ *     MAKE nosignin Setup
  *     MAKE company Setup
  *     TEST company AMemberUpdatesCompanyInfo
- *     MAKE connect Setup
- *     MAKE contact Setup
- *     TEST contact AMemberUpdatesContactInfo
- *     TEST contact AMemberUpdatesToADifferentState
- *     TEST contact AMemberUpdatesToADifferentName
- *     MAKE coupons Setup
- *     MAKE custstatement Setup
- *     MAKE dashboard Setup
- *     MAKE demographics Setup
- *     MAKE donate Setup
- *     MAKE download Setup
- *     MAKE fbo Setup
- *     MAKE flow Setup
- *     MAKE fsgrants Setup
  *     MAKE investinterest Setup
  *     TEST investinterest ANonmemberExpressesInterest
- *     MAKE invest Setup
- *     MAKE invite Setup
- *     MAKE invoice Setup
+ *     MAKE statement Setup
  *     MAKE joint Setup
- *     MAKE message Setup
- *     MAKE mfa Setup
- *     MAKE nosignin Setup
- *     MAKE pale Setup
- *     MAKE partnersignup Setup
- *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
- *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
- *     MAKE partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
- *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
- *     MAKE posts Setup
- *     MAKE preferences Setup
- *     TEST preferences AMemberChangesPreferences
+ *     MAKE community Setup
  *     MAKE queries Setup
- *     MAKE relations Setup
- *     MAKE scancard Setup
- *     MAKE showqr Setup
+ *     MAKE connect Setup
+ *     MAKE ajax Setup
  *     MAKE showrecurs Setup
- *     MAKE signin Setup
- *     MAKE signin AMemberAsksForANewPasswordForACompany
- *     MAKE signout Setup
- *     MAKE signupandpay Setup
- *     MAKE signupco Setup
- *     TEST signupco ACompanySignsUp
- *     MAKE signup Setup
- *     TEST signup AMemberSignsUp
- *     TEST signup AMemberVerifiesID
- *     TEST signup AMemberGivesContactInfo
- *     TEST signup AMemberVerifiesEmail
- *     TEST signup ANewbieRegistersWithNoCase
  *     MAKE sponsor Setup
  *     TEST sponsor ANonmemberAppliesForFiscalSponsorship
  *     TEST sponsor ASignedinIndividualMemberAppliesForFiscalSponsorship
  *     TEST sponsor ASignedinCompanyAppliesForFiscalSponsorship
  *     TEST sponsor AFiscallySponsoredApplicantUpdatesItsSettings
- *     MAKE statement Setup
- *     MAKE stepup Setup
- *     MAKE tx Setup
- *     MAKE txdetail Setup
- *     MAKE txs Setup
- *     MAKE txs AdminReversesABankTransfer
+ *     MAKE backing Setup
+ *     TEST backing AMemberIncreasesBackingAmount
+ *     TEST backing AMemberDecreasesBackingAmount
+ *     MAKE signout Setup
+ *     MAKE invite Setup
+ *     MAKE bank Setup
+ *     MAKE bank ASlaveMemberRequestsATransfer
+ *     MAKE bank AMemberRequestsMoreThanTheTotalTheBankAllowsInOneDay
  *     MAKE undo Setup
+ *     MAKE undo AnAdministratorReversesTheDrawThatClosedAnAccountSoTheAccountReopens
+ *     MAKE undo AnAdministratorReversesTheDrawAClosingWaitsForSoTheClosingStops
+ *     MAKE flow Setup
+ *     MAKE invoice Setup
+ *     MAKE invoice ACompanyAgentCancelsAnInvoiceAndThePayerSeesWhoDidIt
+ *     MAKE custstatement Setup
+ *     MAKE cgpay Setup
+ *     MAKE balancesheet Setup
+ *     MAKE pagenotfound Setup
+ *     MAKE boxes Setup
+ *     MAKE newpassword Setup
+ *     MAKE newpassword AMemberChangesPassword
+ *     MAKE signupco Setup
+ *     TEST signupco ACompanySignsUp
+ *     MAKE fsgrants Setup
+ *     MAKE contact Setup
+ *     TEST contact AMemberUpdatesContactInfo
+ *     TEST contact AMemberUpdatesToADifferentState
+ *     TEST contact AMemberUpdatesToADifferentName
+ *     MAKE showqr Setup
+ *     MAKE tx Setup
  *     MAKE unsubscribe Setup
+ *     MAKE ccpay Setup
+ *     MAKE invest Setup
+ *     MAKE partnersignup Setup
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
+ *     MAKE partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
+ *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
+ *     MAKE relations Setup
+ *     MAKE signin Setup
+ *     MAKE signin AMemberWithAnAccentedNameSignsInByFullNameTypedWithoutTheAccents
+ *     MAKE signin AMemberWhoseShortNameDroppedItsAccentedLettersSignsInByFullName
+ *     MAKE signin AMemberAsksForANewPasswordForACompany
+ *     MAKE mfa Setup
+ *     MAKE updatecard Setup
+ *     MAKE txdetail Setup
+ *     MAKE demographics Setup
+ *     MAKE scancard Setup
+ *     MAKE fbo Setup
+ *     MAKE signupandpay Setup
+ *     MAKE accredit Setup
+ *     MAKE signup Setup
+ *     TEST signup AMemberSignsUp
+ *     TEST signup AMemberWithAnAccentedNameSignsUp
+ *     TEST signup AMemberVerifiesIDWhereTheNodeAppIsOff
+ *     TEST signup AMemberGivesContactInfoWhereTheNodeAppIsOff
+ *     TEST signup AMemberVerifiesEmail
+ *     TEST signup ANewbieRegistersWithNoCase
+ *     MAKE donate Setup
+ *     MAKE message Setup
+ *     MAKE preferences Setup
+ *     TEST preferences ACompanyAgentSavesPreferencesWhereTheNodeAppIsOff
+ *     TEST preferences AMemberChangesPreferences
+ *     MAKE pale Setup
+ *     MAKE changeaccount Setup
+ *     MAKE download Setup
+ *     MAKE stepup Setup
+ *     MAKE dashboard Setup
  */
 function members($list) {return t\members($list);}
 
 /**
  * we say (ARG): (ARG) with subs: (ARG)
  *
- * in: TEST backing AMemberDecreasesBackingAmount
+ * in: TEST posts SomeoneEntersPersonalDataAfterPostingAnOffer
+ *     TEST posts AMemberEntersDataAfterPostingAnOffer
+ *     TEST posts SomeoneEntersPersonalDataAfterReplyingToAnOffer
+ *     TEST coupons AMemberRedeemsADollarAmountDiscountCoupon
+ *     TEST queries AVisitorOpensALinkWithASavedSQLQuery
+ *     TEST sponsor ASponseeDrawsCreditFromTheBank
+ *     TEST backing AMemberDecreasesBackingAmount
  *     TEST bank AMemberMovesCreditToTheBank
  *     TEST bank AMemberDrawsCreditFromTheBankWithZeroFloor
  *     TEST bank AMemberDrawsCreditFromTheBankWithAdequateFloor
  *     TEST bank AMemberMovesTooMuchToTheBank
  *     TEST bank ASlaveMemberRequestsATransfer
- *     TEST ccpay ANonmemberConfirmsDonationIntent
- *     TEST ccpay AMemberDonatesToACcOkOrganization
- *     TEST ccpay AMemberPaysACcOkOrganization
+ *     TEST undo AMemberReversesAPaymentFromSomeone
+ *     TEST undo AMemberReversesAPaymentToSomeone
+ *     TEST undo ACustomerReversesARefundFromAStore
+ *     TEST undo AnAdministratorReversesABankTransferIn
+ *     TEST undo AnAdministratorReversesABankTransferInBeforeItGoesToTheBank
+ *     TEST undo AnAdministratorReversesABankTransferOut
+ *     TEST undo AnAdministratorReversesANonmemberACHIn
+ *     TEST undo AnAdministratorReversesTheDrawThatClosedAnAccountSoTheAccountReopens
+ *     TEST undo AnAdministratorReversesTheDrawAClosingWaitsForSoTheClosingStops
+ *     TEST flow AMemberOverdrawsWithNotEnoughToDrawOn
+ *     TEST invoice AMemberMakesPartialPaymentsWithSufficientBalance
+ *     TEST invoice AMemberMakesPartialPaymentsWithInsufficientBalance
+ *     TEST invoice AMemberOverpaysAnInvoice
+ *     TEST invoice AMemberWithABankAccountApprovesAnInvoiceDrawingAutomatically
+ *     TEST invoice AMemberWithABankAccountApprovesAnInvoiceNotDrawingAutomatically
+ *     TEST invoice AMemberApprovesAnInvoiceWithInsufficientFundsWithoutAConnectedBankAccount
  *     TEST cgpay AMemberSubmitsAPayButtonPaymentWithAccountID
  *     TEST cgpay AMemberSubmitsAPayButtonPaymentWithAccountIDAndChosenAmount
  *     TEST cgpay AMemberClicksAButtonToBuyStoreCreditForADifferentAmount
  *     TEST cgpay AMemberTypesAccountIDToBuyStoreCredit
  *     TEST cgpay AMemberTypesAccountIDToBuyAGiftOfStoreCredit
- *     TEST coupons AMemberRedeemsADollarAmountDiscountCoupon
- *     TEST donate AMemberDonates
- *     TEST donate AMemberMakesARecurringDonation
- *     TEST donate AMemberMakesANewRecurringDonation
- *     TEST donate ACompanyMakesARecurringDonation
- *     TEST fbo ASponsoredMemberChargesAMember
- *     TEST fbo AMemberDonatesToASponsoredOrganization
- *     TEST fbo AMemberPaysASponsoredOrganization
- *     TEST fbo ASponsoredOrganizationMovesCreditToTheBank
- *     TEST flow AMemberOverdrawsWithNotEnoughToDrawOn
+ *     TEST tx AMemberConfirmsRequestToChargeAnotherMember
+ *     TEST tx AMemberConfirmsRequestToPayAnotherMember
+ *     TEST tx AMemberConfirmsRequestToPayAMemberCompany
+ *     TEST tx AMemberPaysAnotherMemberRepeatedly
+ *     TEST tx AMemberPaysAnotherMemberRepeatedlyWithAnEndDate
+ *     TEST tx AMemberAskToPayAnotherMemberTooMuchRepeatedly
+ *     TEST tx AMemberPaysAnotherMemberLater
+ *     TEST tx AMemberPaysBackedByAnInactiveCreditLine
+ *     TEST ccpay ANonmemberConfirmsDonationIntent
+ *     TEST ccpay AMemberDonatesToACcOkOrganization
+ *     TEST ccpay AMemberPaysACcOkOrganization
  *     TEST invest AMemberBuysAStakeInTheClub
  *     TEST invest MembersRateAProposedInvestment
  *     TEST invest TheClubBuysShares
@@ -375,112 +421,109 @@ function members($list) {return t\members($list);}
  *     TEST invest TheInvestmentClubIssuesDividends
  *     TEST invest MembersRateAProposedLoan
  *     TEST invest TheClubMakesALoan
- *     TEST invoice AMemberMakesPartialPaymentsWithSufficientBalance
- *     TEST invoice AMemberMakesPartialPaymentsWithInsufficientBalance
- *     TEST invoice AMemberOverpaysAnInvoice
- *     TEST invoice AMemberWithABankAccountApprovesAnInvoiceDrawingAutomatically
- *     TEST invoice AMemberWithABankAccountApprovesAnInvoiceNotDrawingAutomatically
- *     TEST invoice AMemberApprovesAnInvoiceWithInsufficientFundsWithoutAConnectedBankAccount
- *     TEST pale AMemberMakesATransactionThatTriggersPayingALittleExtra
- *     TEST posts SomeoneEntersPersonalDataAfterPostingAnOffer
- *     TEST posts AMemberEntersDataAfterPostingAnOffer
- *     TEST posts SomeoneEntersPersonalDataAfterReplyingToAnOffer
  *     TEST relations ItsComplicated
  *     TEST relations AMemberAddsARelation
  *     TEST signin AMemberAsksForANewPasswordForACompany
+ *     TEST fbo ASponsoredMemberChargesAMember
+ *     TEST fbo AMemberDonatesToASponsoredOrganization
+ *     TEST fbo AMemberPaysASponsoredOrganization
+ *     TEST fbo ASponsoredOrganizationMovesCreditToTheBank
  *     TEST signup AMemberRegistersBadName
  *     TEST signup AMemberRegistersAgain
- *     TEST sponsor ASponseeDrawsCreditFromTheBank
- *     TEST tx AMemberConfirmsRequestToChargeAnotherMember
- *     TEST tx AMemberConfirmsRequestToPayAnotherMember
- *     TEST tx AMemberConfirmsRequestToPayAMemberCompany
- *     TEST tx AMemberPaysAnotherMemberRepeatedly
- *     TEST tx AMemberPaysAnotherMemberRepeatedlyWithAnEndDate
- *     TEST tx AMemberAskToPayAnotherMemberTooMuchRepeatedly
- *     TEST tx AMemberPaysAnotherMemberLater
- *     TEST tx AMemberPaysBackedByAnInactiveCreditLine
- *     TEST undo AMemberReversesAPaymentFromSomeone
- *     TEST undo AMemberReversesAPaymentToSomeone
- *     TEST undo ACustomerReversesARefundFromAStore
- *     TEST undo AnAdministratorReversesABankTransferIn
- *     TEST undo AnAdministratorReversesABankTransferOut
- *     TEST undo AnAdministratorReversesANonmemberACHIn
+ *     TEST donate AMemberDonates
+ *     TEST donate AMemberMakesARecurringDonation
+ *     TEST donate AMemberMakesANewRecurringDonation
+ *     TEST donate ACompanyMakesARecurringDonation
+ *     TEST pale AMemberMakesATransactionThatTriggersPayingALittleExtra
  */
 function weSayWithSubs($type, $index, $subs) {return t\weSayWithSubs($type, $index, $subs);}
 
 /**
  * we say (ARG): (ARG)
  *
- * in: TEST bank AMemberMovesTooLittleToTheBank
- *     TEST bank AMemberTriesToGoBelowTheirMinimum
- *     TEST ccpay ANonmemberClicksALinkToDonateToAClosedAccount
- *     TEST cgpay AMemberClicksAnExpiredPayButton
- *     TEST cgpay AMemberClicksAPayButtonForAClosedAccount
- *     TEST company AMemberUpdatesCompanyInfo
- *     TEST connect AnActiveMemberConnectsABankAccountWithABadRoutingNumber
- *     TEST contact AMemberUpdatesContactInfo
- *     TEST contact AMemberGivesABadPhone
- *     TEST contact AMemberGivesABadEmail
- *     TEST contact AMemberUpdatesToADifferentState
- *     TEST contact AMemberUpdatesToADifferentName
+ * in: TEST posts SomeoneSubmitsAnOfferOnceTwice
+ *     TEST posts SomeoneEntersPersonalDataAfterReplyingToAnOffer
  *     TEST coupons AMemberRedeemsAGiftCoupon
  *     TEST coupons AMemberRedeemsADiscountCouponInDribsAndDrabs
  *     TEST coupons AMemberWithNothingRedeemsAZeroMinimumDiscountCoupon
  *     TEST coupons AMemberRedeemsADiscountCouponSponsoredByAThirdParty
- *     TEST donate AMemberMakesANewRecurringDonation
- *     TEST donate AMemberMakesANewRecurringDonationOfZero
- *     TEST donate AMemberDonatesWithInsufficientFunds
- *     TEST fbo ANonmemberDonatesToASponsoredMemberByCheck
- *     TEST fbo ANonmemberDonatesToASponsoredMemberByDirectACH
- *     TEST fbo ANonmemberDonatesToASponsoredMemberByWireTransfer
- *     TEST fbo ANonmemberDonatesToCommonGood
- *     TEST fbo ASponsoredMemberPaysANonmember
- *     TEST fsgrants ASponsoredPartnerMarksAReceivedGrantDocumented
- *     TEST fsgrants AnAdminMarksADocumentedGrantReceived
- *     TEST fsgrants AnAdminMarksAnUdocumentedGrantReceived
- *     TEST fsgrants AnAdminMarksAnUdocumentedGrantReceivedByCheck
- *     TEST fsgrants AnAdminMarksAnReceivedGrantDocumented
- *     TEST invest AMemberJoinsTheInvestmentClub
- *     TEST invest AMemberCompanyJoinsTheInvestmentClub
- *     TEST invest TheClubAddsAProposedInvestment
- *     TEST invest AMemberTriesToDecreaseStakeBelowZero
- *     TEST invest AClubAdministratorHandlesRequestsToCashOut
- *     TEST invoice AMemberTriesToPayAnInvoiceThatIsAlreadyPaid
- *     TEST invoice AMemberTriesToPayAnInvoiceThatIsAlreadyBeingFunded
- *     TEST invoice AMemberConfirmsRequestToChargeANotyetMember
+ *     TEST company AMemberUpdatesCompanyInfo
  *     TEST joint AMemberAsksToJoinAnExistingAccount
  *     TEST joint AMemberAsksToJoinToSelf
- *     TEST message AMemberSendsAMessageToAnotherMember
- *     TEST mfa AMemberTypesTheWrongNonce
- *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
- *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
- *     TEST posts SomeoneSubmitsAnOfferOnceTwice
- *     TEST posts SomeoneEntersPersonalDataAfterReplyingToAnOffer
- *     TEST relations AMemberTriesToAddARelationWithSelf
- *     TEST relations AMemberTriesToAddARelationAgain
+ *     TEST connect AnActiveMemberConnectsABankAccountWithABadRoutingNumber
+ *     TEST connect AMemberWithNoBankSeesALeftoverTargetBalanceAndClearsIt
+ *     TEST showrecurs AMemberCancelsAOnetimePaymentScheduledForLater
  *     TEST showrecurs AMemberStopsARecurringTransaction
  *     TEST showrecurs AMemberStopsAStoppedRecurringTransaction
  *     TEST showrecurs AMemberAttemptsToStopANonexistentRecurringTransaction
  *     TEST showrecurs AMemberAttemptsToStopAnotherMembersRecurringTransaction
  *     TEST showrecurs AMemberStopsAnAutopayment
- *     TEST signin AMemberTypesTheWrongPassword
- *     TEST signin AMemberTypesAnUnknownUsernameID
- *     TEST signin AMemberAsksForANewPasswordForAnUnknownAccount
- *     TEST signin AMemberTriesToResetAPasswordToAWeakOne
- *     TEST signin AMemberClicksALinkToResetPasswordWithWrongCode
- *     TEST signin AMemberClicksALinkToResetPasswordForUnknownAccount
+ *     TEST sponsor ANonmemberAppliesForFiscalSponsorship
+ *     TEST sponsor ASignedinIndividualMemberAppliesForFiscalSponsorship
+ *     TEST sponsor ASignedinCompanyAppliesForFiscalSponsorshipWithoutManagePermission
+ *     TEST sponsor ASignedinCompanyAppliesForFiscalSponsorship
+ *     TEST sponsor AFiscallySponsoredApplicantUpdatesItsSettings
+ *     TEST bank AMemberMovesTooLittleToTheBank
+ *     TEST bank AMemberTriesToGoBelowTheirMinimum
+ *     TEST undo AMemberTriesToReverseANonexistentTransaction
+ *     TEST invoice AMemberTriesToPayAnInvoiceThatIsAlreadyPaid
+ *     TEST invoice AMemberTriesToPayAnInvoiceThatIsAlreadyBeingFunded
+ *     TEST invoice AMemberConfirmsRequestToChargeANotyetMember
+ *     TEST cgpay AMemberClicksAnExpiredPayButton
+ *     TEST cgpay AMemberClicksAPayButtonForAClosedAccount
  *     TEST signupco ACompanySignsUp
  *     TEST signupco ACompanyVerifiesEmailWhileSignedIn
  *     TEST signupco ACompanySuppliesCompanyInformation
  *     TEST signupco ACompanySuppliesCrumbsChoices
  *     TEST signupco AnUnverifiedCompanyAgentCompletesACompanyAccount
+ *     TEST fsgrants ASponsoredPartnerMarksAReceivedGrantDocumented
+ *     TEST fsgrants AnAdminMarksADocumentedGrantReceived
+ *     TEST fsgrants AnAdminMarksAnUdocumentedGrantReceived
+ *     TEST fsgrants AnAdminMarksAnUdocumentedGrantReceivedByCheck
+ *     TEST fsgrants AnAdminMarksAnReceivedGrantDocumented
+ *     TEST contact AMemberUpdatesContactInfo
+ *     TEST contact AMemberGivesABadPhone
+ *     TEST contact AMemberGivesABadEmail
+ *     TEST contact AMemberUpdatesToADifferentState
+ *     TEST contact AMemberUpdatesToADifferentName
+ *     TEST tx AMemberConfirmsRequestToMakeAShorttermLoan
+ *     TEST unsubscribe AMemberFollowsThroughOnUnsubscribing
+ *     TEST unsubscribe SomeoneChangesTheAccountInTheFormOfTheirOwnUnsubscribeLink
+ *     TEST ccpay ANonmemberClicksALinkToDonateToAClosedAccount
+ *     TEST invest AMemberJoinsTheInvestmentClub
+ *     TEST invest AMemberCompanyJoinsTheInvestmentClub
+ *     TEST invest TheClubAddsAProposedInvestment
+ *     TEST invest AMemberTriesToDecreaseStakeBelowZero
+ *     TEST invest AClubAdministratorHandlesRequestsToCashOut
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
+ *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
+ *     TEST relations AMemberTriesToAddARelationWithSelf
+ *     TEST relations AMemberTriesToAddARelationAgain
+ *     TEST signin AMemberTypesTheWrongPassword
+ *     TEST signin TheAdministratorTypesTheWrongPassword
+ *     TEST signin AMemberTypesAnUnknownUsernameID
+ *     TEST signin AMemberWhoseAccountHadTooManyFailedSigninsIsBlocked
+ *     TEST signin AnAddressWithTooManyFailedSigninsIsBlockedEvenForAnUnknownAccount
+ *     TEST signin AMemberAsksForANewPasswordForAnUnknownAccount
+ *     TEST signin AMemberTriesToResetAPasswordToAWeakOne
+ *     TEST signin AMemberClicksALinkToResetPasswordWithWrongCode
+ *     TEST signin AMemberClicksALinkToResetPasswordForUnknownAccount
+ *     TEST mfa AMemberTypesTheWrongNonce
+ *     TEST mfa AMemberTypesThePasscodeTooLate
+ *     TEST mfa WrongPasscodesCountAsFailedSignins
+ *     TEST updatecard ADonorOpensAnExpiredCardupdateLink
+ *     TEST updatecard ACardupdateLinkNamesADifferentStripeCustomer
+ *     TEST updatecard ADonorSavesANewCard
+ *     TEST txdetail AnAdminChangesADepositedBankTransactionAmount
+ *     TEST fbo ANonmemberDonatesToASponsoredMemberByCheck
+ *     TEST fbo ANonmemberDonatesToASponsoredMemberByDirectACH
+ *     TEST fbo ANonmemberDonatesToASponsoredMemberByWireTransfer
+ *     TEST fbo ANonmemberDonatesToCommonGood
+ *     TEST fbo ASponsoredMemberPaysANonmember
  *     TEST signup AMemberSignsUp
- *     TEST signup AMemberVerifiesID
- *     TEST signup AMemberUploadsAPhoto
- *     TEST signup AMemberGivesContactInfo
- *     TEST signup AMemberSetsPreferences
- *     TEST signup AMemberDonates
- *     TEST signup AMemberConnectsABankAccount
+ *     TEST signup AMemberVerifiesIDWhereTheNodeAppIsOff
+ *     TEST signup AMemberGivesContactInfoWhereTheNodeAppIsOff
+ *     TEST signup AMemberConnectsABankAccountWhereTheNodeAppIsOff
  *     TEST signup AMemberVerifiesEmail
  *     TEST signup AMemberSetsBacking
  *     TEST signup AMemberSetsCalling
@@ -489,167 +532,84 @@ function weSayWithSubs($type, $index, $subs) {return t\weSayWithSubs($type, $ind
  *     TEST signup AMemberRegistersBadEmail
  *     TEST signup AMemberRegistersBadZip
  *     TEST signup AMemberRegistersWithCriminalName
- *     TEST sponsor ANonmemberAppliesForFiscalSponsorship
- *     TEST sponsor ASignedinIndividualMemberAppliesForFiscalSponsorship
- *     TEST sponsor ASignedinCompanyAppliesForFiscalSponsorshipWithoutManagePermission
- *     TEST sponsor ASignedinCompanyAppliesForFiscalSponsorship
- *     TEST sponsor AFiscallySponsoredApplicantUpdatesItsSettings
+ *     TEST donate AMemberMakesANewRecurringDonation
+ *     TEST donate AMemberMakesANewRecurringDonationOfZero
+ *     TEST donate AMemberDonatesWithInsufficientFunds
+ *     TEST message AMemberSendsAMessageToAnotherMember
  *     TEST stepup AMemberChoosesAPertransactionStepUp
  *     TEST stepup AMemberChoosesRecurringAndPertransactionDonations
- *     TEST tx AMemberConfirmsRequestToMakeAShorttermLoan
- *     TEST txdetail AnAdminChangesADepositedBankTransactionAmount
- *     TEST undo AMemberTriesToReverseANonexistentTransaction
- *     TEST unsubscribe AMemberFollowsThroughOnUnsubscribing
- *     TEST signin AMemberWhoseAccountHadTooManyFailedSigninsIsBlocked
- *     TEST signin AnAddressWithTooManyFailedSigninsIsBlockedEvenForAnUnknownAccount
  */
 function weSay($type, $index) {return weSayWithSubs($type, $index, array());}
 
 /**
  * we email (ARG) to member (ARG) with subs: (ARG)
  *
- * in: TEST ccpay ANonmemberConfirmsDonationIntent
+ * in: TEST posts SomeoneEntersPersonalDataAfterPostingAnOffer
+ *     TEST posts AMemberEntersDataAfterPostingAnOffer
+ *     TEST posts SomeoneEntersPersonalDataAfterReplyingToAnOffer
+ *     TEST signupco ACompanySignsUp
+ *     TEST ccpay ANonmemberConfirmsDonationIntent
  *     TEST ccpay AMemberDonatesToACcOkOrganization
- *     TEST fbo ANonmemberDonatesToASponsoredMemberByCheck
- *     TEST fbo ANonmemberDonatesToCommonGood
- *     TEST fbo AMemberDonatesToASponsoredOrganization
- *     TEST fbo AMemberPaysASponsoredOrganization
- *     TEST message AMemberSendsAMessageToAnotherMember
  *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
  *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
  *     TEST partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
  *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
- *     TEST posts SomeoneEntersPersonalDataAfterPostingAnOffer
- *     TEST posts AMemberEntersDataAfterPostingAnOffer
- *     TEST posts SomeoneEntersPersonalDataAfterReplyingToAnOffer
  *     TEST signin AMemberAsksForANewPasswordForUsername
  *     TEST signin AMemberAsksForANewPasswordForAccountID
  *     TEST signin AMemberAsksForANewPasswordForEmail
- *     TEST signupco ACompanySignsUp
+ *     TEST fbo ANonmemberDonatesToASponsoredMemberByCheck
+ *     TEST fbo ANonmemberDonatesToCommonGood
+ *     TEST fbo AMemberDonatesToASponsoredOrganization
+ *     TEST fbo AMemberPaysASponsoredOrganization
  *     TEST signup AMemberSignsUp
+ *     TEST message AMemberSendsAMessageToAnotherMember
  */
 function weEmailToMemberWithSubs($key, $email, $subs) {return t\findEmail($key, $email, $subs);}
 
 /**
  * we tell admin (ARG) with subs: (ARG)
  *
- * in: TEST changeaccount AMemberTriesToChangeToAnAccountWithoutPermission
- *     TEST sponsor ANonmemberAppliesForFiscalSponsorship
+ * in: TEST sponsor ANonmemberAppliesForFiscalSponsorship
  *     TEST sponsor ASignedinIndividualMemberAppliesForFiscalSponsorship
  *     TEST sponsor ASignedinCompanyAppliesForFiscalSponsorship
+ *     TEST updatecard ADonorSavesANewCard
  */
 function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs);}
 
 /**
  * we show (ARG)
  *
- * in: TEST changeaccount ACommunityAdminClicksTheProfilePhoto
- *     TEST changeaccount ASuperadminClicksTheProfilePhoto
+ * in: TEST joint AMemberAsksToJoinToSelf
+ *     TEST queries AMemberOpensALinkWithASavedSQLQuery
+ *     TEST invite AMemberInvites
+ *     TEST showqr AnOnlineonlyMemberTriesToDisplayTheirQR
+ *     TEST showqr ACardMemberDisplaysTheirQR
  *     TEST invest AMemberJoinsTheInvestmentClub
  *     TEST invest AMemberCompanyJoinsTheInvestmentClub
- *     TEST invite AMemberInvites
- *     TEST joint AMemberAsksToJoinToSelf
  *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
  *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
  *     TEST partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
  *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
- *     TEST showqr AnOnlineonlyMemberTriesToDisplayTheirQR
- *     TEST showqr ACardMemberDisplaysTheirQR
  *     TEST signin AMemberClicksALinkToResetPassword
- *     TEST signupco ACompanySignsUp
  *     TEST signup ANewbieVisitsTheIndividualSignupPage
- *     TEST signup AMemberSignsUp
- *     TEST signup AMemberVerifiesID
- *     TEST signup AMemberUploadsAPhoto
- *     TEST signup AMemberGivesContactInfo
- *     TEST signup AMemberSetsPreferences
- *     TEST signup AMemberConnectsABankAccount
+ *     TEST signup AMemberVerifiesIDWhereTheNodeAppIsOff
+ *     TEST signup AMemberConnectsABankAccountWhereTheNodeAppIsOff
  *     TEST signup AMemberVerifiesEmail
  *     TEST signup AMemberClicksGetAVote
  *     TEST signup AMemberSetsBacking
  *     TEST signup AMemberSetsCalling
  *     TEST signup AMemberInvites
+ *     TEST changeaccount ACommunityAdminClicksTheProfilePhoto
+ *     TEST changeaccount ASuperadminClicksTheProfilePhoto
  */
 function weShow($what, $show = TRUE) {return t\weShow($what, $show);}
 
 /**
  * we show (ARG) with: (ARG)
  *
- * in: TEST accredit AMemberCompanyGivesACustomerCredit
- *     TEST backing AMemberVisitsTheBackingPage
- *     TEST balancesheet AMemberLooksAtTheBalanceSheet
- *     TEST balancesheet ANonmemberLooksAtTheBalanceSheet
- *     TEST bank AMemberAsksToDoTwoTransfersOutInOneDay
- *     TEST ccpay ANonmemberClicksALinkToDonateToACcOkOrganizationByStripe
- *     TEST ccpay ANonmemberClicksALinkToDonateToAnUnauthorizedOrganization
- *     TEST ccpay ANonmemberClicksALinkToPayACcOkOrganizationByStripe
- *     TEST cgpay AMemberClicksAPayButton
- *     TEST cgpay AMemberClicksAPayButtonWithVariableAmount
- *     TEST cgpay AMemberClicksAButtonToBuyStoreCredit
- *     TEST cgpay AMemberClicksAButtonToBuyStoreCreditForADifferentAmount
- *     TEST cgpay AMemberBuysStoreCreditAgain
- *     TEST cgpay AMemberClicksAButtonToBuyAGiftOfStoreCredit
- *     TEST changeaccount AMemberClicksTheProfilePhoto
- *     TEST changeaccount AMemberChangesAccountToGoToADifferentPage
- *     TEST changeaccount ACommunityAdminChangesAccount
- *     TEST changeaccount ASuperadminChangesAccount
- *     TEST community CronCalculatesTheStatistics
- *     TEST company AMemberVisitsTheCompanyInfoPage
- *     TEST connect AMemberConnectsABankAccountDuringSignup
- *     TEST connect AMemberConnectsABankAccountLater
- *     TEST connect AnActiveMemberConnectsABankAccountWithABadRoutingNumber
- *     TEST contact AMemberVisitsTheContactInfoPage
- *     TEST coupons AMemberCompanyCreatesAGiftCoupon
- *     TEST coupons AMemberCompanyCreatesADollarAmountDiscountCoupon
- *     TEST coupons AMemberRedeemsADollarAmountDiscountCoupon
- *     TEST coupons AMemberRedeemsAPercentageDiscountCoupon
- *     TEST coupons AMemberRedeemsADiscountCouponSponsoredByAThirdParty
- *     TEST coupons AMemberCompanyViewsCustomerStoreCredit
- *     TEST demographics ACompanyAgentRunsTheDemographicsQuery
- *     TEST donate AMemberDonates
- *     TEST donate AMemberMakesANewRecurringDonation
- *     TEST donate AMemberMakesANewRecurringDonationOfZero
- *     TEST fbo ANonmemberDonatesToASponsoredMemberByCheck
- *     TEST fbo ANonmemberDonatesToCommonGood
- *     TEST fbo ASponsoredMemberPaysANonmember
- *     TEST fbo ASponsoredMemberViewsTheirTransactionHistory
- *     TEST fbo ASponsoredOrganizationMovesCreditToTheBank
- *     TEST flow AJointAccountSlaveMemberDraws
- *     TEST fsgrants ASponsoredPartnerVisitsTheGrantsPage
- *     TEST fsgrants ASponsoredPartnerAddsAnExpectedGrant
- *     TEST fsgrants AnAdministratorViewsAnExpectedGrant
- *     TEST investinterest AMemberExpressesInterest
- *     TEST investinterest ANonmemberExpressesInterest
- *     TEST invest AMemberJoinsTheInvestmentClub
- *     TEST invest AMemberCompanyJoinsTheInvestmentClub
- *     TEST invest AnAdministratorViewsTheInvestmentPage
- *     TEST invest TheClubAddsAProposedInvestment
- *     TEST invest MembersRateAProposedInvestment
- *     TEST invest TheClubBuysShares
- *     TEST invest TheClubSellsShares
- *     TEST invest MembersIncreaseAndDecreaseTheirStakes
- *     TEST invest AClubAdministratorHandlesRequestsToCashOut
- *     TEST invest TheInvestmentClubIssuesDividends
- *     TEST invest MembersRateAProposedLoan
- *     TEST invest TheClubMakesALoan
- *     TEST invite AMemberInvites
- *     TEST invoice AMemberReceivesAnInvoiceWithANonpositiveBalance
- *     TEST invoice AMemberReceivesAnInvoiceWithNoConnectedBankAccount
- *     TEST invoice AMemberReceivesAnInvoiceWithAPositiveBalance
- *     TEST invoice AFiscallySponsoredPartnerReceivesAnInvoice
- *     TEST invoice AMemberMakesPartialPaymentsWithSufficientBalance
- *     TEST invoice AMemberMakesPartialPaymentsWithInsufficientBalance
- *     TEST invoice AMemberConfirmsRequestToChargeANotyetMember
- *     TEST invoice APayeeMarksAnInvoicePaidManually
- *     TEST invoice APayeeReopensAnInvoice
- *     TEST joint AMemberAsksToCreateAJointAccountByClickingALinkOnTheDashboardPage
- *     TEST joint AJoinedAccountMemberLooksAtTransactionHistoryAndSummary
- *     TEST joint AMemberWithAJoinedAccountViewsInvoices
- *     TEST mfa AMemberVisitsTheMemberSite
- *     TEST mfa AMemberSignsInWithAccountIDOnTheMemberSiteWithMFA
- *     TEST nosignin AMemberDonatesFromAnEmailLink
- *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
- *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
+ * in: TEST txs AMemberLooksAtTransactionsForThePastYear
+ *     TEST txs AMemberLooksAtTransactionsForThePastFewDays
+ *     TEST txs AMemberLooksAtTransactionsWithRoundups
  *     TEST posts SomeoneVisitsThePostsPage
  *     TEST posts SomeoneSubmitsALocus
  *     TEST posts SomeonePostsAnOffer
@@ -659,10 +619,23 @@ function weShow($what, $show = TRUE) {return t\weShow($what, $show);}
  *     TEST posts SomeoneViewsTheDetailsOfAnUrgentNeed
  *     TEST posts SomeoneViewsTheDetailsOfATip
  *     TEST posts SomeoneRepliesToAnOffer
- *     TEST preferences AMemberVisitsThePreferencesPage
- *     TEST preferences ACompanyAgentVisitsThePreferencesPage
+ *     TEST coupons AMemberCompanyCreatesAGiftCoupon
+ *     TEST coupons AMemberCompanyCreatesADollarAmountDiscountCoupon
+ *     TEST coupons AMemberRedeemsADollarAmountDiscountCoupon
+ *     TEST coupons AMemberRedeemsAPercentageDiscountCoupon
+ *     TEST coupons AMemberRedeemsADiscountCouponSponsoredByAThirdParty
+ *     TEST coupons AMemberCompanyViewsCustomerStoreCredit
+ *     TEST nosignin AMemberDonatesFromAnEmailLink
+ *     TEST company AMemberVisitsTheCompanyInfoPage
+ *     TEST investinterest AMemberExpressesInterest
+ *     TEST investinterest ANonmemberExpressesInterest
+ *     TEST joint AMemberAsksToCreateAJointAccountByClickingALinkOnTheDashboardPage
+ *     TEST joint AJoinedAccountMemberLooksAtTransactionHistoryAndSummary
+ *     TEST joint AMemberWithAJoinedAccountViewsInvoices
+ *     TEST community CronCalculatesTheStatistics
  *     TEST queries AMemberVisitsTheCommunityDataPage
  *     TEST queries AnAdminVisitsTheCommunityDataPage
+ *     TEST queries AnAdminOpensALinkWithASavedSQLQuery
  *     TEST queries AnAdminRunsAQueryAboutFoodFund
  *     TEST queries AnAdminRunsAQueryAboutTrustedMembers
  *     TEST queries AMemberRunsAQueryAboutEmployees
@@ -675,6 +648,78 @@ function weShow($what, $show = TRUE) {return t\weShow($what, $show);}
  *     TEST queries AMemberRunsAQueryAboutExpectedMemberDonations
  *     TEST queries AMemberRunsAQueryAboutExpectedCompanyDonations
  *     TEST queries AMemberRunsAQueryAboutWhence
+ *     TEST connect AMemberConnectsABankAccountDuringSignup
+ *     TEST connect AMemberConnectsABankAccountLater
+ *     TEST connect AnActiveMemberConnectsABankAccountWithABadRoutingNumber
+ *     TEST connect AMemberWithNoBankSeesALeftoverTargetBalanceAndClearsIt
+ *     TEST connect AMemberWithNoBankAndNoTargetSeesNoTarget
+ *     TEST showrecurs AMemberLooksAtTheirRecurringPayments
+ *     TEST showrecurs AMemberLooksAtAPausedCardDonationInTheirRecurringPayments
+ *     TEST showrecurs AMemberSeesAOnetimePaymentScheduledForLater
+ *     TEST showrecurs ThePayeeSeesAOnetimePaymentScheduledForLater
+ *     TEST showrecurs AMemberCancelsAOnetimePaymentScheduledForLater
+ *     TEST showrecurs ANonadminLooksAtTheirRecurringPayments
+ *     TEST showrecurs AMemberStopsARecurringTransaction
+ *     TEST showrecurs AMemberStopsAStoppedRecurringTransaction
+ *     TEST showrecurs AMemberAttemptsToStopANonexistentRecurringTransaction
+ *     TEST showrecurs AMemberAttemptsToStopAnotherMembersRecurringTransaction
+ *     TEST showrecurs AMemberStopsAnAutopayment
+ *     TEST sponsor ANonmemberAppliesForFiscalSponsorship
+ *     TEST sponsor ASignedinIndividualMemberAppliesForFiscalSponsorship
+ *     TEST sponsor ASignedinCompanyAppliesForFiscalSponsorship
+ *     TEST sponsor AFiscallySponsoredApplicantUpdatesItsSettings
+ *     TEST backing AMemberVisitsTheBackingPage
+ *     TEST invite AMemberInvites
+ *     TEST bank AMemberAsksToDoTwoTransfersOutInOneDay
+ *     TEST flow AJointAccountSlaveMemberDraws
+ *     TEST invoice AMemberReceivesAnInvoiceWithANonpositiveBalance
+ *     TEST invoice AMemberReceivesAnInvoiceWithNoConnectedBankAccount
+ *     TEST invoice AMemberReceivesAnInvoiceWithAPositiveBalance
+ *     TEST invoice AFiscallySponsoredPartnerReceivesAnInvoice
+ *     TEST invoice AMemberMakesPartialPaymentsWithSufficientBalance
+ *     TEST invoice AMemberMakesPartialPaymentsWithInsufficientBalance
+ *     TEST invoice AMemberConfirmsRequestToChargeANotyetMember
+ *     TEST invoice APayeeMarksAnInvoicePaidManually
+ *     TEST invoice APayeeCancelsAnInvoice
+ *     TEST invoice APayeeReopensAnInvoice
+ *     TEST invoice ACompanyAgentCancelsAnInvoiceAndThePayerSeesWhoDidIt
+ *     TEST invoice APayerDisputesAnInvoiceAndThePayeeSeesTheHistory
+ *     TEST invoice AnInvoiceClosedBeforeHistoryWasKeptShowsWhenFromTheNotice
+ *     TEST cgpay AMemberClicksAPayButton
+ *     TEST cgpay AMemberClicksAPayButtonWithVariableAmount
+ *     TEST cgpay AMemberClicksAButtonToBuyStoreCredit
+ *     TEST cgpay AMemberClicksAButtonToBuyStoreCreditForADifferentAmount
+ *     TEST cgpay AMemberBuysStoreCreditAgain
+ *     TEST cgpay AMemberClicksAButtonToBuyAGiftOfStoreCredit
+ *     TEST balancesheet AMemberLooksAtTheBalanceSheet
+ *     TEST balancesheet ANonmemberLooksAtTheBalanceSheet
+ *     TEST signupco ACompanyTriesToSignUpDirectly
+ *     TEST signupco SomeoneWantsToOpenACompanyAccount
+ *     TEST signupco ACompanySignsUp
+ *     TEST signupco ACompanySuppliesCompanyInformation
+ *     TEST fsgrants ASponsoredPartnerVisitsTheGrantsPage
+ *     TEST fsgrants ASponsoredPartnerAddsAnExpectedGrant
+ *     TEST fsgrants AnAdministratorViewsAnExpectedGrant
+ *     TEST contact AMemberVisitsTheContactInfoPage
+ *     TEST unsubscribe AMemberClicksAnUnsubscribeLink
+ *     TEST unsubscribe SomeoneChangesTheAccountInTheirOwnUnsubscribeLink
+ *     TEST ccpay ANonmemberClicksALinkToDonateToACcOkOrganizationByStripe
+ *     TEST ccpay ANonmemberClicksALinkToDonateToAnUnauthorizedOrganization
+ *     TEST ccpay ANonmemberClicksALinkToPayACcOkOrganizationByStripe
+ *     TEST invest AMemberJoinsTheInvestmentClub
+ *     TEST invest AMemberCompanyJoinsTheInvestmentClub
+ *     TEST invest AnAdministratorViewsTheInvestmentPage
+ *     TEST invest TheClubAddsAProposedInvestment
+ *     TEST invest MembersRateAProposedInvestment
+ *     TEST invest TheClubBuysShares
+ *     TEST invest TheClubSellsShares
+ *     TEST invest MembersIncreaseAndDecreaseTheirStakes
+ *     TEST invest AClubAdministratorHandlesRequestsToCashOut
+ *     TEST invest TheInvestmentClubIssuesDividends
+ *     TEST invest MembersRateAProposedLoan
+ *     TEST invest TheClubMakesALoan
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
+ *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
  *     TEST relations MemberHasAnEmployeeConfirmed
  *     TEST relations MemberHasAnEmployeeUnconfirmed
  *     TEST relations MemberHasARelationWithAContractor
@@ -685,93 +730,101 @@ function weShow($what, $show = TRUE) {return t\weShow($what, $show);}
  *     TEST relations MemberCompanyHasRelations
  *     TEST relations ItsComplicated
  *     TEST relations AMemberAddsARelation
- *     TEST scancard SomeoneScansACompanyAgentCard
- *     TEST showrecurs AMemberLooksAtTheirRecurringPayments
- *     TEST showrecurs ANonadminLooksAtTheirRecurringPayments
- *     TEST showrecurs AMemberStopsARecurringTransaction
- *     TEST showrecurs AMemberStopsAStoppedRecurringTransaction
- *     TEST showrecurs AMemberAttemptsToStopANonexistentRecurringTransaction
- *     TEST showrecurs AMemberAttemptsToStopAnotherMembersRecurringTransaction
- *     TEST showrecurs AMemberStopsAnAutopayment
  *     TEST signin AMemberVisitsTheMemberSite
+ *     TEST mfa AMemberVisitsTheMemberSite
+ *     TEST mfa AMemberSignsInWithAccountIDOnTheMemberSiteWithMFA
+ *     TEST updatecard AnAdminLooksAtACardDonor
+ *     TEST updatecard AnAdminLooksAtANonmemberWhoDoesNotDonateByCard
+ *     TEST updatecard ADonorOpensACardupdateLink
+ *     TEST txdetail AnAdminAsksToViewOrEditATransaction
+ *     TEST txdetail AnAdminAsksToViewOrEditACommunityTransaction
+ *     TEST demographics ACompanyAgentRunsTheDemographicsQuery
+ *     TEST scancard SomeoneScansACompanyAgentCard
+ *     TEST fbo ANonmemberDonatesToASponsoredMemberByCheck
+ *     TEST fbo ANonmemberDonatesToCommonGood
+ *     TEST fbo ASponsoredMemberPaysANonmember
+ *     TEST fbo ASponsoredMemberViewsTheirTransactionHistory
+ *     TEST fbo ASponsoredOrganizationMovesCreditToTheBank
  *     TEST signupandpay ANonmemberClicksACGPayButton
- *     TEST signupco ACompanyTriesToSignUpDirectly
- *     TEST signupco SomeoneWantsToOpenACompanyAccount
- *     TEST signupco ACompanySignsUp
- *     TEST signupco ACompanySuppliesCompanyInformation
- *     TEST signup AMemberDonates
- *     TEST sponsor ANonmemberAppliesForFiscalSponsorship
- *     TEST sponsor ASignedinIndividualMemberAppliesForFiscalSponsorship
- *     TEST sponsor ASignedinCompanyAppliesForFiscalSponsorship
- *     TEST sponsor AFiscallySponsoredApplicantUpdatesItsSettings
+ *     TEST accredit AMemberCompanyGivesACustomerCredit
+ *     TEST donate AMemberDonates
+ *     TEST donate AMemberMakesANewRecurringDonation
+ *     TEST donate AMemberMakesANewRecurringDonationOfZero
+ *     TEST preferences AMemberVisitsThePreferencesPage
+ *     TEST preferences ACompanyAgentVisitsThePreferencesPage
+ *     TEST changeaccount AMemberClicksTheProfilePhoto
+ *     TEST changeaccount ACommunityAdminChangesAccount
+ *     TEST changeaccount ASuperadminChangesAccount
  *     TEST stepup AMemberChoosesAPertransactionStepUp
  *     TEST stepup AMembersRulesComeIntoPlay
  *     TEST stepup AMemberChoosesRecurringAndPertransactionDonations
- *     TEST txdetail AnAdminAsksToViewOrEditATransaction
- *     TEST txdetail AnAdminAsksToViewOrEditACommunityTransaction
- *     TEST txs AMemberLooksAtTransactionsForThePastYear
- *     TEST txs AMemberLooksAtTransactionsForThePastFewDays
- *     TEST txs AMemberLooksAtTransactionsWithRoundups
- *     TEST unsubscribe AMemberClicksAnUnsubscribeLink
  */
 function weShowWith($title, $content = FALSE, $mustBePresent = TRUE) {return t\weShowWith($title, $content, $mustBePresent);}
 
 /**
  * with: (ARG)
  *
- * in: TEST fbo ANonmemberDonatesToCommonGood
- *     TEST joint AJoinedAccountMemberLooksAtTransactionHistoryAndSummary
- *     TEST posts SomeoneSubmitsALocus
- *     TEST posts SomeoneRepliesToAnOffer
- *     TEST relations ItsComplicated
- *     TEST showqr AnOnlineonlyMemberTriesToDisplayTheirQR
- *     TEST sponsor ANonmemberAppliesForFiscalSponsorship
- *     TEST txs AMemberLooksAtTransactionsForThePastYear
+ * in: TEST txs AMemberLooksAtTransactionsForThePastYear
  *     TEST txs AMemberLooksAtTransactionsForThePastFewDays
  *     TEST txs AMemberLooksAtTransactionsWithRoundups
+ *     TEST posts SomeoneSubmitsALocus
+ *     TEST posts SomeoneRepliesToAnOffer
+ *     TEST joint AJoinedAccountMemberLooksAtTransactionHistoryAndSummary
+ *     TEST sponsor ANonmemberAppliesForFiscalSponsorship
+ *     TEST showqr AnOnlineonlyMemberTriesToDisplayTheirQR
+ *     TEST relations ItsComplicated
+ *     TEST fbo ANonmemberDonatesToCommonGood
  */
 function with($content) {return weShow($content);}
 
 /**
  * without: (ARG)
  *
- * in: TEST ccpay ANonmemberClicksALinkToDonateToAnUnauthorizedOrganization
- *     TEST ccpay ANonmemberClicksALinkToPayACcOkOrganizationByStripe
- *     TEST cgpay AMemberClicksAPayButtonWithVariableAmount
- *     TEST fbo ANonmemberDonatesToASponsoredMemberByCheck
- *     TEST fbo ASponsoredMemberPaysANonmember
- *     TEST fbo ASponsoredOrganizationMovesCreditToTheBank
- *     TEST fsgrants ASponsoredPartnerAddsAnExpectedGrant
+ * in: TEST txs AMemberLooksAtTransactionsForThePastYear
+ *     TEST txs AMemberLooksAtTransactionsForThePastFewDays
+ *     TEST txs AMemberLooksAtTransactionsWithRoundups
+ *     TEST posts SomeoneVisitsThePostsPage
+ *     TEST posts AMemberEntersDataAfterPostingAnOffer
+ *     TEST posts SomeoneViewsTheDetailsOfATip
+ *     TEST nosignin AMemberDonatesFromAnEmailLink
  *     TEST investinterest AMemberExpressesInterest
+ *     TEST queries AMemberVisitsTheCommunityDataPage
+ *     TEST queries AMemberOpensALinkWithASavedSQLQuery
+ *     TEST connect AMemberWithNoBankAndNoTargetSeesNoTarget
+ *     TEST showrecurs AMemberSeesAOnetimePaymentScheduledForLater
+ *     TEST showrecurs AMemberCancelsAOnetimePaymentScheduledForLater
+ *     TEST showrecurs ANonadminLooksAtTheirRecurringPayments
+ *     TEST showrecurs AMemberStopsAnAutopayment
+ *     TEST sponsor ASignedinCompanyAppliesForFiscalSponsorship
+ *     TEST sponsor AFiscallySponsoredApplicantUpdatesItsSettings
+ *     TEST invoice AMemberReceivesAnInvoiceWithAPositiveBalance
+ *     TEST cgpay AMemberClicksAPayButtonWithVariableAmount
+ *     TEST signupco ACompanyTriesToSignUpDirectly
+ *     TEST signupco ACompanySuppliesCrumbsChoices
+ *     TEST fsgrants ASponsoredPartnerAddsAnExpectedGrant
+ *     TEST showqr ACardMemberDisplaysTheirQR
+ *     TEST unsubscribe SomeoneChangesTheAccountInTheirOwnUnsubscribeLink
+ *     TEST ccpay ANonmemberClicksALinkToDonateToAnUnauthorizedOrganization
+ *     TEST ccpay ANonmemberClicksALinkToPayACcOkOrganizationByStripe
  *     TEST invest MembersRateAProposedInvestment
  *     TEST invest TheClubBuysShares
  *     TEST invest AClubAdministratorHandlesRequestsToCashOut
  *     TEST invest TheInvestmentClubIssuesDividends
  *     TEST invest MembersRateAProposedLoan
  *     TEST invest TheClubMakesALoan
- *     TEST invoice AMemberReceivesAnInvoiceWithAPositiveBalance
- *     TEST nosignin AMemberDonatesFromAnEmailLink
  *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
  *     TEST partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
- *     TEST posts SomeoneVisitsThePostsPage
- *     TEST posts AMemberEntersDataAfterPostingAnOffer
- *     TEST posts SomeoneViewsTheDetailsOfATip
- *     TEST preferences AMemberVisitsThePreferencesPage
- *     TEST preferences ACompanyAgentVisitsThePreferencesPage
- *     TEST queries AMemberVisitsTheCommunityDataPage
  *     TEST relations MemberHasAnEmployer
  *     TEST relations MemberCompanyHasRelations
- *     TEST showqr ACardMemberDisplaysTheirQR
- *     TEST showrecurs ANonadminLooksAtTheirRecurringPayments
- *     TEST showrecurs AMemberStopsAnAutopayment
- *     TEST signupco ACompanySuppliesCrumbsChoices
- *     TEST sponsor ASignedinCompanyAppliesForFiscalSponsorship
- *     TEST sponsor AFiscallySponsoredApplicantUpdatesItsSettings
- *     TEST stepup AMemberChoosesAPertransactionStepUp
+ *     TEST updatecard AnAdminLooksAtANonmemberWhoDoesNotDonateByCard
+ *     TEST updatecard ADonorOpensACardupdateLink
  *     TEST txdetail AnAdminAsksToViewOrEditATransaction
- *     TEST txs AMemberLooksAtTransactionsForThePastYear
- *     TEST txs AMemberLooksAtTransactionsForThePastFewDays
- *     TEST txs AMemberLooksAtTransactionsWithRoundups
+ *     TEST fbo ANonmemberDonatesToASponsoredMemberByCheck
+ *     TEST fbo ASponsoredMemberPaysANonmember
+ *     TEST fbo ASponsoredOrganizationMovesCreditToTheBank
+ *     TEST preferences AMemberVisitsThePreferencesPage
+ *     TEST preferences ACompanyAgentVisitsThePreferencesPage
+ *     TEST stepup AMemberChoosesAPertransactionStepUp
  */
 function without($content) {
   global $testOnly; if (!$testOnly) return FALSE;
@@ -801,8 +854,20 @@ function withoutOptions($options) {
 /**
  * balances: (ARG)
  *
- * in: TEST accredit AMemberTriesToBuyCreditWithCredit
- *     TEST balancesheet Setup
+ * in: TEST txs Setup
+ *     TEST txs AMemberLooksAtTransactionsWithRoundups
+ *     TEST coupons AMemberRedeemsAGiftCoupon
+ *     TEST coupons AMemberRedeemsADollarAmountDiscountCoupon
+ *     TEST coupons AMemberRedeemsAPercentageDiscountCoupon
+ *     TEST coupons AMemberRedeemsADiscountCouponInDribsAndDrabs
+ *     TEST coupons AMemberWithNothingRedeemsAZeroMinimumDiscountCoupon
+ *     TEST coupons AMemberRedeemsADiscountCouponSponsoredByAThirdParty
+ *     TEST statement Setup
+ *     TEST joint Setup
+ *     TEST joint AJoinedAccountMemberLooksAtTransactionHistoryAndSummary
+ *     TEST joint AJoinedAccountMemberUnjoinsTheAccount
+ *     TEST community Setup
+ *     BOTH queries Setup
  *     TEST bank Setup
  *     TEST bank AMemberMovesCreditToTheBank
  *     TEST bank AMemberDrawsCreditFromTheBankWithZeroFloor
@@ -810,30 +875,8 @@ function withoutOptions($options) {
  *     TEST bank AMemberDrawsCreditFromTheBankThenCancels
  *     MAKE bank AMemberWithANegativeBalanceRequestsATransferFromTheBank
  *     TEST bank ASlaveMemberRequestsATransfer
- *     TEST ccpay Setup
- *     TEST community Setup
- *     TEST coupons AMemberRedeemsAGiftCoupon
- *     TEST coupons AMemberRedeemsADollarAmountDiscountCoupon
- *     TEST coupons AMemberRedeemsAPercentageDiscountCoupon
- *     TEST coupons AMemberRedeemsADiscountCouponInDribsAndDrabs
- *     TEST coupons AMemberWithNothingRedeemsAZeroMinimumDiscountCoupon
- *     TEST coupons AMemberRedeemsADiscountCouponSponsoredByAThirdParty
- *     TEST dashboard Setup
- *     TEST dashboard AMemberClicksTheDashboardTabWithRoundups
- *     MAKE donate Setup
- *     TEST download Setup
- *     TEST fbo Setup
- *     TEST fbo ANonmemberDonatesToASponsoredMemberByCheck
- *     TEST fbo ANonmemberDonatesToCommonGood
- *     TEST fbo ASponsoredMemberPaysANonmember
- *     TEST fbo ASponsoredMemberChargesAMember
- *     TEST fbo ASponsoredOrganizationMovesCreditToTheBank
+ *     TEST undo AnAdministratorReversesTheDrawThatClosedAnAccountSoTheAccountReopens
  *     MAKE flow Setup
- *     TEST fsgrants Setup
- *     MAKE invest Setup
- *     MAKE invest MembersIncreaseAndDecreaseTheirStakes
- *     MAKE invest AClubAdministratorHandlesRequestsToCashOut
- *     BOTH invest TheInvestmentClubIssuesDividends
  *     TEST invoice Setup
  *     MAKE invoice AMemberReceivesAnInvoiceWithANonpositiveBalance
  *     MAKE invoice AMemberReceivesAnInvoiceWithAPositiveBalance
@@ -846,32 +889,88 @@ function withoutOptions($options) {
  *     TEST invoice AMemberWithABankAccountApprovesAnInvoiceNotDrawingAutomatically
  *     TEST invoice AMemberApprovesAnInvoiceWithInsufficientFundsWithoutAConnectedBankAccount
  *     TEST invoice AMemberApprovesAnInvoiceToATrustingCustomer
- *     TEST joint Setup
- *     TEST joint AJoinedAccountMemberLooksAtTransactionHistoryAndSummary
- *     TEST joint AJoinedAccountMemberUnjoinsTheAccount
- *     TEST pale AMemberMakesATransactionThatTriggersPayingALittleExtra
- *     BOTH queries Setup
- *     TEST statement Setup
+ *     TEST balancesheet Setup
+ *     TEST fsgrants Setup
  *     TEST tx Setup
  *     TEST tx AMemberConfirmsRequestToChargeAnotherMember
  *     TEST tx AMemberConfirmsRequestToPayAnotherMember
  *     MAKE tx AMemberConfirmsRequestToPayAnotherMemberALot
  *     TEST tx AMemberConfirmsRequestToPayAMemberCompany
  *     TEST tx AMemberPaysBackedByAnInactiveCreditLine
- *     TEST txs Setup
- *     TEST txs AMemberLooksAtTransactionsWithRoundups
+ *     TEST ccpay Setup
+ *     MAKE invest Setup
+ *     MAKE invest MembersIncreaseAndDecreaseTheirStakes
+ *     MAKE invest AClubAdministratorHandlesRequestsToCashOut
+ *     BOTH invest TheInvestmentClubIssuesDividends
+ *     TEST fbo Setup
+ *     TEST fbo ANonmemberDonatesToASponsoredMemberByCheck
+ *     TEST fbo ANonmemberDonatesToCommonGood
+ *     TEST fbo ASponsoredMemberPaysANonmember
+ *     TEST fbo ASponsoredMemberChargesAMember
+ *     TEST fbo ASponsoredOrganizationMovesCreditToTheBank
+ *     TEST accredit AMemberTriesToBuyCreditWithCredit
+ *     MAKE donate Setup
+ *     TEST pale AMemberMakesATransactionThatTriggersPayingALittleExtra
+ *     TEST download Setup
+ *     TEST dashboard Setup
+ *     TEST dashboard AMemberClicksTheDashboardTabWithRoundups
  */
 function balances($list) {return t\balances($list);}
 
 /**
  * member (ARG) visits page (ARG)
  *
- * in: MAKE accredit AMemberCompanyGivesACustomerCredit
+ * in: MAKE txs AMemberLooksAtTransactionsForThePastYear
+ *     MAKE txs AMemberLooksAtTransactionsForThePastFewDays
+ *     MAKE txs AMemberLooksAtTransactionsWithRoundups
+ *     MAKE txs AdminReversesABankTransfer
+ *     MAKE coupons AMemberCompanyCreatesAGiftCoupon
+ *     MAKE coupons AMemberCompanyCreatesADollarAmountDiscountCoupon
+ *     MAKE coupons AMemberRedeemsADollarAmountDiscountCoupon
+ *     MAKE coupons AMemberRedeemsAPercentageDiscountCoupon
+ *     MAKE coupons AMemberRedeemsADiscountCouponSponsoredByAThirdParty
+ *     MAKE coupons AMemberCompanyViewsCustomerStoreCredit
+ *     MAKE nosignin AMemberDonatesFromAnEmailLink
+ *     MAKE company AMemberVisitsTheCompanyInfoPage
+ *     MAKE investinterest AMemberExpressesInterest
+ *     MAKE investinterest ANonmemberExpressesInterest
+ *     MAKE joint AJoinedAccountSlaveMemberConnectsABankAccount
+ *     MAKE joint AJoinedAccountSlaveMemberRequestsANewMinimum
+ *     MAKE joint AJoinedAccountMemberLooksAtTransactionHistoryAndSummary
+ *     MAKE joint AMemberWithAJoinedAccountViewsInvoices
+ *     MAKE community CronCalculatesTheStatistics
+ *     MAKE queries AMemberVisitsTheCommunityDataPage
+ *     MAKE queries AnAdminVisitsTheCommunityDataPage
+ *     MAKE connect AMemberConnectsABankAccountDuringSignup
+ *     MAKE connect AMemberConnectsABankAccountLater
+ *     MAKE connect AnActiveMemberConnectsABankAccountWithABadRoutingNumber
+ *     MAKE connect AMemberWithNoBankSeesALeftoverTargetBalanceAndClearsIt
+ *     MAKE connect AMemberWithNoBankAndNoTargetSeesNoTarget
+ *     MAKE showrecurs AMemberLooksAtTheirRecurringPayments
+ *     MAKE showrecurs AMemberLooksAtAPausedCardDonationInTheirRecurringPayments
+ *     MAKE showrecurs AMemberSeesAOnetimePaymentScheduledForLater
+ *     MAKE showrecurs ThePayeeSeesAOnetimePaymentScheduledForLater
+ *     MAKE showrecurs AMemberCancelsAOnetimePaymentScheduledForLater
+ *     MAKE showrecurs ANonadminLooksAtTheirRecurringPayments
+ *     MAKE showrecurs AMemberStopsARecurringTransaction
+ *     MAKE showrecurs AMemberStopsAStoppedRecurringTransaction
+ *     MAKE showrecurs AMemberAttemptsToStopANonexistentRecurringTransaction
+ *     MAKE showrecurs AMemberAttemptsToStopAnotherMembersRecurringTransaction
+ *     MAKE showrecurs AMemberStopsAnAutopayment
  *     MAKE backing AMemberVisitsTheBackingPage
- *     MAKE balancesheet AMemberLooksAtTheBalanceSheet
- *     MAKE balancesheet ANonmemberLooksAtTheBalanceSheet
+ *     MAKE signout AMemberSignsOut
+ *     MAKE signout AMemberTimesOutAndSignsOutAutomatically
+ *     MAKE invite AMemberInvites
  *     MAKE bank AMemberDrawsCreditFromTheBankThenCancels
  *     MAKE bank AMemberRequestsMoreThanTheTotalTheBankAllowsInOneDay
+ *     MAKE invoice AMemberReceivesAnInvoiceWithANonpositiveBalance
+ *     MAKE invoice AMemberReceivesAnInvoiceWithNoConnectedBankAccount
+ *     MAKE invoice AMemberReceivesAnInvoiceWithAPositiveBalance
+ *     MAKE invoice AFiscallySponsoredPartnerReceivesAnInvoice
+ *     MAKE invoice AMemberMakesPartialPaymentsWithSufficientBalance
+ *     MAKE invoice AMemberMakesPartialPaymentsWithInsufficientBalance
+ *     MAKE invoice AMemberConfirmsRequestToChargeANotyetMember
+ *     MAKE invoice ACompanyAgentCancelsAnInvoiceAndThePayerSeesWhoDidIt
  *     MAKE cgpay AMemberClicksAPayButton
  *     MAKE cgpay AMemberClicksAnExpiredPayButton
  *     MAKE cgpay AMemberClicksAPayButtonForAClosedAccount
@@ -881,40 +980,18 @@ function balances($list) {return t\balances($list);}
  *     MAKE cgpay AMemberBuysStoreCreditAgain
  *     MAKE cgpay AMemberCancelsTheirPurchaseOfStoreCredit
  *     MAKE cgpay AMemberClicksAButtonToBuyAGiftOfStoreCredit
- *     MAKE changeaccount AMemberClicksTheProfilePhoto
- *     MAKE changeaccount AMemberChangesAccount
- *     MAKE changeaccount AMemberChangesAccountToGoToADifferentPage
- *     MAKE changeaccount ACommunityAdminClicksTheProfilePhoto
- *     MAKE changeaccount ACommunityAdminChangesAccount
- *     MAKE changeaccount ASuperadminClicksTheProfilePhoto
- *     MAKE changeaccount ASuperadminChangesAccount
- *     MAKE changeaccount AMemberTriesToChangeToAnAccountWithoutPermission
- *     MAKE community CronCalculatesTheStatistics
- *     MAKE company AMemberVisitsTheCompanyInfoPage
- *     MAKE connect AMemberConnectsABankAccountDuringSignup
- *     MAKE connect AMemberConnectsABankAccountLater
- *     MAKE connect AnActiveMemberConnectsABankAccountWithABadRoutingNumber
+ *     MAKE balancesheet AMemberLooksAtTheBalanceSheet
+ *     MAKE balancesheet ANonmemberLooksAtTheBalanceSheet
+ *     MAKE pagenotfound AMembersBrowserAsksForAMissingPicture
+ *     MAKE pagenotfound AMembersIPhoneAsksForTheHomeScreenIcon
+ *     MAKE pagenotfound AMembersIPhoneAsksForThePrecomposedHomeScreenIcon
+ *     MAKE signupco ACompanyTriesToSignUpDirectly
+ *     MAKE signupco SomeoneWantsToOpenACompanyAccount
+ *     MAKE signupco ACompanySignsUp
+ *     MAKE signupco ACompanyVerifiesEmailWhileSignedIn
+ *     MAKE signupco ACompanySetUpFirstGoesOnToItsManagersOwnStepsAfterItsLastStep
+ *     MAKE signupco ACompanySuppliesCompanyInformation
  *     MAKE contact AMemberVisitsTheContactInfoPage
- *     MAKE coupons AMemberCompanyCreatesAGiftCoupon
- *     MAKE coupons AMemberCompanyCreatesADollarAmountDiscountCoupon
- *     MAKE coupons AMemberRedeemsADollarAmountDiscountCoupon
- *     MAKE coupons AMemberRedeemsAPercentageDiscountCoupon
- *     MAKE coupons AMemberRedeemsADiscountCouponSponsoredByAThirdParty
- *     MAKE coupons AMemberCompanyViewsCustomerStoreCredit
- *     MAKE dashboard AMemberClicksTheDashboardTab
- *     MAKE dashboard AMemberClicksTheDashboardTabWithRoundups
- *     MAKE dashboard AnAgentClicksTheDashboardTabWithoutPermissionToManage
- *     MAKE dashboard ACompanyAgentClicksTheDashboardTab
- *     MAKE demographics ACompanyAgentRunsTheDemographicsQuery
- *     MAKE donate AMemberDonates
- *     MAKE donate AMemberMakesANewRecurringDonation
- *     MAKE donate AMemberMakesANewRecurringDonationOfZero
- *     MAKE download AMemberDownloadsTransactionsForThePastYearAsCSV
- *     MAKE download AMemberDownloadsTransactionsForThePastYearAsQBO
- *     MAKE download AMemberDownloadsIncomingInvoicesForThePastYear
- *     MAKE download AMemberDownloadsTransactionsForThePastYearAsCombo
- *     MAKE investinterest AMemberExpressesInterest
- *     MAKE investinterest ANonmemberExpressesInterest
  *     MAKE invest AMemberJoinsTheInvestmentClub
  *     MAKE invest AMemberCompanyJoinsTheInvestmentClub
  *     MAKE invest AnAdministratorViewsTheInvestmentPage
@@ -927,28 +1004,10 @@ function balances($list) {return t\balances($list);}
  *     MAKE invest TheInvestmentClubIssuesDividends
  *     MAKE invest MembersRateAProposedLoan
  *     MAKE invest TheClubMakesALoan
- *     MAKE invite AMemberInvites
- *     MAKE invoice AMemberReceivesAnInvoiceWithANonpositiveBalance
- *     MAKE invoice AMemberReceivesAnInvoiceWithNoConnectedBankAccount
- *     MAKE invoice AMemberReceivesAnInvoiceWithAPositiveBalance
- *     MAKE invoice AFiscallySponsoredPartnerReceivesAnInvoice
- *     MAKE invoice AMemberMakesPartialPaymentsWithSufficientBalance
- *     MAKE invoice AMemberMakesPartialPaymentsWithInsufficientBalance
- *     MAKE invoice AMemberConfirmsRequestToChargeANotyetMember
- *     MAKE joint AJoinedAccountSlaveMemberConnectsABankAccount
- *     MAKE joint AJoinedAccountSlaveMemberRequestsANewMinimum
- *     MAKE joint AJoinedAccountMemberLooksAtTransactionHistoryAndSummary
- *     MAKE joint AMemberWithAJoinedAccountViewsInvoices
- *     MAKE mfa AMemberVisitsTheMemberSite
- *     MAKE nosignin AMemberDonatesFromAnEmailLink
  *     MAKE partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
  *     MAKE partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
  *     MAKE partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
  *     MAKE partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
- *     MAKE preferences AMemberVisitsThePreferencesPage
- *     MAKE preferences ACompanyAgentVisitsThePreferencesPage
- *     MAKE queries AMemberVisitsTheCommunityDataPage
- *     MAKE queries AnAdminVisitsTheCommunityDataPage
  *     MAKE relations MemberHasAnEmployeeConfirmed
  *     MAKE relations MemberHasAnEmployeeUnconfirmed
  *     MAKE relations MemberHasARelationWithAContractor
@@ -958,60 +1017,83 @@ function balances($list) {return t\balances($list);}
  *     MAKE relations MemberHasAccessToEmployeeAccount
  *     MAKE relations MemberCompanyHasRelations
  *     MAKE relations ItsComplicated
- *     MAKE scancard SomeoneScansAMemberCard
- *     MAKE scancard SomeoneScansACompanyAgentCard
- *     MAKE showrecurs AMemberLooksAtTheirRecurringPayments
- *     MAKE showrecurs ANonadminLooksAtTheirRecurringPayments
- *     MAKE showrecurs AMemberStopsARecurringTransaction
- *     MAKE showrecurs AMemberStopsAStoppedRecurringTransaction
- *     MAKE showrecurs AMemberAttemptsToStopANonexistentRecurringTransaction
- *     MAKE showrecurs AMemberAttemptsToStopAnotherMembersRecurringTransaction
- *     MAKE showrecurs AMemberStopsAnAutopayment
  *     MAKE signin AMemberVisitsTheMemberSite
  *     MAKE signin AMemberClicksALinkToResetPassword
  *     MAKE signin AMemberClicksALinkToResetPasswordWithWrongCode
  *     MAKE signin AMemberClicksALinkToResetPasswordForUnknownAccount
- *     MAKE signout AMemberSignsOut
- *     MAKE signout AMemberTimesOutAndSignsOutAutomatically
+ *     MAKE mfa AMemberVisitsTheMemberSite
+ *     MAKE updatecard AnAdminLooksAtACardDonor
+ *     MAKE updatecard AnAdminLooksAtANonmemberWhoDoesNotDonateByCard
+ *     MAKE demographics ACompanyAgentRunsTheDemographicsQuery
+ *     MAKE scancard SomeoneScansAMemberCard
+ *     MAKE scancard SomeoneScansACompanyAgentCard
  *     MAKE signupandpay ANonmemberClicksACGPayButton
- *     MAKE signupco ACompanyTriesToSignUpDirectly
- *     MAKE signupco SomeoneWantsToOpenACompanyAccount
- *     MAKE signupco ACompanySignsUp
- *     MAKE signupco ACompanyVerifiesEmailWhileSignedIn
- *     MAKE signupco ACompanySuppliesCompanyInformation
+ *     MAKE accredit AMemberCompanyGivesACustomerCredit
  *     MAKE signup ANewbieVisitsTheIndividualSignupPage
+ *     MAKE signup AMembersIdentityPageIsOnTheNodeApp
+ *     MAKE signup AMembersPhotoPageIsOnTheNodeApp
+ *     MAKE signup AMemberDonates
  *     MAKE signup AMemberVerifiesEmail
  *     MAKE signup AMemberClicksGetAVote
+ *     MAKE donate AMemberDonates
+ *     MAKE donate AMemberMakesANewRecurringDonation
+ *     MAKE donate AMemberMakesANewRecurringDonationOfZero
+ *     MAKE preferences AMemberVisitsThePreferencesPageWhereTheNodeAppHasIt
+ *     MAKE preferences AMemberVisitsThePreferencesPage
+ *     MAKE preferences ACompanyAgentVisitsThePreferencesPage
+ *     MAKE changeaccount AMemberClicksTheProfilePhoto
+ *     MAKE changeaccount ACompanyAgentClicksTheProfilePhoto
+ *     MAKE changeaccount AMemberChangesAccount
+ *     MAKE changeaccount AMemberChangesAccountToGoToADifferentPage
+ *     MAKE changeaccount ACommunityAdminClicksTheProfilePhoto
+ *     MAKE changeaccount ACommunityAdminChangesAccount
+ *     MAKE changeaccount ASuperadminClicksTheProfilePhoto
+ *     MAKE changeaccount ASuperadminChangesAccount
+ *     MAKE changeaccount AMemberTriesToChangeToAnAccountWithoutPermission
+ *     MAKE download AMemberDownloadsTransactionsForThePastYearAsCSV
+ *     MAKE download AMemberDownloadsTransactionsForThePastYearAsQBO
+ *     MAKE download AMemberDownloadsIncomingInvoicesForThePastYear
+ *     MAKE download AMemberDownloadsTransactionsForThePastYearAsCombo
  *     MAKE stepup AMemberChoosesAPertransactionStepUp
  *     MAKE stepup AMembersRulesComeIntoPlay
  *     MAKE stepup AMemberChoosesRecurringAndPertransactionDonations
- *     MAKE txs AMemberLooksAtTransactionsForThePastYear
- *     MAKE txs AMemberLooksAtTransactionsForThePastFewDays
- *     MAKE txs AMemberLooksAtTransactionsWithRoundups
- *     MAKE txs AdminReversesABankTransfer
+ *     MAKE dashboard AMemberClicksTheDashboardTab
+ *     MAKE dashboard AMemberClicksTheDashboardTabWithRoundups
+ *     MAKE dashboard AnAgentClicksTheDashboardTabWithoutPermissionToManage
+ *     MAKE dashboard ACompanyAgentClicksTheDashboardTab
+ *     MAKE dashboard AnAdminActingForAMemberClicksTheDashboardTab
+ *     MAKE dashboard AnAdminActingForAMemberClicksSimpleDashboard
  */
 function memberVisitsPage($id, $page) {return t\memberVisitsPage($id, $page);}
 
 /**
  * member is logged out
  *
- * in: MAKE balancesheet ANonmemberLooksAtTheBalanceSheet
+ * in: MAKE signout Setup
  *     MAKE cgpay Setup
- *     MAKE mfa Setup
- *     TEST mfa AMemberSignsInWithAccountIDOnTheMemberSiteWithMFA
- *     TEST mfa AMemberTypesTheWrongNonce
+ *     MAKE balancesheet ANonmemberLooksAtTheBalanceSheet
+ *     MAKE newpassword Setup
+ *     MAKE signupco Setup
+ *     MAKE signupco ACompanySignsUp
+ *     MAKE unsubscribe Setup
  *     MAKE partnersignup Setup
  *     MAKE partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
  *     MAKE partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
  *     MAKE signin Setup
+ *     TEST signin TheAdministratorTypesTheWrongPassword
+ *     TEST signin AMemberWithAnOlderKindOfHashTypesTheWrongPassword
  *     MAKE signin AMemberClicksALinkToResetPassword
- *     MAKE signout Setup
+ *     MAKE mfa Setup
+ *     TEST mfa AMemberSignsInWithAccountIDOnTheMemberSiteWithMFA
+ *     TEST mfa AMemberTypesTheWrongNonce
+ *     MAKE mfa AMemberTrustsThisBrowser
+ *     TEST mfa ABrowserWeDidNotGiveAKeyToIsAskedForThePasscode
+ *     TEST mfa AMemberTypesThePasscodeTooLate
+ *     TEST mfa WrongPasscodesCountAsFailedSignins
  *     MAKE signupandpay Setup
- *     MAKE signupco Setup
- *     MAKE signupco ACompanySignsUp
  *     MAKE signup AMemberSignsUp
+ *     MAKE signup AMemberWithAnAccentedNameSignsUp
  *     MAKE signup AMemberVerifiesEmail
- *     MAKE unsubscribe Setup
  */
 function memberIsLoggedOut() {
   global $testOnly, $mya;
@@ -1115,6 +1197,7 @@ function memberHasPermission($uid, $permission) {
  * member (ARG) one-time password is (ARG)
  *
  * in: MAKE signupco ACompanyVerifiesEmailWhileSignedIn
+ *     MAKE signupco ACompanySetUpFirstGoesOnToItsManagersOwnStepsAfterItsLastStep
  *     TEST signup AMemberSignsUp
  *     MAKE signup AMemberVerifiesEmail
  */
@@ -1140,7 +1223,8 @@ function weNoticeToMemberWithSubs($notice, $id, $subs) {return t\notice($notice,
 /**
  * we download (ARG) with: (ARG)
  *
- * in: TEST download AMemberDownloadsTransactionsForThePastYearAsCSV
+ * in: TEST invoice ACompanyAgentCancelsAnInvoiceAndThePayerSeesWhoDidIt
+ *     TEST download AMemberDownloadsTransactionsForThePastYearAsCSV
  *     TEST download AMemberDownloadsTransactionsForThePastYearAsQBO
  *     TEST download AMemberDownloadsIncomingInvoicesForThePastYear
  *     TEST download AMemberDownloadsTransactionsForThePastYearAsCombo
@@ -1209,12 +1293,13 @@ function agentCardCodeIs($id, $cardCode2) {
 /**
  * cron runs (ARG)
  *
- * in: MAKE community CronCalculatesTheStatistics
- *     MAKE dashboard Setup
+ * in: MAKE joint AJoinedAccountMemberLooksAtTransactionHistoryAndSummary
+ *     MAKE community CronCalculatesTheStatistics
+ *     MAKE undo AnAdministratorReversesABankTransferInBeforeItGoesToTheBank
  *     MAKE fbo FiscalSponsorshipFeesAreNotAdjusted
  *     MAKE fbo FiscalSponsorshipFeesAreAdjusted
  *     MAKE fbo FiscalSponsorshipFeesHaveAMinimum
- *     MAKE joint AJoinedAccountMemberLooksAtTransactionHistoryAndSummary
+ *     MAKE dashboard Setup
  */
 function cronRuns($op) {return t\cronRuns($op);}
 
@@ -1232,35 +1317,12 @@ function statisticsGetSet($time) {
 /**
  * members have: (ARG)
  *
- * in: MAKE backing AMemberDecreasesBackingAmount
- *     MAKE bank ASlaveMemberRequestsATransfer
- *     MAKE boxes AMemberTransactsAndBoxIdGetsRecorded
- *     MAKE ccpay ANonmemberClicksALinkToDonateToAClosedAccount
- *     MAKE ccpay ANonmemberClicksALinkToDonateToAnUnauthorizedOrganization
- *     MAKE ccpay ANonmemberConfirmsADonationToASponsoredOrganizationByCreditCard
- *     MAKE ccpay ANonmemberConfirmsAPaymentToACcOkOrganizationByCreditCard
- *     MAKE ccpay AMemberDonatesToACcOkOrganization
- *     MAKE cgpay AMemberClicksAPayButtonForAClosedAccount
- *     MAKE cgpay AMemberRedeemsStoreCreditOverspendingAZeroBalance
+ * in: MAKE txs AMemberLooksAtTransactionsForThePastYear
  *     MAKE coupons AMemberCompanyCreatesAGiftCoupon
  *     BOTH coupons AMemberRedeemsAGiftCoupon
  *     MAKE coupons AMemberWithNothingRedeemsAZeroMinimumDiscountCoupon
- *     MAKE dashboard Setup
- *     MAKE download AMemberDownloadsTransactionsForThePastYearAsCSV
- *     MAKE download AMemberDownloadsTransactionsForThePastYearAsQBO
- *     MAKE download AMemberDownloadsTransactionsForThePastYearAsCombo
- *     MAKE fbo ANonmemberDonatesToASponsoredMemberByCheck
- *     MAKE fbo ANonmemberDonatesToASponsoredMemberByDirectACH
- *     MAKE fbo ANonmemberDonatesToASponsoredMemberByWireTransfer
- *     MAKE fbo ANonmemberDonatesToCommonGood
- *     MAKE fbo ASponsoredMemberPaysANonmember
- *     MAKE fbo ASponsoredOrganizationMovesCreditToTheBank
- *     MAKE invest Setup
- *     MAKE invoice AMemberReceivesAnInvoiceWithNoConnectedBankAccount
- *     MAKE invoice AFiscallySponsoredPartnerReceivesAnInvoice
- *     MAKE invoice AFiscallySponsoredPartnerPaysAnInvoiceWithSufficientBalance
- *     MAKE invoice AMemberApprovesAnInvoiceWithInsufficientFundsWithoutAConnectedBankAccount
- *     MAKE invoice AMemberApprovesInvoicesForevermore
+ *     MAKE company AManagerTurnsOffTips
+ *     MAKE statement Setup
  *     TEST joint AMemberRequestsAJointAccountFromTheRelationsPage
  *     BOTH joint AJoinedAccountSlaveMemberConnectsABankAccount
  *     BOTH joint AJoinedAccountSlaveMemberRequestsANewMinimum
@@ -1268,53 +1330,90 @@ function statisticsGetSet($time) {
  *     BOTH joint AJoinedAccountMemberUnjoinsTheAccount
  *     MAKE joint AMemberRequestsTwoJoinsAtOnce
  *     MAKE joint AMemberWithAJoinedAccountViewsInvoices
- *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
- *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
- *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
+ *     BOTH connect AMemberRemovesABankConnection
+ *     BOTH connect AMemberWithNoBankSeesALeftoverTargetBalanceAndClearsIt
  *     MAKE showrecurs ANonadminLooksAtTheirRecurringPayments
+ *     MAKE sponsor Setup
+ *     MAKE sponsor ASignedinCompanyAppliesForFiscalSponsorship
+ *     MAKE backing AMemberDecreasesBackingAmount
+ *     MAKE bank ASlaveMemberRequestsATransfer
+ *     MAKE invoice AMemberReceivesAnInvoiceWithNoConnectedBankAccount
+ *     MAKE invoice AFiscallySponsoredPartnerReceivesAnInvoice
+ *     MAKE invoice AFiscallySponsoredPartnerPaysAnInvoiceWithSufficientBalance
+ *     MAKE invoice AMemberApprovesAnInvoiceWithInsufficientFundsWithoutAConnectedBankAccount
+ *     MAKE invoice AMemberApprovesInvoicesForevermore
+ *     MAKE cgpay AMemberClicksAPayButtonForAClosedAccount
+ *     MAKE cgpay AMemberRedeemsStoreCreditOverspendingAZeroBalance
+ *     MAKE boxes AMemberTransactsAndBoxIdGetsRecorded
  *     TEST signupco ACompanySignsUp
  *     BOTH signupco ACompanyVerifiesEmailWhileSignedIn
+ *     BOTH signupco ACompanySetUpFirstGoesOnToItsManagersOwnStepsAfterItsLastStep
  *     BOTH signupco ACompanySuppliesCompanyInformation
  *     BOTH signupco ACompanySuppliesCrumbsChoices
  *     MAKE signupco AnUnverifiedCompanyAgentCompletesACompanyAccount
- *     MAKE signup Setup
- *     TEST signup AMemberSignsUp
- *     TEST signup AMemberConnectsABankAccount
- *     MAKE sponsor Setup
- *     MAKE sponsor ASignedinCompanyAppliesForFiscalSponsorship
- *     MAKE statement Setup
  *     MAKE tx AMemberConfirmsRequestToPayAFiscallySponsoredPartner
  *     MAKE tx AMemberPaysBackedByAnInactiveCreditLine
- *     MAKE txs AMemberLooksAtTransactionsForThePastYear
+ *     TEST unsubscribe SomeoneChangesTheAccountInTheFormOfTheirOwnUnsubscribeLink
+ *     MAKE ccpay ANonmemberClicksALinkToDonateToAClosedAccount
+ *     MAKE ccpay ANonmemberClicksALinkToDonateToAnUnauthorizedOrganization
+ *     MAKE ccpay ANonmemberConfirmsADonationToASponsoredOrganizationByCreditCard
+ *     MAKE ccpay ANonmemberConfirmsAPaymentToACcOkOrganizationByCreditCard
+ *     MAKE ccpay AMemberDonatesToACcOkOrganization
+ *     MAKE invest Setup
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
+ *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
+ *     MAKE signin AMemberWhoseShortNameDroppedItsAccentedLettersSignsInByFullName
+ *     MAKE signin TheAdministratorTypesTheWrongPassword
+ *     MAKE fbo ANonmemberDonatesToASponsoredMemberByCheck
+ *     MAKE fbo ANonmemberDonatesToASponsoredMemberByDirectACH
+ *     MAKE fbo ANonmemberDonatesToASponsoredMemberByWireTransfer
+ *     MAKE fbo ANonmemberDonatesToCommonGood
+ *     MAKE fbo ASponsoredMemberPaysANonmember
+ *     MAKE fbo ASponsoredOrganizationMovesCreditToTheBank
+ *     MAKE signup Setup
+ *     TEST signup AMemberSignsUp
+ *     TEST signup AMemberConnectsABankAccountWhereTheNodeAppIsOff
+ *     MAKE download AMemberDownloadsTransactionsForThePastYearAsCSV
+ *     MAKE download AMemberDownloadsTransactionsForThePastYearAsQBO
+ *     MAKE download AMemberDownloadsTransactionsForThePastYearAsCombo
+ *     MAKE dashboard Setup
  */
 function membersHave($list) {return t\membersHave($list);}
 
 /**
  * we redirect to (ARG)
  *
- * in: TEST bank AMemberDrawsCreditFromTheBankThenCancels
+ * in: TEST posts SomeoneSubmitsAnOfferOnceTwice
+ *     TEST joint AMemberAsksToJoinAnExistingAccount
+ *     TEST joint AJoinedAccountMemberLooksAtTransactionHistoryAndSummary
+ *     TEST signout AMemberSignsOut
+ *     TEST signout AMemberTimesOutAndSignsOutAutomatically
+ *     TEST bank AMemberDrawsCreditFromTheBankThenCancels
+ *     TEST signupco ACompanyVerifiesEmailWhileSignedIn
+ *     TEST signupco ACompanySuppliesCrumbsChoices
+ *     TEST signupco AnUnverifiedCompanyAgentCompletesACompanyAccount
+ *     TEST unsubscribe AMemberFollowsThroughOnUnsubscribing
+ *     TEST unsubscribe SomeoneChangesTheAccountInTheFormOfTheirOwnUnsubscribeLink
+ *     TEST signin AMemberSignsInWithAccountIDOnTheMemberSite
+ *     TEST signin AMemberSignsInWithEmailOnTheMemberSite
+ *     TEST signin AMemberClicksALinkToResetPassword
+ *     TEST mfa AMemberSignsInWithAccountIDOnTheMemberSiteWithMFA
+ *     TEST mfa AMemberTrustsThisBrowser
+ *     TEST mfa ABrowserWeDidNotGiveAKeyToIsAskedForThePasscode
+ *     TEST scancard SomeoneScansAMemberCard
+ *     TEST signup AMemberVerifiesEmail
+ *     TEST signup AMemberChoosesProxies
+ *     TEST signup AMemberConfirmsSocialSecurityNumber
+ *     TEST preferences AMemberVisitsThePreferencesPageWhereTheNodeAppHasIt
+ *     TEST preferences ANewMemberDoesThePreferencesStepWhereTheNodeAppIsOff
  *     TEST changeaccount AMemberChangesAccount
  *     TEST dashboard AMemberClicksTheDashboardTab
  *     TEST dashboard AMemberClicksTheDashboardTabWithRoundups
  *     TEST dashboard AnAgentClicksTheDashboardTabWithoutPermissionToManage
  *     TEST dashboard ACompanyAgentClicksTheDashboardTab
- *     TEST joint AMemberAsksToJoinAnExistingAccount
- *     TEST joint AJoinedAccountMemberLooksAtTransactionHistoryAndSummary
- *     TEST mfa AMemberSignsInWithAccountIDOnTheMemberSiteWithMFA
- *     TEST posts SomeoneSubmitsAnOfferOnceTwice
- *     TEST scancard SomeoneScansAMemberCard
- *     TEST signin AMemberSignsInWithAccountIDOnTheMemberSite
- *     TEST signin AMemberSignsInWithEmailOnTheMemberSite
- *     TEST signin AMemberClicksALinkToResetPassword
- *     TEST signout AMemberSignsOut
- *     TEST signout AMemberTimesOutAndSignsOutAutomatically
- *     TEST signupco ACompanyVerifiesEmailWhileSignedIn
- *     TEST signupco ACompanySuppliesCrumbsChoices
- *     TEST signupco AnUnverifiedCompanyAgentCompletesACompanyAccount
- *     TEST signup AMemberVerifiesEmail
- *     TEST signup AMemberChoosesProxies
- *     TEST signup AMemberConfirmsSocialSecurityNumber
- *     TEST unsubscribe AMemberFollowsThroughOnUnsubscribing
+ *     TEST dashboard AnAdminActingForAMemberClicksTheDashboardTab
+ *     TEST dashboard AnAdminActingForAMemberClicksSimpleDashboard
  */
 function weRedirectTo($page) {
   global $testOnly; if (!$testOnly) return FALSE;
@@ -1358,8 +1457,8 @@ function accountWasSetUpByMember($coId, $id) {
 /**
  * next DO code is (ARG)
  *
- * in: MAKE donate AMemberDonates
- *     MAKE tx AMemberConfirmsRequestToPayAMemberCompany
+ * in: MAKE tx AMemberConfirmsRequestToPayAMemberCompany
+ *     MAKE donate AMemberDonates
  */
 function nextDOCodeIs($code) {
   global $testOnly; if ($testOnly) return FALSE;
@@ -1399,8 +1498,8 @@ function signupCompanyInfoForAccountIsRemembered($id) {
 /**
  * that link has results: (ARG)
  *
- * in: TEST donate AMemberDonates
- *     TEST tx AMemberConfirmsRequestToPayAMemberCompany
+ * in: TEST tx AMemberConfirmsRequestToPayAMemberCompany
+ *     TEST donate AMemberDonates
  */
 function thatLinkHasResults($info) {return t\hasLinkResults($info);}
 
@@ -1425,10 +1524,15 @@ function aMemberPostsToWithValues($page, $values) {return memberConfirmsFormWith
  *
  * in: TEST boxes AMemberSignsInForTheFirstTimeOnADevice
  *     TEST boxes AMemberSignsInAgain
- *     TEST mfa AMemberSignsInWithAccountIDOnTheMemberSiteWithMFA
+ *     TEST newpassword AMemberResetsPassword
  *     TEST signin AMemberSignsInWithAccountIDOnTheMemberSite
  *     TEST signin AMemberSignsInWithEmailOnTheMemberSite
+ *     TEST signin AMemberWithAnAccentedNameSignsInByFullNameTypedWithoutTheAccents
+ *     TEST signin AMemberWhoseShortNameDroppedItsAccentedLettersSignsInByFullName
+ *     TEST signin AMemberWhosePasswordHasAnOlderKindOfHashSignsIn
  *     TEST signin AMemberClicksALinkToResetPassword
+ *     TEST mfa AMemberSignsInWithAccountIDOnTheMemberSiteWithMFA
+ *     TEST mfa AMemberTrustsThisBrowser
  *     TEST signup AMemberSignsUp
  */
 function memberIsLoggedIn($id) {return t\isSignedIn($id);}
@@ -1438,8 +1542,7 @@ function memberIsLoggedIn($id) {return t\isSignedIn($id);}
  *
  * in: MAKE boxes AMemberSignsInForTheFirstTimeOnADevice
  *     MAKE boxes AMemberSignsInAgain
- *     MAKE mfa AMemberSignsInWithAccountIDOnTheMemberSiteWithMFA
- *     MAKE mfa AMemberTypesTheWrongNonce
+ *     MAKE newpassword AMemberResetsPassword
  *     MAKE partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
  *     MAKE signin AMemberAsksForANewPasswordForUsername
  *     MAKE signin AMemberAsksForANewPasswordForAccountID
@@ -1448,6 +1551,10 @@ function memberIsLoggedIn($id) {return t\isSignedIn($id);}
  *     MAKE signin AMemberTriesToResetAPasswordToAWeakOne
  *     MAKE signin AMemberClicksALinkToResetPasswordWithWrongCode
  *     MAKE signin AMemberClicksALinkToResetPasswordForUnknownAccount
+ *     MAKE mfa AMemberSignsInWithAccountIDOnTheMemberSiteWithMFA
+ *     MAKE mfa AMemberTypesTheWrongNonce
+ *     MAKE mfa AMemberTrustsThisBrowser
+ *     MAKE mfa ABrowserWeDidNotGiveAKeyToIsAskedForThePasscode
  */
 function nextRandomCodeIs($code) {global $nextCode; return $nextCode = $code;}
 
@@ -1530,8 +1637,8 @@ function memberHasCompanyInfo($id, $info) {
 /**
  * member (ARG) clicks X on transaction (ARG)
  *
- * in: MAKE cgpay AMemberCancelsTheirPurchaseOfStoreCredit
- *     MAKE txs AdminReversesABankTransfer
+ * in: MAKE txs AdminReversesABankTransfer
+ *     MAKE cgpay AMemberCancelsTheirPurchaseOfStoreCredit
  */
 function memberClicksXOnTransaction($id, $xid) {
   global $testPeriod;
@@ -1541,19 +1648,16 @@ function memberClicksXOnTransaction($id, $xid) {
 /**
  * we message (ARG) to member (ARG) with subs: (ARG)
  *
- * in: TEST accredit AMemberCompanyGivesACustomerCredit
- *     TEST accredit AMemberCompanyGivesACustomerCreditAgainBeforeItRunsOut
+ * in: TEST joint AMemberAsksToJoinAnExistingAccount
  *     TEST bank AMemberMovesCreditToTheBank
  *     TEST bank AMemberDrawsCreditFromTheBankWithAdequateFloor
  *     TEST bank AMemberDrawsCreditFromTheBankThenCancels
- *     TEST ccpay AMemberPaysACcOkOrganization
- *     TEST cgpay AMemberCancelsTheirPurchaseOfStoreCredit
- *     TEST donate AMemberDonates
- *     TEST donate AMemberMakesARecurringDonation
- *     TEST fbo ASponsoredMemberChargesAMember
- *     TEST fbo ASponsoredOrganizationMovesCreditToTheBank
- *     TEST fsgrants AnAdminMarksAnUdocumentedGrantReceived
- *     TEST fsgrants AnAdminMarksAnUdocumentedGrantReceivedByCheck
+ *     TEST undo AMemberReversesAPaymentFromSomeone
+ *     TEST undo AMemberReversesAPaymentToSomeone
+ *     TEST undo ACustomerReversesARefundFromAStore
+ *     TEST undo AnAdministratorReversesABankTransferIn
+ *     TEST undo AnAdministratorReversesABankTransferInBeforeItGoesToTheBank
+ *     TEST undo AnAdministratorReversesABankTransferOut
  *     TEST invoice AMemberInvoicesSomeone
  *     TEST invoice AMemberWhoHasABankAccountApprovesAnInvoice
  *     TEST invoice AMemberConfirmsRequestToChargeANotyetMember
@@ -1561,7 +1665,9 @@ function memberClicksXOnTransaction($id, $xid) {
  *     TEST invoice APayeeMarksAnInvoicePaidManually
  *     TEST invoice APayeeCancelsAnInvoice
  *     TEST invoice APayeeReopensAnInvoice
- *     TEST joint AMemberAsksToJoinAnExistingAccount
+ *     TEST cgpay AMemberCancelsTheirPurchaseOfStoreCredit
+ *     TEST fsgrants AnAdminMarksAnUdocumentedGrantReceived
+ *     TEST fsgrants AnAdminMarksAnUdocumentedGrantReceivedByCheck
  *     TEST tx AMemberConfirmsRequestToChargeAnotherMember
  *     TEST tx AMemberConfirmsRequestToPayAnotherMember
  *     TEST tx AMemberConfirmsRequestToPayAMemberCompany
@@ -1569,11 +1675,13 @@ function memberClicksXOnTransaction($id, $xid) {
  *     TEST tx AMemberPaysAnotherMemberRepeatedlyWithAnEndDate
  *     TEST tx AMemberAskToPayAnotherMemberTooMuchRepeatedly
  *     TEST tx AMemberPaysBackedByAnInactiveCreditLine
- *     TEST undo AMemberReversesAPaymentFromSomeone
- *     TEST undo AMemberReversesAPaymentToSomeone
- *     TEST undo ACustomerReversesARefundFromAStore
- *     TEST undo AnAdministratorReversesABankTransferIn
- *     TEST undo AnAdministratorReversesABankTransferOut
+ *     TEST ccpay AMemberPaysACcOkOrganization
+ *     TEST fbo ASponsoredMemberChargesAMember
+ *     TEST fbo ASponsoredOrganizationMovesCreditToTheBank
+ *     TEST accredit AMemberCompanyGivesACustomerCredit
+ *     TEST accredit AMemberCompanyGivesACustomerCreditAgainBeforeItRunsOut
+ *     TEST donate AMemberDonates
+ *     TEST donate AMemberMakesARecurringDonation
  */
 function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($index, $id, $subs);}
 
@@ -1668,7 +1776,8 @@ function memberViewsStatementFor($id, $month) {
 /**
  * we tell (ARG) CO (ARG) with subs: (ARG)
  *
- * in: 
+ * in: TEST undo AnAdministratorReversesTheDrawThatClosedAnAccountSoTheAccountReopens
+ *     TEST undo AnAdministratorReversesTheDrawAClosingWaitsForSoTheClosingStops
  */
 function weTellCOWithSubs($id, $topic, $subs) {return t\weTellAdmin($topic, $subs, t\uid($id));}
 
@@ -1719,15 +1828,15 @@ function coupons($list) {return t\coupons($list);}
 /**
  * we scrip (ARG) with subs: (ARG)
  *
- * in: TEST fbo ANonmemberDonatesToASponsoredMemberByCheck
+ * in: TEST tx AMemberAsksToChargeAnotherMemberForGoods
+ *     TEST tx AMemberAsksToPayAnotherMemberForGoods
+ *     TEST tx AMemberAsksToPayAnotherMemberForLoanreimbursement
+ *     TEST fbo ANonmemberDonatesToASponsoredMemberByCheck
  *     TEST fbo ANonmemberDonatesToASponsoredMemberByDirectACH
  *     TEST fbo ANonmemberDonatesToASponsoredMemberByWireTransfer
  *     TEST fbo ANonmemberDonatesToCommonGood
  *     TEST fbo ASponsoredMemberPaysANonmember
  *     TEST fbo ASponsoredMemberChargesAMember
- *     TEST tx AMemberAsksToChargeAnotherMemberForGoods
- *     TEST tx AMemberAsksToPayAnotherMemberForGoods
- *     TEST tx AMemberAsksToPayAnotherMemberForLoanreimbursement
  */
 function weScripWithSubs($script, $args = []) {
   global $testOnly; if (!$testOnly) return FALSE;
@@ -1742,12 +1851,48 @@ function weScripWithSubs($script, $args = []) {
 /**
  * these (ARG): (ARG)
  *
- * in: MAKE accredit Setup
- *     TEST accredit AMemberCompanyGivesACustomerCredit
- *     TEST accredit AMemberCompanyGivesACustomerCreditAgainBeforeItRunsOut
- *     MAKE accredit AMemberTriesToBuyCreditWithCredit
+ * in: BOTH txs Setup
+ *     MAKE txs AMemberLooksAtTransactionsWithRoundups
+ *     BOTH txs AdminReversesABankTransfer
+ *     MAKE posts Setup
+ *     TEST posts SomeoneEntersPersonalDataAfterPostingAnOffer
+ *     TEST posts AMemberEntersDataAfterPostingAnOffer
+ *     BOTH posts SomeoneSubmitsAnOfferOnceTwice
+ *     MAKE posts SomeoneViewsTheDetailsOfAnOffer
+ *     MAKE posts SomeoneViewsTheDetailsOfAnUrgentNeed
+ *     MAKE posts SomeoneViewsTheDetailsOfATip
+ *     MAKE posts SomeoneRepliesToAnOffer
+ *     BOTH posts SomeoneEntersPersonalDataAfterReplyingToAnOffer
+ *     BOTH posts SomeoneConfirmedSendsAMessageAndPostsAgain
+ *     MAKE posts SomeoneVisitsACommunitysPostsPage
+ *     TEST coupons AMemberCompanyCreatesAGiftCoupon
+ *     MAKE coupons AMemberRedeemsAGiftCoupon
+ *     TEST coupons AMemberRedeemsADollarAmountDiscountCoupon
+ *     MAKE coupons AMemberRedeemsADiscountCouponSponsoredByAThirdParty
+ *     MAKE coupons AMemberCompanyViewsCustomerStoreCredit
+ *     MAKE company Setup
+ *     MAKE statement Setup
+ *     TEST joint AMemberAsksToJoinAnExistingAccount
+ *     BOTH joint AMemberRequestsAJointAccountFromTheRelationsPage
+ *     MAKE joint AJoinedAccountMemberLooksAtTransactionHistoryAndSummary
+ *     MAKE joint AJoinedAccountMemberUnjoinsTheAccount
+ *     BOTH joint AMemberRequestsTwoJoinsAtOnce
+ *     BOTH joint AMemberWithAJoinedAccountViewsInvoices
+ *     MAKE community Setup
+ *     TEST community CronCalculatesTheStatistics
+ *     MAKE queries Setup
+ *     MAKE queries AMemberRunsAQueryAboutCompanyVolumeChange
+ *     MAKE showrecurs Setup
+ *     MAKE showrecurs AMemberLooksAtAPausedCardDonationInTheirRecurringPayments
+ *     MAKE showrecurs AMemberSeesAOnetimePaymentScheduledForLater
+ *     MAKE showrecurs ThePayeeSeesAOnetimePaymentScheduledForLater
+ *     MAKE showrecurs AMemberCancelsAOnetimePaymentScheduledForLater
+ *     TEST showrecurs AMemberStopsAnAutopayment
+ *     MAKE sponsor Setup
+ *     MAKE sponsor AFiscallySponsoredApplicantUpdatesItsSettings
+ *     TEST sponsor ASponseeDrawsCreditFromTheBank
  *     MAKE backing AMemberIncreasesBackingAmount
- *     MAKE balancesheet Setup
+ *     TEST invite AMemberInvites
  *     MAKE bank Setup
  *     TEST bank AMemberMovesCreditToTheBank
  *     TEST bank AMemberDrawsCreditFromTheBankWithZeroFloor
@@ -1757,88 +1902,21 @@ function weScripWithSubs($script, $args = []) {
  *     TEST bank AMemberWithANegativeBalanceRequestsATransferFromTheBank
  *     BOTH bank ASlaveMemberRequestsATransfer
  *     BOTH bank AMemberRequestsMoreThanTheTotalTheBankAllowsInOneDay
- *     TEST boxes AMemberSignsInForTheFirstTimeOnADevice
- *     BOTH boxes AMemberSignsInAgain
- *     BOTH boxes AMemberTransactsAndBoxIdGetsRecorded
- *     MAKE ccpay Setup
- *     TEST ccpay ANonmemberSubmitsDonationInformationToStripe
- *     BOTH ccpay ANonmemberConfirmsDonationIntent
- *     BOTH ccpay ANonmemberConfirmsADonationToASponsoredOrganizationByCreditCard
- *     TEST ccpay ANonmemberSubmitsPaymentInformationToStripe
- *     BOTH ccpay ANonmemberConfirmsAPaymentToACcOkOrganizationByCreditCard
- *     TEST ccpay AMemberDonatesToACcOkOrganization
- *     TEST ccpay AMemberPaysACcOkOrganization
- *     MAKE cgpay Setup
- *     TEST cgpay AMemberSubmitsAPayButtonPaymentWithAccountID
- *     TEST cgpay AMemberClicksAButtonToBuyStoreCreditForADifferentAmount
- *     TEST cgpay AMemberBuysStoreCreditAgain
- *     BOTH cgpay AMemberCancelsTheirPurchaseOfStoreCredit
- *     TEST cgpay AMemberTypesAccountIDToBuyStoreCredit
- *     BOTH cgpay AMemberRedeemsStoreCredit
- *     BOTH cgpay AMemberRedeemsStoreCreditOverspendingAZeroBalance
- *     TEST cgpay AMemberTypesAccountIDToBuyAGiftOfStoreCredit
- *     MAKE changeaccount Setup
- *     MAKE community Setup
- *     TEST community CronCalculatesTheStatistics
- *     MAKE company Setup
- *     TEST coupons AMemberCompanyCreatesAGiftCoupon
- *     MAKE coupons AMemberRedeemsAGiftCoupon
- *     TEST coupons AMemberRedeemsADollarAmountDiscountCoupon
- *     MAKE coupons AMemberRedeemsADiscountCouponSponsoredByAThirdParty
- *     MAKE coupons AMemberCompanyViewsCustomerStoreCredit
- *     MAKE custstatement Setup
- *     MAKE custstatement AStatementGoesOntoMultiplePages
- *     MAKE dashboard Setup
- *     MAKE dashboard AMemberClicksTheDashboardTabWithRoundups
- *     MAKE demographics Setup
- *     TEST donate AMemberDonates
- *     TEST donate AMemberMakesARecurringDonation
- *     BOTH donate AMemberMakesANewRecurringDonation
- *     BOTH donate AMemberMakesANewRecurringDonationOfZero
- *     TEST donate ACompanyMakesARecurringDonation
- *     TEST donate AMemberDonatesWithInsufficientFunds
- *     MAKE download Setup
- *     MAKE fbo Setup
- *     TEST fbo ANonmemberDonatesToASponsoredMemberByCheck
- *     TEST fbo ANonmemberDonatesToASponsoredMemberByDirectACH
- *     TEST fbo ANonmemberDonatesToASponsoredMemberByWireTransfer
- *     TEST fbo ANonmemberDonatesToCommonGood
- *     TEST fbo ASponsoredMemberPaysANonmember
- *     TEST fbo ASponsoredMemberChargesAMember
- *     TEST fbo AMemberPaysASponsoredMemberEverythingTheyHave
- *     MAKE fbo ASponsoredMemberViewsTheirTransactionHistory
- *     TEST fbo AMemberDonatesToASponsoredOrganization
- *     TEST fbo AMemberPaysASponsoredOrganization
- *     TEST fbo ASponsoredOrganizationMovesCreditToTheBank
- *     BOTH fbo FiscalSponsorshipFeesAreNotAdjusted
- *     BOTH fbo FiscalSponsorshipFeesAreAdjusted
- *     BOTH fbo FiscalSponsorshipFeesHaveAMinimum
+ *     MAKE undo Setup
+ *     TEST undo AMemberReversesAPaymentFromSomeone
+ *     BOTH undo AMemberReversesAPaymentToSomeone
+ *     BOTH undo ACustomerReversesARefundFromAStore
+ *     BOTH undo AnAdministratorReversesABankTransferIn
+ *     BOTH undo AnAdministratorReversesABankTransferInBeforeItGoesToTheBank
+ *     BOTH undo AnAdministratorReversesABankTransferOut
+ *     BOTH undo AnAdministratorReversesANonmemberACHIn
+ *     BOTH undo AnAdministratorReversesAnInvoicePayment
+ *     MAKE undo AnAdministratorReversesTheDrawThatClosedAnAccountSoTheAccountReopens
+ *     MAKE undo AnAdministratorReversesTheDrawAClosingWaitsForSoTheClosingStops
  *     MAKE flow Setup
  *     TEST flow AMemberDraws
  *     TEST flow AJointAccountSlaveMemberDraws
  *     TEST flow AMemberDrawsAgain
- *     MAKE fsgrants Setup
- *     TEST fsgrants ASponsoredPartnerAddsAnExpectedGrant
- *     TEST fsgrants ASponsoredPartnerMarksAReceivedGrantDocumented
- *     TEST fsgrants AnAdminMarksADocumentedGrantReceived
- *     TEST fsgrants AnAdminMarksAnUdocumentedGrantReceived
- *     TEST fsgrants AnAdminMarksAnUdocumentedGrantReceivedByCheck
- *     BOTH fsgrants AnAdminMarksAnReceivedGrantDocumented
- *     MAKE invest Setup
- *     TEST invest AMemberJoinsTheInvestmentClub
- *     BOTH invest AMemberBuysAStakeInTheClub
- *     TEST invest TheClubAddsAProposedInvestment
- *     BOTH invest MembersRateAProposedInvestment
- *     BOTH invest TheClubBuysShares
- *     BOTH invest TheClubSellsShares
- *     BOTH invest TheClubSellsItsRemainingSharesInAnInvestment
- *     BOTH invest MembersIncreaseAndDecreaseTheirStakes
- *     BOTH invest AMemberTriesToDecreaseStakeBelowZero
- *     BOTH invest AClubAdministratorHandlesRequestsToCashOut
- *     BOTH invest TheInvestmentClubIssuesDividends
- *     BOTH invest MembersRateAProposedLoan
- *     BOTH invest TheClubMakesALoan
- *     TEST invite AMemberInvites
  *     MAKE invoice Setup
  *     TEST invoice AMemberInvoicesSomeone
  *     MAKE invoice AMemberReceivesAnInvoiceWithANonpositiveBalance
@@ -1863,58 +1941,35 @@ function weScripWithSubs($script, $args = []) {
  *     BOTH invoice APayeeMarksAnInvoicePaidManually
  *     BOTH invoice APayeeCancelsAnInvoice
  *     BOTH invoice APayeeReopensAnInvoice
- *     TEST joint AMemberAsksToJoinAnExistingAccount
- *     BOTH joint AMemberRequestsAJointAccountFromTheRelationsPage
- *     MAKE joint AJoinedAccountMemberLooksAtTransactionHistoryAndSummary
- *     MAKE joint AJoinedAccountMemberUnjoinsTheAccount
- *     BOTH joint AMemberRequestsTwoJoinsAtOnce
- *     BOTH joint AMemberWithAJoinedAccountViewsInvoices
- *     BOTH pale AMemberMakesATransactionThatTriggersPayingALittleExtra
- *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
- *     TEST partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
- *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
- *     MAKE posts Setup
- *     TEST posts SomeoneEntersPersonalDataAfterPostingAnOffer
- *     TEST posts AMemberEntersDataAfterPostingAnOffer
- *     BOTH posts SomeoneSubmitsAnOfferOnceTwice
- *     MAKE posts SomeoneViewsTheDetailsOfAnOffer
- *     MAKE posts SomeoneViewsTheDetailsOfAnUrgentNeed
- *     MAKE posts SomeoneViewsTheDetailsOfATip
- *     MAKE posts SomeoneRepliesToAnOffer
- *     BOTH posts SomeoneEntersPersonalDataAfterReplyingToAnOffer
- *     BOTH posts SomeoneConfirmedSendsAMessageAndPostsAgain
- *     MAKE posts SomeoneVisitsACommunitysPostsPage
- *     MAKE preferences Setup
- *     MAKE preferences AMemberChangesPreferences
- *     MAKE queries Setup
- *     MAKE queries AMemberRunsAQueryAboutCompanyVolumeChange
- *     MAKE relations MemberHasAnEmployeeConfirmed
- *     MAKE relations MemberHasAnEmployeeUnconfirmed
- *     MAKE relations MemberHasARelationWithAContractor
- *     MAKE relations MemberHasAnEmployeeClaimed
- *     MAKE relations EmployeeCanOnlyRead
- *     MAKE relations MemberHasAnEmployer
- *     MAKE relations MemberHasAccessToEmployeeAccount
- *     MAKE relations MemberCompanyHasRelations
- *     MAKE relations ItsComplicated
- *     MAKE relations AMemberTriesToAddARelationAgain
- *     MAKE scancard Setup
- *     MAKE showrecurs Setup
- *     TEST showrecurs AMemberStopsAnAutopayment
+ *     BOTH invoice ACompanyAgentCancelsAnInvoiceAndThePayerSeesWhoDidIt
+ *     MAKE invoice APayerDisputesAnInvoiceAndThePayeeSeesTheHistory
+ *     MAKE invoice AnInvoiceClosedBeforeHistoryWasKeptShowsWhenFromTheNotice
+ *     MAKE custstatement Setup
+ *     MAKE custstatement AStatementGoesOntoMultiplePages
+ *     MAKE cgpay Setup
+ *     TEST cgpay AMemberSubmitsAPayButtonPaymentWithAccountID
+ *     TEST cgpay AMemberClicksAButtonToBuyStoreCreditForADifferentAmount
+ *     TEST cgpay AMemberBuysStoreCreditAgain
+ *     BOTH cgpay AMemberCancelsTheirPurchaseOfStoreCredit
+ *     TEST cgpay AMemberTypesAccountIDToBuyStoreCredit
+ *     BOTH cgpay AMemberRedeemsStoreCredit
+ *     BOTH cgpay AMemberRedeemsStoreCreditOverspendingAZeroBalance
+ *     TEST cgpay AMemberTypesAccountIDToBuyAGiftOfStoreCredit
+ *     MAKE balancesheet Setup
+ *     TEST boxes AMemberSignsInForTheFirstTimeOnADevice
+ *     BOTH boxes AMemberSignsInAgain
+ *     BOTH boxes AMemberTransactsAndBoxIdGetsRecorded
+ *     BOTH newpassword AMemberChangesPassword
+ *     MAKE newpassword AMemberResetsPassword
  *     MAKE signupco Setup
  *     TEST signupco ACompanySignsUp
- *     TEST signup AMemberSetsCalling
- *     TEST signup AMemberInvites
- *     MAKE signup AMemberChoosesProxies
- *     MAKE signup AMemberRegistersWithCriminalName
- *     MAKE sponsor Setup
- *     MAKE sponsor AFiscallySponsoredApplicantUpdatesItsSettings
- *     TEST sponsor ASponseeDrawsCreditFromTheBank
- *     MAKE statement Setup
- *     TEST stepup AMemberChoosesAPertransactionStepUp
- *     BOTH stepup AMembersRulesComeIntoPlay
- *     BOTH stepup ASurtxAmountRoundsToZero
- *     BOTH stepup CommonGoodGetsAStepupDonation
+ *     MAKE fsgrants Setup
+ *     TEST fsgrants ASponsoredPartnerAddsAnExpectedGrant
+ *     TEST fsgrants ASponsoredPartnerMarksAReceivedGrantDocumented
+ *     TEST fsgrants AnAdminMarksADocumentedGrantReceived
+ *     TEST fsgrants AnAdminMarksAnUdocumentedGrantReceived
+ *     TEST fsgrants AnAdminMarksAnUdocumentedGrantReceivedByCheck
+ *     BOTH fsgrants AnAdminMarksAnReceivedGrantDocumented
  *     MAKE tx Setup
  *     TEST tx AMemberConfirmsRequestToChargeAnotherMember
  *     BOTH tx AMemberConfirmsRequestToPayAnotherMember
@@ -1928,23 +1983,93 @@ function weScripWithSubs($script, $args = []) {
  *     MAKE tx AMemberAskToPayAnotherMemberTooMuchRepeatedly
  *     TEST tx AMemberPaysAnotherMemberLater
  *     TEST tx AMemberPaysBackedByAnInactiveCreditLine
+ *     MAKE ccpay Setup
+ *     TEST ccpay ANonmemberSubmitsDonationInformationToStripe
+ *     BOTH ccpay ANonmemberConfirmsDonationIntent
+ *     BOTH ccpay ANonmemberConfirmsADonationToASponsoredOrganizationByCreditCard
+ *     TEST ccpay ANonmemberSubmitsPaymentInformationToStripe
+ *     BOTH ccpay ANonmemberConfirmsAPaymentToACcOkOrganizationByCreditCard
+ *     TEST ccpay AMemberDonatesToACcOkOrganization
+ *     TEST ccpay AMemberPaysACcOkOrganization
+ *     MAKE invest Setup
+ *     TEST invest AMemberJoinsTheInvestmentClub
+ *     BOTH invest AMemberBuysAStakeInTheClub
+ *     TEST invest TheClubAddsAProposedInvestment
+ *     BOTH invest MembersRateAProposedInvestment
+ *     BOTH invest TheClubBuysShares
+ *     BOTH invest TheClubSellsShares
+ *     BOTH invest TheClubSellsItsRemainingSharesInAnInvestment
+ *     BOTH invest MembersIncreaseAndDecreaseTheirStakes
+ *     BOTH invest AMemberTriesToDecreaseStakeBelowZero
+ *     BOTH invest AClubAdministratorHandlesRequestsToCashOut
+ *     BOTH invest TheInvestmentClubIssuesDividends
+ *     BOTH invest MembersRateAProposedLoan
+ *     BOTH invest TheClubMakesALoan
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
+ *     TEST partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
+ *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
+ *     MAKE relations MemberHasAnEmployeeConfirmed
+ *     MAKE relations MemberHasAnEmployeeUnconfirmed
+ *     MAKE relations MemberHasARelationWithAContractor
+ *     MAKE relations MemberHasAnEmployeeClaimed
+ *     MAKE relations EmployeeCanOnlyRead
+ *     MAKE relations MemberHasAnEmployer
+ *     MAKE relations MemberHasAccessToEmployeeAccount
+ *     MAKE relations MemberCompanyHasRelations
+ *     MAKE relations ItsComplicated
+ *     MAKE relations AMemberTriesToAddARelationAgain
+ *     BOTH signin AMemberWhosePasswordHasAnOlderKindOfHashSignsIn
+ *     MAKE mfa ANewPasswordEndsEveryBrowsersTrust
+ *     MAKE updatecard Setup
+ *     TEST updatecard ADonorSavesANewCard
  *     BOTH txdetail Setup
  *     MAKE txdetail AnAdminAsksToViewOrEditACommunityTransaction
  *     BOTH txdetail AnAdminSetsALoanCategory
  *     BOTH txdetail AnAdminChangesFromLoanCategoryToADifferentCategory
  *     BOTH txdetail AnAdminChangesATransactionAmountAndDate
  *     TEST txdetail AnAdminChangesABankTransactionAmountAndDate
- *     BOTH txs Setup
- *     MAKE txs AMemberLooksAtTransactionsWithRoundups
- *     BOTH txs AdminReversesABankTransfer
- *     MAKE undo Setup
- *     TEST undo AMemberReversesAPaymentFromSomeone
- *     BOTH undo AMemberReversesAPaymentToSomeone
- *     BOTH undo ACustomerReversesARefundFromAStore
- *     BOTH undo AnAdministratorReversesABankTransferIn
- *     BOTH undo AnAdministratorReversesABankTransferOut
- *     BOTH undo AnAdministratorReversesANonmemberACHIn
- *     BOTH undo AnAdministratorReversesAnInvoicePayment
+ *     MAKE demographics Setup
+ *     MAKE scancard Setup
+ *     MAKE fbo Setup
+ *     TEST fbo ANonmemberDonatesToASponsoredMemberByCheck
+ *     TEST fbo ANonmemberDonatesToASponsoredMemberByDirectACH
+ *     TEST fbo ANonmemberDonatesToASponsoredMemberByWireTransfer
+ *     TEST fbo ANonmemberDonatesToCommonGood
+ *     TEST fbo ASponsoredMemberPaysANonmember
+ *     TEST fbo ASponsoredMemberChargesAMember
+ *     TEST fbo AMemberPaysASponsoredMemberEverythingTheyHave
+ *     MAKE fbo ASponsoredMemberViewsTheirTransactionHistory
+ *     TEST fbo AMemberDonatesToASponsoredOrganization
+ *     TEST fbo AMemberPaysASponsoredOrganization
+ *     TEST fbo ASponsoredOrganizationMovesCreditToTheBank
+ *     BOTH fbo FiscalSponsorshipFeesAreNotAdjusted
+ *     BOTH fbo FiscalSponsorshipFeesAreAdjusted
+ *     BOTH fbo FiscalSponsorshipFeesHaveAMinimum
+ *     MAKE accredit Setup
+ *     TEST accredit AMemberCompanyGivesACustomerCredit
+ *     TEST accredit AMemberCompanyGivesACustomerCreditAgainBeforeItRunsOut
+ *     MAKE accredit AMemberTriesToBuyCreditWithCredit
+ *     TEST signup AMemberSetsCalling
+ *     TEST signup AMemberInvites
+ *     MAKE signup AMemberChoosesProxies
+ *     MAKE signup AMemberRegistersWithCriminalName
+ *     TEST donate AMemberDonates
+ *     TEST donate AMemberMakesARecurringDonation
+ *     BOTH donate AMemberMakesANewRecurringDonation
+ *     BOTH donate AMemberMakesANewRecurringDonationOfZero
+ *     TEST donate ACompanyMakesARecurringDonation
+ *     TEST donate AMemberDonatesWithInsufficientFunds
+ *     MAKE preferences Setup
+ *     MAKE preferences AMemberChangesPreferences
+ *     BOTH pale AMemberMakesATransactionThatTriggersPayingALittleExtra
+ *     MAKE changeaccount Setup
+ *     MAKE download Setup
+ *     TEST stepup AMemberChoosesAPertransactionStepUp
+ *     BOTH stepup AMembersRulesComeIntoPlay
+ *     BOTH stepup ASurtxAmountRoundsToZero
+ *     BOTH stepup CommonGoodGetsAStepupDonation
+ *     MAKE dashboard Setup
+ *     MAKE dashboard AMemberClicksTheDashboardTabWithRoundups
  */
 function these($thing, $list) {return t\these($thing, $list);}
 
@@ -2044,22 +2169,26 @@ function memberIsUnconfirmed($id) {
 /**
  * count (ARG) is (ARG)
  *
- * in: TEST accredit AMemberTriesToBuyCreditWithCredit
- *     TEST bank Setup
+ * in: TEST bank Setup
  *     TEST bank AMemberDrawsCreditFromTheBankThenCancels
+ *     TEST undo AMemberTriesToReverseANonexistentTransaction
  *     TEST boxes Setup
+ *     TEST signupco AVisitorDescribesACompanyBeforeOpeningAPersonalAccount
+ *     TEST tx AMemberPaysAnotherMemberLater
  *     TEST ccpay ANonmemberConfirmsDonationIntent
  *     TEST ccpay AMemberDonatesToACcOkOrganization
  *     TEST ccpay AMemberPaysACcOkOrganization
- *     TEST donate AMemberMakesANewRecurringDonationOfZero
+ *     TEST signin AMemberWhosePasswordHasAnOlderKindOfHashSignsIn
+ *     TEST mfa AMemberTrustsThisBrowser
+ *     TEST mfa ANewPasswordEndsEveryBrowsersTrust
  *     TEST fbo ANonmemberDonatesToASponsoredMemberByCheck
  *     TEST fbo ANonmemberDonatesToASponsoredMemberByDirectACH
  *     TEST fbo ANonmemberDonatesToASponsoredMemberByWireTransfer
  *     TEST fbo AMemberDonatesToASponsoredOrganization
  *     TEST fbo AMemberPaysASponsoredOrganization
+ *     TEST accredit AMemberTriesToBuyCreditWithCredit
+ *     TEST donate AMemberMakesANewRecurringDonationOfZero
  *     TEST stepup ASurtxAmountRoundsToZero
- *     TEST tx AMemberPaysAnotherMemberLater
- *     TEST undo AMemberTriesToReverseANonexistentTransaction
  */
 function countIs($what, $count) {return t\count($what, $count);}
 
@@ -2131,22 +2260,22 @@ function stepsLeft($left) {global $mya; return memberStepsLeft($mya->id, $left);
 /**
  * member (ARG) steps left (ARG)
  *
- * in: TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
- *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
- *     TEST partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
- *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
- *     TEST signupco ACompanySignsUp
+ * in: TEST signupco ACompanySignsUp
  *     TEST signupco ACompanyVerifiesEmailWhileSignedIn
+ *     TEST signupco ACompanySetUpFirstGoesOnToItsManagersOwnStepsAfterItsLastStep
  *     TEST signupco ACompanySuppliesCompanyInformation
  *     TEST signupco ACompanySuppliesCrumbsChoices
  *     TEST signupco AnUnverifiedCompanyAgentCompletesACompanyAccount
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
+ *     TEST partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
+ *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
  *     TEST signup AMemberSignsUp
- *     TEST signup AMemberVerifiesID
- *     TEST signup AMemberUploadsAPhoto
- *     TEST signup AMemberGivesContactInfo
- *     TEST signup AMemberSetsPreferences
+ *     TEST signup AMemberVerifiesIDWhereTheNodeAppIsOff
+ *     TEST signup AMembersPhotoPageIsOnTheNodeApp
+ *     TEST signup AMemberGivesContactInfoWhereTheNodeAppIsOff
  *     TEST signup AMemberDonates
- *     TEST signup AMemberConnectsABankAccount
+ *     TEST signup AMemberConnectsABankAccountWhereTheNodeAppIsOff
  *     TEST signup AMemberVerifiesEmail
  *     TEST signup AMemberClicksGetAVote
  *     TEST signup AMemberSetsBacking
@@ -2154,50 +2283,61 @@ function stepsLeft($left) {global $mya; return memberStepsLeft($mya->id, $left);
  *     TEST signup AMemberInvites
  *     TEST signup AMemberChoosesProxies
  *     MAKE signup AMemberConfirmsSocialSecurityNumber
+ *     TEST preferences ANewMemberDoesThePreferencesStepWhereTheNodeAppIsOff
  */
 function memberStepsLeft($id, $left0) { return t\stepsLeft($id, $left0); }
 
 /**
  * member (ARG) has (ARG) steps done: (ARG)
  *
- * in: MAKE connect AnActiveMemberConnectsABankAccountWithABadRoutingNumber
- *     MAKE demographics Setup
- *     MAKE invest Setup
- *     MAKE posts Setup
- *     MAKE showqr ACardMemberDisplaysTheirQR
+ * in: MAKE posts Setup
+ *     MAKE connect AnActiveMemberConnectsABankAccountWithABadRoutingNumber
+ *     MAKE connect AMemberWithNoBankSeesALeftoverTargetBalanceAndClearsIt
+ *     MAKE connect AMemberWithNoBankAndNoTargetSeesNoTarget
  *     MAKE signupco ACompanyVerifiesEmailWhileSignedIn
+ *     MAKE signupco ACompanySetUpFirstGoesOnToItsManagersOwnStepsAfterItsLastStep
  *     MAKE signupco ACompanySuppliesCompanyInformation
  *     MAKE signupco ACompanySuppliesCrumbsChoices
  *     MAKE signupco AnUnverifiedCompanyAgentCompletesACompanyAccount
- *     MAKE signup AMemberVerifiesID
- *     MAKE signup AMemberUploadsAPhoto
- *     MAKE signup AMemberGivesContactInfo
- *     MAKE signup AMemberSetsPreferences
+ *     MAKE showqr ACardMemberDisplaysTheirQR
+ *     MAKE invest Setup
+ *     MAKE demographics Setup
+ *     MAKE signup AMembersIdentityPageIsOnTheNodeApp
+ *     MAKE signup AMemberVerifiesIDWhereTheNodeAppIsOff
+ *     MAKE signup AMembersPhotoPageIsOnTheNodeApp
+ *     MAKE signup AMemberGivesContactInfoWhereTheNodeAppIsOff
  *     MAKE signup AMemberDonates
- *     MAKE signup AMemberConnectsABankAccount
+ *     MAKE signup AMemberConnectsABankAccountWhereTheNodeAppIsOff
  *     MAKE signup AMemberVerifiesEmail
  *     MAKE signup AMemberClicksGetAVote
  *     MAKE signup AMemberSetsBacking
  *     MAKE signup AMemberSetsCalling
  *     MAKE signup AMemberInvites
  *     MAKE signup AMemberChoosesProxies
+ *     MAKE preferences ANewMemberDoesThePreferencesStepWhereTheNodeAppIsOff
  */
 function memberHasStepsDone($id, $task, $steps) {return t\hasStepsDone($id, $task, $steps);}
 
 /**
  * step done (ARG)
  *
- * in: MAKE connect AMemberConnectsABankAccountLater
- *     MAKE contact AMemberVisitsTheContactInfoPage
- *     MAKE joint AJoinedAccountSlaveMemberConnectsABankAccount
+ * in: MAKE joint AJoinedAccountSlaveMemberConnectsABankAccount
  *     MAKE joint AJoinedAccountSlaveMemberRequestsANewMinimum
+ *     MAKE connect AMemberConnectsABankAccountLater
+ *     MAKE contact AMemberVisitsTheContactInfoPage
  */
 function stepDone($step) {global $mya; return t\doneStep($mya->id, $step);}
 
 /**
  * we redirect offsite to (ARG)
  *
- * in: 
+ * in: TEST signupco ACompanySignsUp
+ *     TEST signupco ACompanySetUpFirstGoesOnToItsManagersOwnStepsAfterItsLastStep
+ *     TEST signup AMemberSignsUp
+ *     TEST signup AMembersIdentityPageIsOnTheNodeApp
+ *     TEST signup AMembersPhotoPageIsOnTheNodeApp
+ *     TEST signup AMemberDonates
+ *     TEST changeaccount AMemberChangesAccountToGoToADifferentPage
  */
 function weRedirectOffsiteTo($content) {
   global $testOnly, $lastGo; if (!$testOnly) return FALSE;
@@ -2225,6 +2365,10 @@ function companyFlags($flags) {return t\companyFlags($flags);}
  *     MAKE posts SomeoneEntersPersonalDataAfterReplyingToAnOffer
  *     MAKE posts SomeoneVisitsACommunitysPostsPage
  *     MAKE unsubscribe AMemberClicksAnUnsubscribeLink
+ *     MAKE unsubscribe SomeoneChangesTheAccountInTheirOwnUnsubscribeLink
+ *     MAKE updatecard ADonorOpensACardupdateLink
+ *     MAKE updatecard ADonorOpensAnExpiredCardupdateLink
+ *     MAKE updatecard ACardupdateLinkNamesADifferentStripeCustomer
  */
 function someoneVisits($page) {return t\memberVisitsPage('?', $page);}
 
@@ -2240,24 +2384,27 @@ function someoneVisits($page) {return t\memberVisitsPage('?', $page);}
  *     MAKE posts SomeoneEntersPersonalDataAfterReplyingToAnOffer
  *     MAKE posts SomeoneConfirmedSendsAMessageAndPostsAgain
  *     MAKE unsubscribe AMemberFollowsThroughOnUnsubscribing
+ *     MAKE unsubscribe SomeoneChangesTheAccountInTheFormOfTheirOwnUnsubscribeLink
+ *     MAKE updatecard ADonorSavesANewCard
  */
 function someoneSubmitsWith($page, $values) {return t\completeForm('?', $page, $values, TRUE);}
 
 /**
  * cookie (ARG) is (ARG)
  *
- * in: MAKE boxes Setup
- *     TEST boxes AMemberSignsInForTheFirstTimeOnADevice
- *     BOTH boxes AMemberSignsInAgain
- *     MAKE boxes AMemberTransactsAndBoxIdGetsRecorded
- *     TEST posts SomeoneSubmitsALocus
+ * in: TEST posts SomeoneSubmitsALocus
  *     TEST posts SomeonePostsAnOffer
  *     BOTH posts SomeoneRepliesToAnOffer
  *     MAKE posts SomeoneConfirmedSendsAMessageAndPostsAgain
+ *     MAKE boxes Setup
+ *     TEST boxes AMemberSignsInForTheFirstTimeOnADevice
+ *     BOTH boxes AMemberSignsInAgain
+ *     MAKE boxes AMemberTransactsAndBoxIdGetsRecorded
  *     MAKE tx AMemberConfirmsRequestToPayAnotherMember
  *     MAKE tx AMemberConfirmsRequestToMakeAGift
  *     MAKE tx AMemberConfirmsRequestToPayAFiscallySponsoredPartner
  *     MAKE tx AMemberConfirmsRequestToMakeAShorttermLoan
+ *     MAKE mfa ABrowserWeDidNotGiveAKeyToIsAskedForThePasscode
  */
 function cookieIs($nm, $v) {return t\cookieIs($nm, $v);}
 
@@ -2386,7 +2533,8 @@ function weHitWith($url, $args) {
 /**
  * we exit showing just (ARG)
  *
- * in: 
+ * in: TEST pagenotfound AMembersIPhoneAsksForTheHomeScreenIcon
+ *     TEST pagenotfound AMembersIPhoneAsksForThePrecomposedHomeScreenIcon
  */
 function weExitShowingJust($what) {
   global $testOnly; if (!$testOnly) return FALSE; // maybe combine this with weExitShowing?
@@ -2476,40 +2624,47 @@ function memberAjaxWith($id, $op, $ray) {
 /**
  * member (ARG) visits (ARG)
  *
- * in: MAKE ccpay ANonmemberClicksALinkToDonateToAClosedAccount
- *     MAKE ccpay ANonmemberClicksALinkToDonateToACcOkOrganizationByStripe
- *     MAKE ccpay ANonmemberClicksALinkToDonateToAnUnauthorizedOrganization
- *     MAKE ccpay ANonmemberClicksALinkToPayACcOkOrganizationByStripe
- *     MAKE fbo ANonmemberDonatesToASponsoredMemberByCheck
- *     MAKE fbo ANonmemberDonatesToCommonGood
- *     MAKE fbo ASponsoredMemberPaysANonmember
- *     MAKE fbo ASponsoredMemberViewsTheirTransactionHistory
- *     MAKE fbo ASponsoredOrganizationMovesCreditToTheBank
- *     MAKE flow AJointAccountSlaveMemberDraws
- *     MAKE fsgrants ASponsoredPartnerVisitsTheGrantsPage
- *     MAKE fsgrants ASponsoredPartnerAddsAnExpectedGrant
- *     MAKE fsgrants AnAdministratorViewsAnExpectedGrant
- *     MAKE invoice APayeeMarksAnInvoicePaidManually
- *     MAKE invoice APayeeReopensAnInvoice
- *     MAKE joint AMemberAsksToCreateAJointAccountByClickingALinkOnTheDashboardPage
+ * in: MAKE joint AMemberAsksToCreateAJointAccountByClickingALinkOnTheDashboardPage
  *     MAKE joint AMemberWithAJoinedAccountViewsInvoices
- *     MAKE showqr AnOnlineonlyMemberTriesToDisplayTheirQR
- *     MAKE showqr ACardMemberDisplaysTheirQR
  *     MAKE sponsor ANonmemberAppliesForFiscalSponsorship
  *     MAKE sponsor ASignedinIndividualMemberAppliesForFiscalSponsorship
  *     MAKE sponsor ASignedinCompanyAppliesForFiscalSponsorshipWithoutManagePermission
  *     MAKE sponsor ASignedinCompanyAppliesForFiscalSponsorship
  *     MAKE sponsor AFiscallySponsoredApplicantUpdatesItsSettings
- *     MAKE txdetail AnAdminAsksToViewOrEditATransaction
- *     MAKE txdetail AnAdminAsksToViewOrEditACommunityTransaction
  *     MAKE undo AMemberReversesAPaymentFromSomeone
  *     MAKE undo AMemberReversesAPaymentToSomeone
  *     MAKE undo ACustomerReversesARefundFromAStore
  *     MAKE undo AMemberTriesToReverseANonexistentTransaction
  *     MAKE undo AnAdministratorReversesABankTransferIn
+ *     MAKE undo AnAdministratorReversesABankTransferInBeforeItGoesToTheBank
  *     MAKE undo AnAdministratorReversesABankTransferOut
  *     MAKE undo AnAdministratorReversesANonmemberACHIn
  *     MAKE undo AnAdministratorReversesAnInvoicePayment
+ *     MAKE undo AnAdministratorReversesTheDrawThatClosedAnAccountSoTheAccountReopens
+ *     MAKE undo AnAdministratorReversesTheDrawAClosingWaitsForSoTheClosingStops
+ *     MAKE flow AJointAccountSlaveMemberDraws
+ *     MAKE invoice APayeeMarksAnInvoicePaidManually
+ *     MAKE invoice APayeeCancelsAnInvoice
+ *     MAKE invoice APayeeReopensAnInvoice
+ *     MAKE invoice ACompanyAgentCancelsAnInvoiceAndThePayerSeesWhoDidIt
+ *     MAKE invoice APayerDisputesAnInvoiceAndThePayeeSeesTheHistory
+ *     MAKE invoice AnInvoiceClosedBeforeHistoryWasKeptShowsWhenFromTheNotice
+ *     MAKE fsgrants ASponsoredPartnerVisitsTheGrantsPage
+ *     MAKE fsgrants ASponsoredPartnerAddsAnExpectedGrant
+ *     MAKE fsgrants AnAdministratorViewsAnExpectedGrant
+ *     MAKE showqr AnOnlineonlyMemberTriesToDisplayTheirQR
+ *     MAKE showqr ACardMemberDisplaysTheirQR
+ *     MAKE ccpay ANonmemberClicksALinkToDonateToAClosedAccount
+ *     MAKE ccpay ANonmemberClicksALinkToDonateToACcOkOrganizationByStripe
+ *     MAKE ccpay ANonmemberClicksALinkToDonateToAnUnauthorizedOrganization
+ *     MAKE ccpay ANonmemberClicksALinkToPayACcOkOrganizationByStripe
+ *     MAKE txdetail AnAdminAsksToViewOrEditATransaction
+ *     MAKE txdetail AnAdminAsksToViewOrEditACommunityTransaction
+ *     MAKE fbo ANonmemberDonatesToASponsoredMemberByCheck
+ *     MAKE fbo ANonmemberDonatesToCommonGood
+ *     MAKE fbo ASponsoredMemberPaysANonmember
+ *     MAKE fbo ASponsoredMemberViewsTheirTransactionHistory
+ *     MAKE fbo ASponsoredOrganizationMovesCreditToTheBank
  */
 function memberVisits($id, $page) {return t\memberVisitsPage($id, $page);}
 
@@ -2531,9 +2686,14 @@ function weFirstThen($first, $then) {
  * member (ARG) completes (ARG) with: (ARG)
  *
  * in: MAKE ccpay AMemberDonatesToACcOkOrganization
- *     MAKE fbo AMemberDonatesToASponsoredOrganization
  *     MAKE mfa AMemberSignsInWithAccountIDOnTheMemberSiteWithMFA
  *     MAKE mfa AMemberTypesTheWrongNonce
+ *     MAKE mfa AMemberTrustsThisBrowser
+ *     MAKE mfa ABrowserWeDidNotGiveAKeyToIsAskedForThePasscode
+ *     MAKE mfa AMemberTypesThePasscodeTooLate
+ *     MAKE mfa WrongPasscodesCountAsFailedSignins
+ *     MAKE mfa ANewPasswordEndsEveryBrowsersTrust
+ *     MAKE fbo AMemberDonatesToASponsoredOrganization
  */
 function memberCompletesWith($id, $page, $values) {return t\completeForm($id, $page, $values, TRUE);}
 
@@ -2562,7 +2722,24 @@ function nextCaptchaIs($ca) {
 /**
  * member (ARG) submits (ARG) with: (ARG)
  *
- * in: MAKE ccpay AMemberPaysACcOkOrganization
+ * in: MAKE joint AMemberAsksToJoinAnExistingAccount
+ *     MAKE joint AMemberAsksToJoinToSelf
+ *     MAKE sponsor ANonmemberAppliesForFiscalSponsorship
+ *     MAKE sponsor ASignedinIndividualMemberAppliesForFiscalSponsorship
+ *     MAKE sponsor ASignedinCompanyAppliesForFiscalSponsorship
+ *     MAKE sponsor AFiscallySponsoredApplicantUpdatesItsSettings
+ *     MAKE fsgrants ASponsoredPartnerAddsAnExpectedGrant
+ *     MAKE fsgrants ASponsoredPartnerMarksAReceivedGrantDocumented
+ *     MAKE fsgrants AnAdminMarksADocumentedGrantReceived
+ *     MAKE fsgrants AnAdminMarksAnUdocumentedGrantReceived
+ *     MAKE fsgrants AnAdminMarksAnUdocumentedGrantReceivedByCheck
+ *     MAKE fsgrants AnAdminMarksAnReceivedGrantDocumented
+ *     MAKE ccpay AMemberPaysACcOkOrganization
+ *     MAKE txdetail AnAdminSetsALoanCategory
+ *     MAKE txdetail AnAdminChangesFromLoanCategoryToADifferentCategory
+ *     MAKE txdetail AnAdminChangesATransactionAmountAndDate
+ *     MAKE txdetail AnAdminChangesABankTransactionAmountAndDate
+ *     MAKE txdetail AnAdminChangesADepositedBankTransactionAmount
  *     MAKE fbo ANonmemberDonatesToASponsoredMemberByCheck
  *     MAKE fbo ANonmemberDonatesToASponsoredMemberByDirectACH
  *     MAKE fbo ANonmemberDonatesToASponsoredMemberByWireTransfer
@@ -2571,23 +2748,6 @@ function nextCaptchaIs($ca) {
  *     MAKE fbo ASponsoredMemberChargesAMember
  *     MAKE fbo AMemberPaysASponsoredMemberEverythingTheyHave
  *     MAKE fbo AMemberPaysASponsoredOrganization
- *     MAKE fsgrants ASponsoredPartnerAddsAnExpectedGrant
- *     MAKE fsgrants ASponsoredPartnerMarksAReceivedGrantDocumented
- *     MAKE fsgrants AnAdminMarksADocumentedGrantReceived
- *     MAKE fsgrants AnAdminMarksAnUdocumentedGrantReceived
- *     MAKE fsgrants AnAdminMarksAnUdocumentedGrantReceivedByCheck
- *     MAKE fsgrants AnAdminMarksAnReceivedGrantDocumented
- *     MAKE joint AMemberAsksToJoinAnExistingAccount
- *     MAKE joint AMemberAsksToJoinToSelf
- *     MAKE sponsor ANonmemberAppliesForFiscalSponsorship
- *     MAKE sponsor ASignedinIndividualMemberAppliesForFiscalSponsorship
- *     MAKE sponsor ASignedinCompanyAppliesForFiscalSponsorship
- *     MAKE sponsor AFiscallySponsoredApplicantUpdatesItsSettings
- *     MAKE txdetail AnAdminSetsALoanCategory
- *     MAKE txdetail AnAdminChangesFromLoanCategoryToADifferentCategory
- *     MAKE txdetail AnAdminChangesATransactionAmountAndDate
- *     MAKE txdetail AnAdminChangesABankTransactionAmountAndDate
- *     MAKE txdetail AnAdminChangesADepositedBankTransactionAmount
  */
 function memberSubmitsWith($id, $page, $values) {return t\completeForm($id, $page, $values, TRUE);}
 
@@ -2610,10 +2770,18 @@ function returnURL($url) {
 /**
  * var (ARG) encrypts: (ARG)
  *
- * in: MAKE invoice Setup
+ * in: MAKE nosignin AMemberDonatesFromAnEmailLink
+ *     MAKE invoice Setup
  *     MAKE mfa AMemberSignsInWithAccountIDOnTheMemberSiteWithMFA
  *     MAKE mfa AMemberTypesTheWrongNonce
- *     MAKE nosignin AMemberDonatesFromAnEmailLink
+ *     MAKE mfa AMemberTrustsThisBrowser
+ *     MAKE mfa ABrowserWeDidNotGiveAKeyToIsAskedForThePasscode
+ *     MAKE mfa AMemberTypesThePasscodeTooLate
+ *     MAKE mfa WrongPasscodesCountAsFailedSignins
+ *     MAKE updatecard ADonorOpensACardupdateLink
+ *     MAKE updatecard ADonorOpensAnExpiredCardupdateLink
+ *     MAKE updatecard ACardupdateLinkNamesADifferentStripeCustomer
+ *     MAKE updatecard ADonorSavesANewCard
  */
 function varEncrypts($var, $ray) {
   global $testOnly, $testVars;
@@ -2628,40 +2796,39 @@ function varEncrypts($var, $ray) {
  * var (ARG) Pencrypts: (ARG)
  *
  * in: MAKE unsubscribe AMemberClicksAnUnsubscribeLink
+ *     MAKE unsubscribe SomeoneChangesTheAccountInTheirOwnUnsubscribeLink
  *     MAKE unsubscribe AMemberFollowsThroughOnUnsubscribing
+ *     MAKE unsubscribe SomeoneChangesTheAccountInTheFormOfTheirOwnUnsubscribeLink
  */
 function varPencrypts($var, $ray) {
   global $testOnly, $testVars;
-  if ($ok = varEncrypts($var, $ray) and !$testOnly) $testVars[$var] = CRYPT_FLAG . $testVars[$var];
-  return $ok;
+  $ray = $ray[0];
+  t\fixData($ray);
+  t\fixTestVars($ray);
+  $want = u\cry('P', count($ray) == 1 ? reset($ray) : u\jsonize($ray)); // a lone value as an email's unsubscribe link codes it
+  return $testOnly ? t\eq(t('test Var'), nni($testVars, $var), $want) : ($testVars[$var] = $want or true);
 }
 
 /**
  * member (ARG) scans admin card (ARG)
  *
- * in: MAKE bank AMemberRequestsMoreThanTheTotalTheBankAllowsInOneDay
- *     MAKE txs AdminReversesABankTransfer
+ * in: MAKE txs AdminReversesABankTransfer
+ *     MAKE bank AMemberRequestsMoreThanTheTotalTheBankAllowsInOneDay
  */
 function memberScansAdminCard($id, $vKeyPw) {return t\memberScansAdminCard($id, $vKeyPw);}
 
 /**
  * we show PDF with: (ARG)
  *
- * in: TEST custstatement ACompanyLooksAtACustomerStatement
- *     TEST statement AMemberLooksAtAStatementForPreviousMonth
+ * in: TEST statement AMemberLooksAtAStatementForPreviousMonth
+ *     TEST custstatement ACompanyLooksAtACustomerStatement
  */
 function weShowPDFWith($list) {return t\pdfHas($list);}
 
 /**
  * button code (ARG) for: (ARG)
  *
- * in: MAKE accredit AMemberTriesToBuyCreditWithCredit
- *     MAKE ccpay ANonmemberClicksALinkToDonateToAClosedAccount
- *     MAKE ccpay ANonmemberClicksALinkToDonateToACcOkOrganizationByStripe
- *     MAKE ccpay ANonmemberClicksALinkToDonateToAnUnauthorizedOrganization
- *     MAKE ccpay ANonmemberClicksALinkToPayACcOkOrganizationByStripe
- *     MAKE ccpay AMemberDonatesToACcOkOrganization
- *     MAKE cgpay AMemberClicksAPayButton
+ * in: MAKE cgpay AMemberClicksAPayButton
  *     MAKE cgpay AMemberClicksAnExpiredPayButton
  *     MAKE cgpay AMemberClicksAPayButtonForAClosedAccount
  *     MAKE cgpay AMemberSubmitsAPayButtonPaymentWithAccountID
@@ -2673,8 +2840,14 @@ function weShowPDFWith($list) {return t\pdfHas($list);}
  *     MAKE cgpay AMemberTypesAccountIDToBuyStoreCredit
  *     MAKE cgpay AMemberClicksAButtonToBuyAGiftOfStoreCredit
  *     MAKE cgpay AMemberTypesAccountIDToBuyAGiftOfStoreCredit
+ *     MAKE ccpay ANonmemberClicksALinkToDonateToAClosedAccount
+ *     MAKE ccpay ANonmemberClicksALinkToDonateToACcOkOrganizationByStripe
+ *     MAKE ccpay ANonmemberClicksALinkToDonateToAnUnauthorizedOrganization
+ *     MAKE ccpay ANonmemberClicksALinkToPayACcOkOrganizationByStripe
+ *     MAKE ccpay AMemberDonatesToACcOkOrganization
  *     MAKE fbo AMemberDonatesToASponsoredOrganization
  *     MAKE signupandpay ANonmemberClicksACGPayButton
+ *     MAKE accredit AMemberTriesToBuyCreditWithCredit
  */
 function buttonCodeFor($var, $args) { 
   include_once R_ROOT . '/forms/code.inc';
@@ -2691,14 +2864,14 @@ function buttonCodeFor($var, $args) {
 /**
  * member (ARG) has admin permissions: (ARG)
  *
- * in: MAKE changeaccount Setup
+ * in: MAKE queries Setup
+ *     MAKE undo Setup
  *     MAKE fbo ANonmemberDonatesToASponsoredMemberByCheck
  *     MAKE fbo ANonmemberDonatesToASponsoredMemberByDirectACH
  *     MAKE fbo ANonmemberDonatesToASponsoredMemberByWireTransfer
  *     MAKE fbo ANonmemberDonatesToCommonGood
  *     MAKE fbo ASponsoredMemberPaysANonmember
- *     MAKE queries Setup
- *     MAKE undo Setup
+ *     MAKE changeaccount Setup
  */
 function memberHasAdminPermissions($id, $perms) {return t\adminPerms($id, $perms);}
 
@@ -2716,10 +2889,11 @@ function memberIsSignedOut() {
 /**
  * next codes are (ARG)
  *
- * in: MAKE ccpay ANonmemberSubmitsDonationInformationToStripe
+ * in: MAKE signupco ACompanySignsUp
+ *     MAKE ccpay ANonmemberSubmitsDonationInformationToStripe
  *     MAKE ccpay ANonmemberSubmitsPaymentInformationToStripe
- *     MAKE signupco ACompanySignsUp
  *     MAKE signup AMemberSignsUp
+ *     MAKE signup AMemberWithAnAccentedNameSignsUp
  */
 function nextCodesAre($codes) { return nextRandomCodeIs($codes); }
 
@@ -2778,8 +2952,8 @@ function varIsRay($var, $ray) {
 /**
  * showing tx details
  *
- * in: MAKE stepup AMembersRulesComeIntoPlay
- *     MAKE txs AMemberLooksAtTransactionsWithRoundups
+ * in: MAKE txs AMemberLooksAtTransactionsWithRoundups
+ *     MAKE stepup AMembersRulesComeIntoPlay
  */
 function showingTxDetails() {
   global $testOnly; if ($testOnly) return FALSE;
@@ -2805,13 +2979,22 @@ function thesePasswordsMeetTheMemberMinimum($list) {return t\okPasswords($list);
  *
  * in: MAKE signin AMemberWhoseAccountHadTooManyFailedSigninsIsBlocked
  *     MAKE signin AnAddressWithTooManyFailedSigninsIsBlockedEvenForAnUnknownAccount
+ *     MAKE mfa WrongPasscodesCountAsFailedSignins
  */
 function floodControlIsOn() {return t\floodOn();}
 
 /**
  * the node app is off
  *
- * in: MAKE preferences AMemberVisitsThePreferencesPage
+ * in: MAKE joint AJoinedAccountSlaveMemberConnectsABankAccount
+ *     MAKE joint AJoinedAccountSlaveMemberRequestsANewMinimum
+ *     MAKE connect Setup
+ *     MAKE contact Setup
+ *     MAKE signup AMemberVerifiesIDWhereTheNodeAppIsOff
+ *     MAKE signup AMemberGivesContactInfoWhereTheNodeAppIsOff
+ *     MAKE signup AMemberConnectsABankAccountWhereTheNodeAppIsOff
+ *     MAKE donate Setup
+ *     MAKE preferences AMemberVisitsThePreferencesPage
  *     MAKE preferences ACompanyAgentVisitsThePreferencesPage
  *     MAKE preferences ACompanyAgentSavesPreferencesWhereTheNodeAppIsOff
  *     MAKE preferences AMemberChangesPreferences
@@ -2824,6 +3007,7 @@ function theNodeAppIsOff() {return t\nodeOff();}
  *
  * in: MAKE signin AMemberWhoseAccountHadTooManyFailedSigninsIsBlocked
  *     MAKE signin AnAddressWithTooManyFailedSigninsIsBlockedEvenForAnUnknownAccount
+ *     MAKE mfa WrongPasscodesCountAsFailedSignins
  */
 function memberHasFailedSignins($id, $n) {return t\failedSignins($id, $n);}
 
@@ -2863,8 +3047,8 @@ function noSession($sid) {return t\noSession($sid);}
 /**
  * we do not tell admin (ARG)
  *
- * in: TEST page-not-found AMembersIPhoneAsksForTheHomeScreenIcon
- *     TEST page-not-found AMembersIPhoneAsksForThePrecomposedHomeScreenIcon
+ * in: TEST pagenotfound AMembersIPhoneAsksForTheHomeScreenIcon
+ *     TEST pagenotfound AMembersIPhoneAsksForThePrecomposedHomeScreenIcon
  */
 function weDoNotTellAdmin($topic) {return !t\staffEmails($topic);}
 
@@ -2899,7 +3083,8 @@ function theNodeAppGetsATINCheckForMemberWithSSNAndName($id, $ssn, $name) {retur
 /**
  * member (ARG) has an old-style hash of password (ARG)
  *
- * in: TEST signin AMemberWhosePasswordHasAnOlderKindOfHashSignsIn
+ * in: MAKE signin AMemberWhosePasswordHasAnOlderKindOfHashSignsIn
+ *     MAKE signin AMemberWithAnOlderKindOfHashTypesTheWrongPassword
  */
 function memberHasAnOldstyleHashOfPassword($id, $pw) {return t\oldPassHash($id, $pw);}
 
@@ -2907,6 +3092,7 @@ function memberHasAnOldstyleHashOfPassword($id, $pw) {return t\oldPassHash($id, 
  * member (ARG) password hash is (ARG)
  *
  * in: TEST signin AMemberWhosePasswordHasAnOlderKindOfHashSignsIn
+ *     TEST signin AMemberWithAnOlderKindOfHashTypesTheWrongPassword
  */
 function memberPasswordHashIs($id, $kind) {return t\passHashIs($id, $kind);}
 
@@ -2948,7 +3134,33 @@ function companyCannot($id, $flag) {return t\coCan($id, $flag, FALSE);}
 /**
  * we tell tech (ARG) with subs: (ARG)
  *
- * in: TEST changeaccount AMemberTriesToChangeToAnAccountWithoutPermission
- *     TEST pagenotfound AMembersBrowserAsksForAMissingPicture
+ * in: TEST pagenotfound AMembersBrowserAsksForAMissingPicture
+ *     TEST changeaccount AMemberTriesToChangeToAnAccountWithoutPermission
  */
 function weTellTechWithSubs($topic, $subs) {return t\weTellTech($topic, $subs);}
+
+/**
+ * we show link (ARG) to change to account (ARG)
+ *
+ * in: TEST changeaccount AMemberClicksTheProfilePhoto
+ *     TEST changeaccount ACompanyAgentClicksTheProfilePhoto
+ */
+function weShowLinkToChangeToAccount($text, $id) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  if (in($text, $got = t\linksTo('/change-account/acct=' . t\uid($id)))) return TRUE;
+  t\output("No link \"$text\" to change to $id, only: " . pr($got));
+  return FALSE;
+}
+
+/**
+ * we show no link to change to account (ARG)
+ *
+ * in: TEST changeaccount AMemberClicksTheProfilePhoto
+ *     TEST changeaccount ACompanyAgentClicksTheProfilePhoto
+ */
+function weShowNoLinkToChangeToAccount($id) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  if (!$got = t\linksTo('/change-account/acct=' . t\uid($id))) return TRUE;
+  t\output("Unexpected link to change to $id: " . pr($got));
+  return FALSE;
+}

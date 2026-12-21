@@ -133,6 +133,15 @@ Scenario: A member connects a bank account where the node app is off
   | .ZZB | hasBank |
   And member ".ZZB" steps left "verifyemail"
 
+Scenario: An email verification link sets the password of its own account only
+  Given member ".ZZB" has "person" steps done: "signup agree verifyid photo contact preferences donate fund"
+  And member is logged out
+  And member ".ZZB" one-time password is "WHATEVER"
+  When member "?" confirms form "settings/verifyemail/qid=NEWZZB&code=WHATEVER&verify=1" with values:
+  | pw              | uid  |*
+  | Tq8-vRw2#nZp5Lk | .ZZA |
+  Then member ".ZZA" password is set to "%whatever"
+
 Scenario: A member verifies email
   Given member ".ZZB" has "person" steps done: "signup agree verifyid photo contact preferences donate fund"
   And member is logged out

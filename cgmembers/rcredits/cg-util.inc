@@ -794,7 +794,7 @@ function decryRay($code) {
   try {$res = u\dery('P', $code);}
   catch (\BadCry $e) {return NULL;}
 
-  try {$res = u\dejsonize($res) ?: unserialize($res);}
+  try {$res = u\dejsonize($res) ?: unser($res);}
   catch (\Exception $e) {return NULL;}
   
   return is_array($res) ? $res : NULL;

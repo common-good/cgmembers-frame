@@ -28,7 +28,7 @@ const PW_COMMON = 'password passw0rd p4ssword passwd pass1234 letmein welcome ad
 const PW_MIN_SCORE_ADMIN = 5.42; // for an administrator: 10 characters with all four kinds (or 17 with three kinds)
 const TEST_ANON = FALSE; // set this to TRUE (in development) to test a\anonymize() -- then start by recreating the db
 $configFlnm = TEST_ANON ? (R_ROOT . '/misc/config-models/config-anon.json') : (SHARED_DIR . '/config/config.json');
-$configRay = (array) json_decode(iconv('ISO-8859-1', 'UTF-8', file_get_contents($configFlnm)));
+/**/ if (is_string($configRay = configRead($configFlnm, SHARED_DIR . '/config-local.json'))) die($configRay);
 
 /**/ if (!$stage = config('stage')) die('There is no valid config file ' . $configFlnm);
 /**/  if (!in_array($stage, explode(' ', 'test dev staging demo main'))) die('Invalid value for stage in configuration file.');
@@ -212,7 +212,7 @@ const US = '<span class="us">us</span>';
 const SUBMENUS = 'community invest history co settings sadmin';
 
 /// const GAME_COMPANIES = '.,.,.,.,Gift Shop,Religious Institution,For Rent,Empty,Vacant Lot,Land,Cinema,Printing & Office Supply,Car Repair,Health Club/Gym,Restaurant,Hardware & Supply,Grocer,Farm,Food Processing,Department Store,Electric Company,Oil Company,Town Government,Community College,Hospital';
-const UID_FLDS = 'uid jid inviter invitee person proxy helper payer payee fromId from to partner myid reid main agent other ctty voter account clubid actorId actorAgentId agentUid payerId payeeId coid proposedBy company ctty sponsor community qid agentQid cgId payerId payeeId customer coId uid1 uid2 agt1 agt2 fromUid toUid identifier changedBy lockedTo unlockedBy onlyAcct'; // used only for displaying
+const UID_FLDS = 'uid jid inviter invitee person proxy helper payer payee fromId from to partner myid reid main agent other ctty voter account clubid actorId actorAgentId agentUid payerId payeeId coid proposedBy company ctty sponsor community qid agentQid cgId payerId payeeId customer coId uid1 uid2 agt1 agt2 fromUid toUid identifier changedBy lockedTo unlockedBy onlyAcct actFor'; // used only for displaying
 const ITEM_FLDS = 'special title subtext midtext midtext1 midtext2 midtext3 posttext buttons continue list back'; // names of common fields that are wrapped automatically in w\item()
 const R_DATE_FLDS = 'time start end start created completed deposit sent invited giftDate signed login access joined yesterday dob founded when sold deleted now received documented'; // date field names for testing and administrative display
 const CO_FLDS = 'coType website logo description shortDesc selling coFlags gross zips employees payrollStart payrollEnd staleNudge contact contactTitle mission activities checksIn checksOut founded target targetStart giftThanks'; // account fields stored in u_company (can't use DOB as company founding date because DOB is Vsecure)
@@ -892,6 +892,23 @@ if (basename('http://localhost/cg/cgmembers/tests') == 'tests') {
   }
   $specialSubs["%can_none"] = $GLOBALS['share permissions'][0];
   $specialSubs['%chk'] = '&#10004;';
+}
+
+/**
+ * Return the configuration in file $flnm, with each top-level key in the optional file $localFlnm replacing the same key.
+ * The local file lets one server differ from another that shares its config.json (beta shares main's, but keeps its own
+ * config-local.json in its own shared folder, which each deploy links into the release). It may not change the stage,
+ * which decides isPRODUCTION and the other stage switches (beta runs on production data, so it stays a production stage).
+ * Returns the configuration array, or a message saying what is wrong with the local file.
+ */
+function configRead($flnm, $localFlnm = '') {
+  $read = function ($f) {return json_decode(iconv('ISO-8859-1', 'UTF-8', file_get_contents($f)));};
+  $res = (array) $read($flnm);
+  if (!$localFlnm or !file_exists($localFlnm)) return $res;
+  if (!is_readable($localFlnm)) return 'The local config file cannot be read: ' . $localFlnm;
+  if (!is_object($local = $read($localFlnm))) return 'The local config file is not valid JSON: ' . $localFlnm;
+  if (property_exists($local, 'stage')) return 'The local config file may not change the stage: ' . $localFlnm;
+  return array_replace($res, (array) $local);
 }
 
 /**

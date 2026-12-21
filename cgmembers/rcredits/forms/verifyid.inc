@@ -54,18 +54,19 @@ function formVerifyId_validate($form, &$sta) {
   $path = PHOTOID_DIR . "/$mya->mainQid";
   $fileData = uploadFile($path, NULL);
   if (!is_array($fileData)) return err($fileData . t(' Maybe try emailing it?'), 'file');
-  $sta['input']['filedata'] = serialize($fileData + compact('idtype'));
+  $sta['filedata'] = $fileData + compact('idtype'); // in the form state, not the input, so only an upload can set it
   u\cryFile($path);
 }
   
 function formVerifyId_submit($form, &$sta) {
   global $mya;
-  extract(just('legalName filedata dob federalId', $sta['input'], NULL));
+  extract(just('legalName dob federalId', $sta['input'], NULL));
+  $filedata = nni($sta, 'filedata');
 
   $mya->update('legalName dob yob', $legalName ?: $mya->fullName, $dob, date('Y', $dob)); // must precede ->verifySsn...
 
   if (nn($filedata)) {
-    r\tellAdmin('id to verify', unserialize($filedata));
+    r\tellAdmin('id to verify', $filedata);
   } else {
     $mya->update(compact('federalId'));
     r\tinQueue($mya, $federalId, $legalName ?: $mya->fullName);

@@ -1600,6 +1600,16 @@ function pageForm($page) {
   return $formArray; // this got set in w\showForm
 }
 
+/**
+ * Return the texts of the links on the page just shown whose address ends with $path.
+ */
+function linksTo($path) {
+  global $formOut;
+  preg_match_all('~<a [^>]*href="([^"]*)"[^>]*>(.*?)</a>~s', nni($formOut, 'html', ''), $m, PREG_SET_ORDER);
+  foreach ($m as $one) if (u\ends(html_entity_decode($one[1]), $path)) $res[] = trim(strip_tags($one[2]));
+  return $res ?? [];
+}
+
 function setFormOut($out) {
   global $formOut;
 
@@ -1609,6 +1619,7 @@ function setFormOut($out) {
   $formOut['done'] = join('', t\getSteps($out, TRUE));
   $formOut['text'] = t\strip($out);
   $formOut['notags'] = strip_tags($out);
+  $formOut['html'] = $out;
   $formOut['hasDate'] = strhas($out, 'type="date"');
   t\output('ACTUAL: ' . $formOut['text'], 'screen');
 }
@@ -1780,6 +1791,11 @@ function SERVER($key, $value = NULL) {
 }
 
 /**
+ * Return the path of a scenario's config file with this name (see config-local.feature).
+ */
+function configFlnm($name) {return sys_get_temp_dir() . "/cg-test-config-$name.json";}
+
+/**
  * Set a config.json value for the rest of the scenario (clear() puts the file's values back).
  */
 function configIs($k, $v) {global $configRay; $configRay[$k] = $v; return TRUE;}
@@ -1870,6 +1886,7 @@ function clear($ch = 0) {
     'app_codes',          // users
     'app_migrations',     // users
     'device_trust',       // users
+    'signin_codes',       // users
     'app_tokens',         // users
     'reset_codes',        // users
     'semaphore',          // -
@@ -2403,6 +2420,26 @@ function transactionSets($name, $how) {
 }
 
 function variableIsSet($name, $want) {return t\eq("variable $name is set", (int) $want, (int) (bool) db\exists('variable', 'name=:name', compact('name')));}
+
+/**
+ * Make lock $name free (when $expired is NULL) or held by another request, its time up or not.
+ */
+function holdLock($name, $expired) {
+  global $locks;
+  unset($locks[$name]);
+  db\del('semaphore', 'name', $name);
+  if (!is_null($expired)) db\insert('semaphore', ray('name value expire', $name, 'another request', microtime(TRUE) + ($expired ? -1 : 30)), 'name');
+  return TRUE;
+}
+
+function askLock($name) {global $lockGot; $lockGot = \lock_acquire($name); return TRUE;}
+
+function gotLock($name, $want) {
+  global $lockGot;
+  $holder = db\get('value', 'semaphore', compact('name'));
+  return (t\eq("this request gets lock $name", $want, $lockGot ? 'yes' : 'no')
+    and t\eq("lock $name holder", $want == 'yes' ? \_lock_id() : 'another request', $holder));
+}
 
 /**
  * Check who may use the PHP window when the server is not a local machine.
