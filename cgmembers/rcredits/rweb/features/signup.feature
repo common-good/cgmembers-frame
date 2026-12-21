@@ -26,6 +26,10 @@ Scenario: A newbie follows an invitation link
   When member "?" visits page "signup/code=codeZ1"
   Then we redirect offsite to "/signup?code=codeZ1"
 
+Scenario: A newbie follows a link that fills in the signup form
+  When member "?" visits page "signup/fullName=Al Aargh&zip=01002&cq=37"
+  Then we redirect offsite to "/signup?fullName=Al+Aargh&zip=01002"
+
 Scenario: A newbie visits the individual signup page where the node app is off
   Given the node app is off
   When member "?" visits page "signup"
