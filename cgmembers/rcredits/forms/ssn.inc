@@ -8,9 +8,11 @@ use CG\Db as db;
 
 /**
  * Ask new member to supply or confirm their SSN and/or birthdate (by typing it again). Possibly from an email link.
+ * Where the node app is configured, it has this page for a signed-in member (an admin rechecking an SSN stays here).
  */
 function formSsn($form, &$sta, $args = '') {
   $mya = w\eLinkAcct($sta, $args, 'acct');
+  if (r\acct() and !$mya->admRecheckSsn and $url = w\nodeUrl()) return w\go("$url/settings/ssn");
   
   if ($mya->stepIsDone('ssn') and $mya->hasFid and !$mya->admRecheckSsn) return w\softErr(t('Your SSN has already been validated.')); // don't allow DIY redo after SSN is verified
 

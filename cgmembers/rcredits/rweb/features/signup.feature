@@ -290,8 +290,14 @@ Scenario: A member chooses proxies
 #  And we say "status": "info saved|step completed"
 #  And member ".ZZB" steps left "invite"
 
-Scenario: A member confirms social security number
+Scenario: A member's SSN page is on the node app
   Given member ".ZZB" steps left "ssn"
+  When member ".ZZB" visits page "settings/ssn"
+  Then we redirect offsite to "/settings/ssn"
+
+Scenario: A member confirms social security number where the node app is off
+  Given the node app is off
+  And member ".ZZB" steps left "ssn"
 #  When member ".ZZB" visits page "dashboard"
   When member "?" confirms form "signin" with values:
   | qid  | pass |*
@@ -305,9 +311,10 @@ Scenario: A member confirms social security number
   Then we redirect to "%CGPAY_URL"
 #  Then we show "You: Bea Two"
 
-Scenario: A member corrects the name or SSN the IRS could not match
+Scenario: A member corrects the name or SSN the IRS could not match where the node app is off
 # Typing the same SSN again sets no risk here: the IRS's answer may serve only to get a correct SSN
-  Given members have:
+  Given the node app is off
+  And members have:
   | uid  | federalId |*
   | .ZZB | 123456789 |
   And the IRS said "3" for member ".ZZB"
