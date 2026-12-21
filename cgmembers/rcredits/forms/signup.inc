@@ -23,7 +23,7 @@ function formSignup($form, &$sta, $args = '') {
   
   if (!$args) $args = nn($_POST) ?: basename($_SERVER['REQUEST_URI']); // because menu_execute_active_handler fails
   if (is_string($args)) $args = urlq2ray($args);
-  if ($url = w\nodeUrl() and !array_intersect(array_keys($args), ray('helper owner employee flow then')) and !strpos(nni($args, 'code'), '(')) { // the node app has this page, except for the rarer kinds of signup above
+  if ($url = w\nodeUrl() and !array_intersect(array_keys($args), ray('helper owner employee flow then')) and !strhas(nni($args, 'code'), '(')) { // the node app has this page, except for the rarer kinds of signup above
     $q = http_build_query(array_filter(just('code joint fullName email phone zip source', $args, ''))); // node fills its fields from these too
     return w\go("$url/signup" . ($q ? "?$q" : ''));
   }
