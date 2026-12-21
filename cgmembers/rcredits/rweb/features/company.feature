@@ -11,6 +11,7 @@ Setup:
   And these "u_relations":
   | main | agent | num | permission |*
   | .ZZC | .ZZA  |   1 | manage     |
+  And the node app is off
   
 Scenario: A member visits the company info page
   When member "C:A" visits page "settings/company"

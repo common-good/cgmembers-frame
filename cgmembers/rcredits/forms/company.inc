@@ -10,6 +10,7 @@ function formCompany($form, &$sta, $arg = '') {
   global $base_url;
   global $mya;
   $myid = $mya->id;
+  if (!$mya->stepIsDone('company') and $url = w\nodeUrl()) return w\go("$url/settings/company"); // setup is in node; this page stays for later changes
 //  if ($arg == 'gotPhoto') say('got photo');
 
   $selfServe = r\cook('selfServe') ? 0 : 1;
