@@ -119,6 +119,16 @@ function txBad(&$in) {
   u\preray(compact(ray('amount start end')), $in);
 }
 
+/**
+ * The categories to choose from when the current account pays (or charges), as PHP's form offers them: none when its transactions
+ * get no category, or when they are a sponsored account's income (categorized automatically).
+ */
+function txCats($paying) {
+  global $mya;
+  if (!r\hasCats($mya->uid) or ($mya->sponsored and !$paying)) return [];
+  return $mya->sponsored ? fboCatChoices('OUT') : db\keyed('id, category', 'tx_cats', '`show`');
+}
+
 function txErr($msg, $subs = [], $fldName = 'err') {return say(tr($msg) . ' ' . backButton(), $subs, $fldName);}
 
 function formTx_submit($form, &$sta) {

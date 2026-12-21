@@ -13,6 +13,7 @@ Setup:
   | .ZPC | Coco Co  | +20003 | c@    | ccC | ok,confirmed,co | Cton | CA    | 100     | 0     |
   | .ZPD | Dee Four | +20004 | d@    | ccD |              | Dton | DE    | 0       | 0     |
   | .ZPE | Bea Five | +20005 | e@    | ccE | ok,confirmed | Eton | ME    | 100     | 0     |
+  | .ZPF | Our Pub  | +20006 | f@    | ccF | ok,confirmed,co | Fton | FL | 100     | 0     |
   And selling:
   | uid  | selling      |*
   | .ZPC | lunch,dinner |
@@ -20,6 +21,10 @@ Setup:
   | main | agent | num | permission |*
   | .ZPC | .ZPA  |   1 | manage     |
   | .ZPC | .ZPB  |   2 | read       |
+  | .ZPF | .ZPB  |   1 | manage     |
+  And these "u_company":
+  | uid  | coFlags   |*
+  | .ZPF | sponsored |
   And member ".ZPA" has a live-site session for ".ZPA" kept as var "sessA"
 
 # Rule: The form is offered as the menu's Pay and Charge are, with the account's list of descriptions.
@@ -211,3 +216,45 @@ Scenario: An agent who may only read asks to pay
   | error     |*1
   | forbidden |
   And count "txs" is 0
+
+# Rule: An account whose transactions get a category chooses one, as on PHP's form (a sponsored account only when it pays).
+
+Scenario: The website asks what the form offers a sponsored account for charging
+  Given member ".ZPB" has a live-site session for ".ZPF" kept as var "sessF"
+  When cgpay posts "tx-form" with:
+  | ssid   | intent |*
+  | %sessF | charge |
+  Then we reply "ok" with JSON values:
+  | mayPay | mayCharge | hasCats | sponsored |*1
+  | 1      | 0         | 1       | 1         |
+
+Scenario: A sponsored account's payment without a category is refused
+  Given member ".ZPB" has a live-site session for ".ZPF" kept as var "sessF"
+  When cgpay posts "pay" with:
+  | ssid   | intent | uid  | amount | purpose |*
+  | %sessF | pay    | .ZPA | 10     | ads     |
+  Then we reply "ok" with JSON values:
+  | ok | message            | field |*1
+  | 0  | Choose a category. | cat   |
+  And count "txs" is 0
+
+Scenario: A sponsored account pays with a category
+  Given member ".ZPB" has a live-site session for ".ZPF" kept as var "sessF"
+  When cgpay posts "pay" with:
+  | ssid   | intent | uid  | amount | purpose | cat       |*
+  | %sessF | pay    | .ZPA | 10     | ads     | FBO-LABOR |
+  Then we reply "ok" with JSON values:
+  | ok | message                |*1
+  | 1  | You paid Abe One $10. |
+  And these "txs":
+  | xid | amount | payer | payee | purpose | cat1      |*
+  |   1 |     10 | .ZPF  | .ZPA  | ads     | FBO-LABOR |
+
+Scenario: The website finds whom a sponsored account pays, with PHP's suggestions
+  Given member ".ZPB" has a live-site session for ".ZPF" kept as var "sessF"
+  When cgpay posts "who" with:
+  | ssid   | intent | q       | purpose |*
+  | %sessF | pay    | Abe One | ads     |
+  Then we reply "ok" with JSON values:
+  | ok | uid  | name    | purpose |*1
+  | 1  | .ZPA | Abe One | ads     |
