@@ -142,8 +142,6 @@ function menu($submenu = '') {
     'settings/resend' => ['call', 'Resend Email', 'Resend', 'manage'],
 // UNUSED FOR NOW    'settings/food' => ['call', 'Food Fund', 'Food 2', ANY],
     'settings/dft-acct' => ['call', 'Default Account', 'DftAcct', 'read'],
-    'settings/partnersteptwo' => ['call', 'Partner Signup Agreement Etc.', 'PartnerStepTwo', 'manage'],
-    'settings/partnerend' => ['call', 'Finish Partner Signup', 'PartnerSignup end=1', ANY],
 
 //    'handy' => isDEV ? ['norm', t('Handy'), '', 'dev', 'handyLinks'] : NULL,
     'tests' => isDEV ? ['norm', t('Test'), 'Tests 1', 'dev'] : NULL,
@@ -238,7 +236,6 @@ function menu($submenu = '') {
     'scan-qr' => ['call', t('Scan a QR Code'), 'ScanQr', ANY],
     'show-doc' => ['call', t('Show an encrypted document'), 'ShowDoc 1', ANY],
     'scraps' => ['call', 'Scraps', 'Scraps 1', 'signedIn'],
-    'partner' => ['call', 'Signup Through Partner', 'PartnerSignup 1', ANY],
     'accounts' => isDEV ? ['call', 'Account Choices', 'Accounts', 'manage'] : NULL,
     'mailus' => ['call', t('Mail %PROJECT'), 'MailUs 1', ANY],
     'unsubscribe' => ['call', t('Unsubscribe'), 'Unsubscribe 1', ANY],  

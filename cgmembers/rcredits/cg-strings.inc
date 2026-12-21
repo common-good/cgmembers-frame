@@ -448,7 +448,6 @@ EOF
   'savings too high' => t('You can increase your savings amount only by what you have in your primary account. Your maximum additional savings amount at this time is %max.'),
   'organizer grant' => t('You have recruited %ORGANIZER_GRANT_MIN new %PROJECT members. You are probably eligible for a %PROJECT organizer grant of up to %ORGANIZER_GRANT_MAX! <%a>Click here</a> to apply.'),
   'bad forced tx' => t('You accepted a transaction (offline) that cannot be completed: customer %name (%account), for %amount, on %created%by.'),  
-  'bad partner' => t('That is not a %PROJECT signup-partner organization.'),
 
   'missing purpose' => t('<p>What purpose? For buying or selling actual goods and services, you must include a description. Rebates and bonuses are intended as rewards for productive economic activity in %RCREDITS.</p>
     <p>For everyone\'s protection, the %PROJECT software automatically detects and penalizes attempts to "game" the system.</p>'),
@@ -565,7 +564,6 @@ EOF
   'requires signin' => t('You must be signed in, to use that page. Not a member yet? Consider <a href="%PROMO_URL">signing up!</a>'),
   'too many days' => t('You cannot view more than 18 months at a time on screen (but you can download any period).'),
   'co code timeout' => t('That link has expired. Ask the company for a new link?'),
-  'old partner link' => t('Sign in with your account ID and password to continue your account set-up.'),
   
   // notices to staff
   'cache mismatch' => 'Cron cache mismatch: %k=%is (cache) <> %shouldBe (calc) OR joint %k=%jIs (cache) <> %jShouldBe (calc)',
