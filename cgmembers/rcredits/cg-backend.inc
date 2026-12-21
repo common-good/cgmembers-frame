@@ -1338,16 +1338,6 @@ function fboTx($input, $a = NULL, $doTx = TRUE) {
   return [$pid, $xid];
 }
 
-/* /\** */
-/*  * Send an email invoice to a nonmember, inviting them to join. */
-/*  * @param string $name: name of person to invoice */
-/*  * @param assoc $info: assoc [email, amount, purpose] -- these params may also be specified individually */
-/*  *\/ */
-/* function invoiceNonmember($name, $info) { */
-/*   extract(just('email amount goods purpose', rayy(func_get_args(), 1))); */
-  
-/* } */
-  
 /**
  * @return FALSE if success; else array($error_message, $subs)
  */
