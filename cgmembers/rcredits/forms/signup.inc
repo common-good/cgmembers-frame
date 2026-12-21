@@ -23,13 +23,13 @@ function formSignup($form, &$sta, $args = '') {
   
   if (!$args) $args = nn($_POST) ?: basename($_SERVER['REQUEST_URI']); // because menu_execute_active_handler fails
   if (is_string($args)) $args = urlq2ray($args);
-  if ($url = w\nodeUrl() and !array_intersect(array_keys($args), ray('helper owner employee flow customer then')) and !strpos(nni($args, 'code'), '(')) { // the node app has this page, except for the rarer kinds of signup above
+  if ($url = w\nodeUrl() and !array_intersect(array_keys($args), ray('helper owner employee flow then')) and !strpos(nni($args, 'code'), '(')) { // the node app has this page, except for the rarer kinds of signup above
     $q = http_build_query(array_filter(just('code joint fullName email phone zip source', $args, ''))); // node fills its fields from these too
     return w\go("$url/signup" . ($q ? "?$q" : ''));
   }
 
   $flds = 'fullName email helper phone zip country source';
-  extract(just($flds . ' source2 joint inviter code customer then', $args, NULL));
+  extract(just($flds . ' source2 joint inviter code then', $args, NULL));
 
   u\setDft($source2, nni($_COOKIE, 'ad'));
   $source2 = hidFld($source2);
@@ -125,7 +125,7 @@ function zExtraErr(&$notes, $msg, $field, $value = '') {
 
 function formSignup_submit($form, &$sta) {
   $dbFields = 'fullName email flags phone country zip address city state postalAddr helper iCode notes tenure source';
-  extract(just('then myid confirmed acctType args ats owns customer source2 ' . $dbFields, $sta['input']));
+  extract(just('then myid confirmed acctType args ats owns source2 ' . $dbFields, $sta['input']));
   if (test() and !nn($args)) $args = basename($_SERVER['REQUEST_URI']);
   extract(just('code source2', nn($args) ?: [])); // source2 comes from an ad (through our promo site)
   $helper = $helper + 0; // don't let lack of helper stop us (on DEV)
