@@ -1086,6 +1086,7 @@ function uploadrows($filename) {
 function deviceKey($make = FALSE) {
   $k = r\cook('cgDevice') ?: ($make ? bin2hex(random_bytes(32)) : '');
   if ($k) r\setCook('cgDevice', $k, NULL, FALSE, TRUE, TRUE);
+  if ($k and ini_get('session.cookie_domain') and !test()) setcookie('cgDevice', '', ['expires' => 1, 'path' => '/']); // drop the older host-only copy, so the browser keeps one key
   return $k;
 }
 
