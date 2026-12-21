@@ -46,6 +46,7 @@ function extraSetup() {
  *     MAKE test TheAppAsksUsForTheStoreAppsSigninTokens
  *     MAKE test TheAppAsksForTheAccountsMadeBySigningUp
  *     MAKE test TheAppAsksToDeleteTheAccountsMadeBySigningUp
+ *     MAKE cgpaysignin Setup
  *     MAKE transactions Setup
  *     MAKE sessioncookies Setup
  *     MAKE info Setup
@@ -53,6 +54,9 @@ function extraSetup() {
  *     MAKE cgpaywhoami Setup
  *     MAKE appclose Setup
  *     MAKE appclose TheOnlyManagerOfAnOpenCompanyAsksToCloseTheirOwnAccount
+ *     MAKE cgpaysignup Setup
+ *     TEST cgpaysignup TheNodeAppOpensAnAccountForAVisitorInvitedByForm
+ *     TEST cgpaysignup TheNodeAppOpensAnAccountForAVisitorWithAnUnknownInvitationCode
  *     MAKE appcard Setup
  *     MAKE appundo Setup
  *     MAKE identity Setup
@@ -111,6 +115,9 @@ function balances($list) {return t\balances($list);}
  *     BOTH test TheAppAsksToInitializeTheTestDataWhenThereArePreviousTransactions
  *     MAKE test TheAppAsksUsForTransactionData
  *     MAKE test TheAppAsksUsForTheStoreAppsSigninTokens
+ *     MAKE cgpaysignin Setup
+ *     TEST cgpaysignin TheNodeAppAsksForATokenForATrustedDeviceActingForACompany
+ *     TEST cgpaysignin TheNodeAppAsksForATokenActingForAnAccountTheMemberMayNotActFor
  *     MAKE transactions Setup
  *     TEST transactions TheAppAsksToChargeACustomer
  *     TEST transactions TheAppAsksToPayACustomer
@@ -128,6 +135,7 @@ function balances($list) {return t\balances($list);}
  *     TEST appclose AMemberWithANegativeBalanceConfirmsTheBankAndTheDrawArrives
  *     MAKE appclose AMemberWithAnUnpaidApprovedRequestAsksToClose
  *     MAKE appclose TheOnlyManagerOfAnOpenCompanyAsksToCloseTheirOwnAccount
+ *     BOTH cgpaysignup TheNodeAppOpensAnAccountForAVisitorInvitedByForm
  *     MAKE appcard Setup
  *     TEST appcard ATestCardSignsTheAppInOnDemo
  *     MAKE appundo Setup
@@ -316,6 +324,10 @@ function appPostsWith($url, $params) {return appGetsWith($url, $params, 'post');
  *     TEST appregister APaymentFromAnUnlockedCashRegisterNamesTheManagerWhoUnlockedIt
  *     TEST test TheAppAsksToInitializeTheTestData
  *     TEST test TheAppAsksToDeleteTheAccountsMadeBySigningUp
+ *     TEST cgpaysignin TheNodeAppAsksToEmailASigninPasscode
+ *     TEST cgpaysignin TheNodeAppAsksToTextASigninPasscode
+ *     TEST cgpaysignin TheNodeAppAsksToEmailAResetCode
+ *     TEST cgpaysignin TheNodeAppAsksToSendASigninPasscodeToAnAccountThatHadManyToday
  *     TEST transactions TheAppAsksToChargeACustomer
  *     TEST transactions TheAppAsksToPayACustomer
  *     TEST transactions TheAppAsksToUndoAChargeToACustomer
@@ -461,6 +473,9 @@ function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs)
  * we reply (ARG)
  *
  * in: TEST test TheAppAsksToDeleteTheAccountsMadeBySigningUp
+ *     TEST cgpaysignin TheNodeAppLooksUpAnUnknownAccount
+ *     TEST cgpaysignin TheNodeAppAsksToSendAPasscodeOfTheWrongLengthOrForNoPurpose
+ *     TEST cgpaysignin TheNodeAppsNewHashMustBeArgonid
  *     TEST transactions TheAppAsksToChargeACustomerWithABadActorId
  *     TEST transactions TheAppAsksToChargeACustomerWithABadOtherIdOffline
  *     TEST info TheAppAsksForRecentTransactionsWithABadActorId
@@ -497,6 +512,7 @@ function memberStepsLeft($id, $left0) { return t\stepsLeft($id, $left0); }
  *
  * in: MAKE appregister Setup
  *     TEST test TheAppAsksToInitializeTheTestData
+ *     MAKE cgpaysignin Setup
  *     MAKE appcard Setup
  *     MAKE appmigrate Setup
  *     MAKE cgpaystepdone TheNodeAppSavedANewMembersLastStep
@@ -559,6 +575,18 @@ function testOpWith($op, $args) {
  *     TEST test TheAppAsksUsForTransactionData
  *     TEST test TheAppAsksUsForTheStoreAppsSigninTokens
  *     TEST test TheAppAsksForTheAccountsMadeBySigningUp
+ *     TEST cgpaysignin TheNodeAppLooksUpAMemberWhoUsesThePasscode
+ *     TEST cgpaysignin TheNodeAppLooksUpAMemberWhoMayNotSignInAndLearnsTheWordsThePasswordMustAvoid
+ *     TEST cgpaysignin TheNodeAppLooksUpAnAdministratorAndACompany
+ *     TEST cgpaysignin TheNodeAppStoresANewHashAfterASigninWithAnOlderKindOfHash
+ *     TEST cgpaysignin TheNodeAppsNewHashIsNotStoredOnceThePasswordHasChanged
+ *     TEST cgpaysignin TheNodeAppAsksForATokenForATrustedDeviceActingForACompany
+ *     TEST cgpaysignin TheNodeAppAsksForATokenActingForAnAccountTheMemberMayNotActFor
+ *     TEST cgpaysignin TheNodeAppAsksForATokenForAnAccountThatMayNotSignIn
+ *     TEST cgpaysignin TheNodeAppLooksUpARealCompanyCard
+ *     TEST cgpaysignin TheNodeAppLooksUpARealPersonalCard
+ *     TEST cgpaysignin TheNodeAppLooksUpATestCardOnAServerThatIsNotDemo
+ *     TEST cgpaysignin TheNodeAppLooksUpSomethingThatIsNotACard
  *     TEST info TheAppAsksForRecentTransactions
  *     TEST appclose TheAppAsksWhatClosingWouldDoToAnAccountWithAPositiveBalanceAndABank
  *     TEST appclose AMemberGivesTheWrongPassword
@@ -580,6 +608,8 @@ function testOpWith($op, $args) {
  *     TEST appclose SomeoneTriesABadCloseLink
  *     TEST appclose ASignedoutAppCannotClose
  *     TEST appclose ADemoMemberClosesTheAccount
+ *     TEST cgpaysignup TheNodeAppOpensAnAccountForAVisitorInvitedByForm
+ *     TEST cgpaysignup TheNodeAppOpensAnAccountForAVisitorWithAnUnknownInvitationCode
  *     TEST appcard ATestCardSignsTheAppInOnDemo
  *     TEST appcard ACompanyCardSignsInItsCardholderActingForTheCompany
  *     TEST appcard AMemberWithMFAWhoSkipsItOnDemoGetsNoPasscode
@@ -697,6 +727,7 @@ function weReplyWithJSONValues($wantStatus, $want) {
  *     TEST appregister ACashRegisterActsOnlyForItsCompany
  *     TEST test TheAppAsksToInitializeTheTestData
  *     TEST test TheAppAsksToInitializeTheTestDataWhenThereArePreviousTransactions
+ *     TEST cgpaysignin TheNodeAppAsksForATokenForAnAccountThatMayNotSignIn
  *     TEST confirms TheAppConfirmsAPaymentRequest
  *     TEST appclose TheDeletedAccountsLastCopyIsErasedDaysLater
  *     TEST appclose AMemberWithANegativeBalanceIsAskedToConfirmTheBank
@@ -811,6 +842,7 @@ function expiredScopesAre($want) {
  *     MAKE configlocal WithoutALocalFileTheSharedConfigIsUsedAsItIs
  *     MAKE configlocal ALocalFileThatChangesTheStageIsRefused
  *     MAKE configlocal ALocalFileThatIsNotValidJSONIsRefused
+ *     MAKE configlocal ALocalFileThatCannotBeReadIsRefused
  */
 function configFileHas($name, $rows = NULL) {
   global $testOnly; if ($testOnly) return FALSE;
@@ -824,6 +856,7 @@ function configFileHas($name, $rows = NULL) {
  *     MAKE configlocal WithoutALocalFileTheSharedConfigIsUsedAsItIs
  *     MAKE configlocal ALocalFileThatChangesTheStageIsRefused
  *     MAKE configlocal ALocalFileThatIsNotValidJSONIsRefused
+ *     MAKE configlocal ALocalFileThatCannotBeReadIsRefused
  */
 function theConfigIsReadFromAnd($flnm, $localFlnm) {
   global $testOnly, $testConfig; if ($testOnly) return FALSE;
@@ -860,6 +893,7 @@ function thereIsNoConfigFile($name) {
  *
  * in: TEST configlocal ALocalFileThatChangesTheStageIsRefused
  *     TEST configlocal ALocalFileThatIsNotValidJSONIsRefused
+ *     TEST configlocal ALocalFileThatCannotBeReadIsRefused
  */
 function theConfigIsRefusedWith($why) {
   global $testOnly, $testConfig; if (!$testOnly) return FALSE;
@@ -939,6 +973,25 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appregister TheCardOfSomeoneWhoDoesNotManageTheCompanyDoesNotLetItPay
  *     MAKE appregister AManagersProofMadeWithAnotherCardDoesNotLetItPay
  *     MAKE appregister ACashRegisterActsOnlyForItsCompany
+ *     MAKE cgpaysignin TheNodeAppLooksUpAMemberWhoUsesThePasscode
+ *     MAKE cgpaysignin TheNodeAppLooksUpAMemberWhoMayNotSignInAndLearnsTheWordsThePasswordMustAvoid
+ *     MAKE cgpaysignin TheNodeAppLooksUpAnAdministratorAndACompany
+ *     MAKE cgpaysignin TheNodeAppLooksUpAnUnknownAccount
+ *     MAKE cgpaysignin TheNodeAppAsksToEmailASigninPasscode
+ *     MAKE cgpaysignin TheNodeAppAsksToTextASigninPasscode
+ *     MAKE cgpaysignin TheNodeAppAsksToEmailAResetCode
+ *     MAKE cgpaysignin TheNodeAppAsksToSendASigninPasscodeToAnAccountThatHadManyToday
+ *     MAKE cgpaysignin TheNodeAppAsksToSendAPasscodeOfTheWrongLengthOrForNoPurpose
+ *     MAKE cgpaysignin TheNodeAppStoresANewHashAfterASigninWithAnOlderKindOfHash
+ *     MAKE cgpaysignin TheNodeAppsNewHashIsNotStoredOnceThePasswordHasChanged
+ *     MAKE cgpaysignin TheNodeAppsNewHashMustBeArgonid
+ *     MAKE cgpaysignin TheNodeAppAsksForATokenForATrustedDeviceActingForACompany
+ *     MAKE cgpaysignin TheNodeAppAsksForATokenActingForAnAccountTheMemberMayNotActFor
+ *     MAKE cgpaysignin TheNodeAppAsksForATokenForAnAccountThatMayNotSignIn
+ *     MAKE cgpaysignin TheNodeAppLooksUpARealCompanyCard
+ *     MAKE cgpaysignin TheNodeAppLooksUpARealPersonalCard
+ *     MAKE cgpaysignin TheNodeAppLooksUpATestCardOnAServerThatIsNotDemo
+ *     MAKE cgpaysignin TheNodeAppLooksUpSomethingThatIsNotACard
  *     MAKE cgpaywhoami MessagesWaitingInTheSessionGoToNode
  *     MAKE cgpaywhoami MessagesStayInTheSessionWhenNodeDoesNotAskForThem
  *     MAKE cgpaywhoami MessagesWithMarkupReachNodeAsPlainText
@@ -967,6 +1020,8 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appclose SomeoneTriesABadCloseLink
  *     MAKE appclose ASignedoutAppCannotClose
  *     MAKE appclose ADemoMemberClosesTheAccount
+ *     MAKE cgpaysignup TheNodeAppOpensAnAccountForAVisitorInvitedByForm
+ *     MAKE cgpaysignup TheNodeAppOpensAnAccountForAVisitorWithAnUnknownInvitationCode
  *     MAKE appcard ATestCardSignsTheAppInOnDemo
  *     MAKE appcard ACompanyCardSignsInItsCardholderActingForTheCompany
  *     MAKE appcard AMemberWithMFAWhoSkipsItOnDemoGetsNoPasscode
@@ -1134,7 +1189,10 @@ function aStrangerPostsWith($op, $args) {
 /**
  * we email (ARG) to member (ARG) with subs: (ARG)
  *
- * in: TEST appclose AMemberWithNoTransactionsClosesTheAccount
+ * in: TEST cgpaysignin TheNodeAppAsksToEmailASigninPasscode
+ *     TEST cgpaysignin TheNodeAppAsksToTextASigninPasscode
+ *     TEST cgpaysignin TheNodeAppAsksToEmailAResetCode
+ *     TEST appclose AMemberWithNoTransactionsClosesTheAccount
  *     TEST appclose AMemberWithAPositiveBalanceAndABankClosesTheAccount
  *     TEST appclose SomeoneAsksForACloseLinkByEmail
  *     TEST appcard AMemberWithMFAWhoDoesNotSkipItOnDemoIsAskedForThePasscode
@@ -1263,6 +1321,9 @@ function thisServerIsDemo() {
  *     MAKE appregister ATestCardDoesNotUnlockARealCashRegister
  *     MAKE appregister ACardDoesNotUnlockATokenThatIsNotLocked
  *     MAKE appregister APaymentFromAnUnlockedCashRegisterNamesTheManagerWhoUnlockedIt
+ *     MAKE cgpaysignin TheNodeAppLooksUpARealCompanyCard
+ *     MAKE cgpaysignin TheNodeAppLooksUpARealPersonalCard
+ *     MAKE cgpaysignin TheNodeAppLooksUpATestCardOnAServerThatIsNotDemo
  *     MAKE appcard ATestCardSignsTheAppInOnDemo
  *     MAKE appcard ACompanyCardSignsInItsCardholderActingForTheCompany
  *     MAKE appcard AMemberWithMFAWhoSkipsItOnDemoGetsNoPasscode

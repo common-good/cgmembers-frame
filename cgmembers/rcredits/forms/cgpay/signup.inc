@@ -33,7 +33,7 @@ function cgpaySignup() {
     return exitJust(X_UNAUTH);
   }
 
-  $body = json_decode(file_get_contents('php://input'), TRUE);
+  $body = json_decode(test() ? nni($GLOBALS, 'testBody') : file_get_contents('php://input'), TRUE);
   if (!is_array($body)) return exitJust(X_SYNTAX);
 
   $fullName     = trim((string) nni($body, 'fullName'));
@@ -116,14 +116,13 @@ function cgpaySignup() {
   // non-member rather than overwriting, so we see the whole path - e.g.
   // "cge brochure26 card NEWABE" - not just the last touch). cg4.us has three
   // URL types that feed this cookie: a= go-to-app, w= go-to-website, q=
-  // company account ID. Store it as-is in the `source` field if there is one,
-  // otherwise keep whatever `source` the browser passed (invitation / helper
-  // attribution, kept separate).
-  if ($source2 !== '' && $source === '') $source = $source2;
+  // company account ID. It goes in the `source` field as it is, or before
+  // what the visitor typed in "Referred by" when there is both.
+  if ($source2 !== '') $source = $source === '' ? $source2 : mb_strtoupper($source2) . "-$source";
 
   $info = compact(ray('fullName email phone country zip city state'));
   if ($source !== '') $info['source'] = $source;
-  if ($invitationCode !== '') $info['code'] = $invitationCode;
+  if ($invitationCode !== '' and invitation($invitationCode, '', $inviter, $iCode) and $inviter) $info += ['helper' => $inviter, 'iCode' => $iCode, 'flags' => $iCode == IBY_FORM ? u\bit(B_CONFIRMED) : 0]; // as formSignup does: only an invitation by form is confirmed in advance
 
   $a = new r\Acct($info);
   if (!$a) return exitJust(X_SYNTAX);
@@ -147,7 +146,7 @@ function cgpaySignup() {
     if (in_array('food', $tokens, TRUE)) $a->stepDone('food', FALSE);
   }
 
-  if ($invitationCode !== '') invitation($invitationCode, $uid);
+  if (nn($iCode, 0) < 0) invitation($invitationCode, $uid); // the first call only read the invitation; this one marks it used
   db\q('UPDATE r_invites SET invitee=:myid WHERE email=:email', ['myid' => $uid, 'email' => u\cry('P', $email)]);
 
   tellStaffNewMember($info + ['acctType' => CO_PERSONAL, 'qid' => $a->mainQid, 'name' => $a->name]);
