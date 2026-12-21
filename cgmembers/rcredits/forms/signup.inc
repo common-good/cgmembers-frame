@@ -181,24 +181,24 @@ function formSignup_submit($form, &$sta) {
 }
 
 /**
- * Handle simplified signup for second person in a joint account.
- * @param acct $a: the account to join, if it exists (otherwise create it) -- UNUSED
+ * Handle simplified signup for second person in a joint account: create the partner's account, joined to the member's.
+ * @param acct $m: the member whose account it joins (DEFAULT the current account); the node signup passes it
+ * @return the partner account's record id
  */
-function jointSignup($a = NULL) {
+function jointSignup($m = NULL) {
   global $mya;
+  $m = $m ?: $mya;
   
-  if ($mya->jid) return $mya->jid; // in case form gets run twice
-  if (!$a) {
-    $fields = 'fullName phone address city state zip postalAddr source minimum achMin';
-    $args = (array) $mya->account($fields);
-    $args['fullName'] .= t(' PARTNER');
-    $a = new r\Acct($args + ['email' => t('name@') . EMAILX]);
-    u\EXPECT($a, 'cannot create account');
-    $a->update('tenure', round(($mya->tenure ?: 0) + ($a->created - $mya->created) / (30 * DAY_SECS)));
-    if ($mya->risk('rents')) $a->setRisk('rents');
-    $a->newRelation(ray('other permission', $mya->id, r\perm(B_JOINT)));
-  }
-  $mya->newRelation(ray('other permission', $a->id, r\perm(B_JOINT)));
-  $a->join($mya);
+  if ($m->jid) return $m->jid; // in case form gets run twice
+  $fields = 'fullName phone address city state zip postalAddr source minimum achMin';
+  $args = (array) $m->account($fields);
+  $args['fullName'] .= t(' PARTNER');
+  $a = new r\Acct($args + ['email' => t('name@') . EMAILX]);
+  u\EXPECT($a, 'cannot create account');
+  $a->update('tenure', round(($m->tenure ?: 0) + ($a->created - $m->created) / (30 * DAY_SECS)));
+  if ($m->risk('rents')) $a->setRisk('rents');
+  $a->newRelation(ray('other permission', $m->id, r\perm(B_JOINT)));
+  $m->newRelation(ray('other permission', $a->id, r\perm(B_JOINT)));
+  $a->join($m);
   return $a->id;
 }
