@@ -15,24 +15,15 @@ include_once R_ROOT . '/forms/get.inc';
 /**
  * /cgpay/transfer: the website asks for a transfer between the account and its bank.
  *   body: {ssid, amount, cat} (amount positive: from the bank, negative: to it; cat: the category, which a sponsored account chooses, as on the Transfer Funds page)
- *   200 {ok: true, message, xid} or {ok: false, message}; 400 no amount, or a category not offered; 401 {error: bad-session}
+ *   200 {ok: true, message, xid} or {ok: false, message} (refused, including a missing category or one not offered); 400 no amount; 401 {error: bad-session}
  */
 function cgpayTransfer() {
   if (($in = appIn()) === FALSE) return;
   if (!is_numeric($amount = nni($in, 'amount')) or !$amount) return exitJust(X_SYNTAX);
   if (!appWho($in)) return;
   global $mya;
-  $cats = transferCats($mya); $cat = (int) nni($in, 'cat');
-  if ($cat and !isset($cats[$cat])) return exitJust(X_SYNTAX);
-  if ($cats and !$cat) return exitJson(['ok' => FALSE, 'message' => t('Choose a category.')], X_OK);
-  return bankRequest($mya, (float) $amount, NULL, $cat ?: NULL);
+  return bankRequest($mya, (float) $amount, NULL, nni($in, 'cat'));
 }
-
-/**
- * The categories account $a chooses one from for a transfer to its bank: a sponsored account's expense categories (as the Transfer Funds page
- * offers them); none for other accounts.
- */
-function transferCats($a) {return $a->sponsored ? fboCatChoices('OUT') : [];}
 
 /**
  * /cgpay/transfer-cancel: cancel the account's transfer requests in one direction that have not gone to the bank yet.
