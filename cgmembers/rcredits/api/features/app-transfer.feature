@@ -159,6 +159,29 @@ Scenario: The website asks for a sponsored account's transfer to the bank with a
   | xid | payee | amount | cat2      |*
   |   1 | .ZPC  | -50    | FBO-LABOR |
 
+Scenario: The app asks for a sponsored account's transfer to the bank without a category
+  When cgpay posts "tx" with:
+  | token | amount | actorId  | otherId | description   | created | proof                    | offline | pending |*
+  | %tokA | -50    | L6VMDCC0 | AAAAJV  | bank transfer | %now    | L6VMDCC0-50.00AAAAJV%now | 0       | 0       |
+  Then we reply "ok" with JSON values:
+  | ok | message            |*1
+  | 0  | Choose a category. |
+  And count "txs2" is 0
+
+Scenario: The app asks for a sponsored account's transfer to the bank with a category
+  When cgpay posts "tx" with:
+  | token | amount | actorId  | otherId | description   | created | proof                    | offline | pending | cat       |*
+  | %tokA | -50    | L6VMDCC0 | AAAAJV  | bank transfer | %now    | L6VMDCC0-50.00AAAAJV%now | 0       | 0       | FBO-LABOR |
+  Then we reply "ok" with JSON values:
+  | ok |*1
+  | 1  |
+  And these "txs2":
+  | payee | amount |*
+  | .ZPC  | -50    |
+  And these "txs":
+  | xid | payee | amount | cat2      |*
+  |   1 | .ZPC  | -50    | FBO-LABOR |
+
 # Rule: Transfers that have not gone to the bank can be canceled, one direction at a time.
 
 Scenario: The app cancels the transfers from the bank
