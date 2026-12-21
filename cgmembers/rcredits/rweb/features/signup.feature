@@ -50,7 +50,7 @@ Scenario: A member signs up
   | Al Aargh | NEWAAA | %BASE_URL | WHATEVER |
   And member ".AAA" one-time password is "WHATEVER"
   And member ".AAA" is logged in
-  And we redirect offsite to "/settings/verifyid"
+  And we redirect to "settings/verifyid"
   And we say "status": "info saved|step completed"
   And member ".AAA" steps left "verifyid contact preferences donate fund verifyemail"
   And members have:

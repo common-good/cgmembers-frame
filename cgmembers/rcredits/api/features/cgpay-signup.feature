@@ -57,8 +57,8 @@ Scenario: The node app opens an account for a visitor who came through an ad and
 
 Scenario: The node app opens a joint account for a member
   When cgpay posts "signup" with:
-  | fullName | email | phone        | zip   | jointTo |*
-  | Al Aargh | z@    | 413-253-0000 | 01002 | .ZPB    |
+  | fullName | email | phone        | zip   | jid  |*
+  | Al Aargh | z@    | 413-253-0000 | 01002 | .ZPB |
   Then we reply "ok" with JSON values:
   | qid    | status       |*1
   | NEWAAA | verify_email |
@@ -76,6 +76,6 @@ Scenario: The node app asks for a joint account for a company
   | uid  | fullName | email | flags  |*
   | .ZPC | Cor Pub  | c@    | ok,co  |
   When cgpay posts "signup" with:
-  | fullName | email | phone        | zip   | jointTo |*
-  | Al Aargh | z@    | 413-253-0000 | 01002 | .ZPC    |
+  | fullName | email | phone        | zip   | jid  |*
+  | Al Aargh | z@    | 413-253-0000 | 01002 | .ZPC |
   Then we reply "syntax" with field error "form": "Only a personal account not joined yet can have a joint account."
