@@ -48,6 +48,8 @@ function cgpayPay() {
  */
 function payReply($ok, $message, $field = NULL) {
   $notes = [];
-  foreach ((test() ? nni($_SESSION, 'messages') : \drupal_get_messages()) ?: [] as $msgs) foreach ($msgs as $m) $notes[] = plainMsg($m);
+  foreach ((test() ? nni($_SESSION, 'messages') : \drupal_get_messages()) ?: [] as $msgs) foreach ($msgs as $m) {
+    if (!str_starts_with($m, '<pre class="test-')) $notes[] = plainMsg($m); // not the feature tests' own output, which would nest each reply in the next
+  }
   return exitJson(['ok' => $ok, 'message' => plainMsg($message)] + ($field ? compact('field') : []) + compact('notes'), X_OK);
 }
