@@ -19,6 +19,14 @@ Scenario: A member visits the company info page
   |~page title | %PROJECT web page |
   | Name       | Our Pub |
 
+Scenario: A company that never nudges sees that on its info page
+  Given members have:
+  | uid  | staleNudge |*
+  | .ZZC | 0          |
+  When member "C:A" visits page "settings/company"
+  Then we show "Company Settings" with:
+  | Nudge Every | 0 |
+
 Scenario: A member updates company info
   When member "C:A" confirms form "settings/company" with values:
   | private | selling | website     | description   | employees | gross | staleNudge | founded |*

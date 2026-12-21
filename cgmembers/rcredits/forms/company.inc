@@ -68,7 +68,7 @@ EOF;
   $shortDesc = textFld(REQ . t('Short Desc:'), [t('Short description'), t('Short description of your company\'s products and services, all lowercase. Maximum 35 characters.')], maxlen(35) + dft($mya->shortDesc));
   $employees = intFld(t('Employees:'), [t('Employee count'), t('How many employees do you have?')], required($mya->employees));
   $gross = numFld(t('Annual Gross:'), [t('Approximate annual gross income')], required($mya->gross));
-  $staleNudge = intFld(t('Nudge Every:'), [t('Number of days between nudges'), t('Wait this many days before nudging a customer to pay an invoice you sent them (zero means never send a reminder).')], required($mya->staleNudge ?: STALE_NUDGE));
+  $staleNudge = intFld(t('Nudge Every:'), [t('Number of days between nudges'), t('Wait this many days before nudging a customer to pay an invoice you sent them (zero means never send a reminder).')], required($mya->staleNudge ?? STALE_NUDGE));
   $giftThanks = areaFld(t('Gift Thanks:'), t('Arbitrarily complex additional text at the bottom of automatic emails thanking donors. Use <%a>markdown</a> with "&#92;" for line breaks.', '_a', atag('http://commonmark.org/help/')), dft($mya->giftThanks));
   $tips = boxFld('tips', t('Tips:'), t('After each charge on the CGPay app, offer the customer a tip'), $mya->coCan(CO_TIP) ?: 0);
   if ($mya->admManageAccts) {
