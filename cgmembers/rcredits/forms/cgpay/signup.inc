@@ -146,7 +146,7 @@ function cgpaySignup() {
     if (in_array('food', $tokens, TRUE)) $a->stepDone('food', FALSE);
   }
 
-  if (nn($iCode, 0) < 0) invitation($invitationCode, $uid); // mark the emailed invitation used
+  if (nn($iCode, 0) < 0) invitation($invitationCode, $uid); // the first call only read the invitation; this one marks it used
   db\q('UPDATE r_invites SET invitee=:myid WHERE email=:email', ['myid' => $uid, 'email' => u\cry('P', $email)]);
 
   tellStaffNewMember($info + ['acctType' => CO_PERSONAL, 'qid' => $a->mainQid, 'name' => $a->name]);
