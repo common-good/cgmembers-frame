@@ -35,6 +35,17 @@ Scenario: The app asks what closing would do to an account with a positive balan
   | refund  | Bea Two | 12.34   | 0002  | 0      |
   And member ".ZPB" is not closed
 
+Scenario: The app asks what closing would do to an activated account, whose bank account number is stored encrypted
+  Given members have:
+  | uid  | activated | bankAccount | last4bank |*
+  | .ZPB | %today-9d | USkk9000006 | 0006      |
+  When cgpay posts "close" with:
+  | token | actorId | check |*
+  | %tokB | K6VMDCB | 1     |
+  Then we reply "ok" with JSON values:
+  | outcome | name    | balance | last4 | unpaid |*1
+  | refund  | Bea Two | 12.34   | 0006  | 0      |
+
 # Rule: Closing takes the member's password.
 
 Scenario: A member gives the wrong password
