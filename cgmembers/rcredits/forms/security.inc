@@ -23,7 +23,6 @@ function formSecurity($form, &$sta, $arg = '') {
   
   $change = item($btns, t('Change:'));
   $mfa = boxFld('mfa', NBSP, t('Use multi-factor authentication.'), $mya->canMfa);
-  $trust = boxFld('trust', NBSP, t('But not on this device (trust it).'), w\deviceTrusted($mya->agentId));
   
   $disAdmin = ($mya->admin and !$mya->proSe) ? disabled() : [];
   $questionDesc = t('Type a question no one but you could guess the answer to.');
@@ -31,7 +30,7 @@ function formSecurity($form, &$sta, $arg = '') {
   $answer = $mya->co ? NULL : textFld(REQ . t('Answer:'), [t('The answer to that question')], dft($mya->answer) + $disAdmin);
 
   $submit = submit();
-  $form = compact(ray('title change mfa trust question answer submit'));
+  $form = compact(ray('title change mfa question answer submit')); // trusting this device is on the node app's This device page
 
   return cgform($form);
 }
@@ -45,9 +44,8 @@ function formSecurity_submit($form, &$sta) {
   global $mya;
 
   $info = just('question answer', $sta['input']);
-  extract(just('mfa trust', $sta['input'], NULL));
+  extract(just('mfa', $sta['input'], NULL));
   $info['mfa'] = $mfa ? 1 : 0;
-  w\trustDevice($mya->agentId, (bool) $trust);
   foreach (just('question answer', $info) as $k => $v) if ($v == R_ON_FILE or $v == nni($form[$k], '#default_value')) unset($info[$k]); // don't change if on file or unchanged
 
   $mya->update($info);
