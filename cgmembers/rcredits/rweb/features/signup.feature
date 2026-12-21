@@ -20,10 +20,20 @@ Setup:
 
 Scenario: A newbie visits the individual signup page
   When member "?" visits page "signup"
+  Then we redirect offsite to "/signup"
+
+Scenario: A newbie follows an invitation link
+  When member "?" visits page "signup/code=codeZ1"
+  Then we redirect offsite to "/signup?code=codeZ1"
+
+Scenario: A newbie visits the individual signup page where the node app is off
+  Given the node app is off
+  When member "?" visits page "signup"
   Then we show "Open a Personal Account"
 
 Scenario: A member signs up
-  Given member is logged out
+  Given the node app is off
+  And member is logged out
   And next codes are "zot WHATEVER"
   When member "?" completes form "signup" with values:
   | fullName | email | phone        | zip   | acctType     | cq | ca |*
@@ -44,6 +54,7 @@ Scenario: A member signs up
   | .AAA | %today | Al Aargh |
 
 Scenario: A member with an accented name signs up
+  Given the node app is off
   # mb_chr(233) is an e with an acute accent, mb_chr(241) an n with a tilde: the short name keeps both letters
   Given member is logged out
   And next codes are "zot WHATEVER"
@@ -291,6 +302,7 @@ Scenario: A member confirms social security number
 #  Then we show "You: Bea Two"
 
 Scenario: A newbie registers with no case
+  Given the node app is off
   When member "?" confirms form "signup" with values:
   | fullName | email | phone        | zip   | acctType     | cq | ca |*
   | eve five | e@    | 413-253-0000 | 01002 | %CO_PERSONAL | 37 | 74 |
@@ -299,12 +311,14 @@ Scenario: A newbie registers with no case
   | .AAA | Eve Five | Eve Five  | e@    | +14132530000 | 01002 | US      | MA    |
 
 Scenario: A member registers bad email
+  Given the node app is off
   When member "?" confirms form "signup" with values:
   | fullName | phone        | email     | zip   | acctType     | cq | ca |*
   | Eve Five | 413-253-0000 | %whatever | 01001 | %CO_PERSONAL | 37 | 74 |
   Then we say "error": "bad email"
 
 Scenario: A member registers bad name
+  Given the node app is off
   When member "?" confirms form "signup" with values:
   | fullName   | email     | phone        |  zip  | acctType     | cq | ca |*
   | ™ whatever | e@        | 413-253-0000 | 01002 | %CO_PERSONAL | 37 | 74 |
@@ -312,12 +326,14 @@ Scenario: A member registers bad name
   | field    |*
   | fullName |
 Scenario: A member registers bad zip
+  Given the node app is off
   When member "?" confirms form "signup" with values:
   | fullName  | email     | phone        |  zip    | acctType     | cq | ca |*
   | Eve Five  | e@        | 413-253-0000 | %random | %CO_PERSONAL | 37 | 74 |
   Then we say "error": "bad zip"
  
 Scenario: A member registers again
+  Given the node app is off
   When member "?" confirms form "signup" with values:
   | fullName | email     | phone        |  zip  | acctType     | cq | ca |*
   | Abe Dup  | a@        | 413-253-0002 | 01001 | %CO_PERSONAL | 37 | 74 |
@@ -326,7 +342,8 @@ Scenario: A member registers again
   | a href="settings/password/a%40example.com" |
 
 Scenario: A member registers with criminal name
-  Given these "ofac":
+  Given the node app is off
+  And these "ofac":
   | nm    | co |*
   | chris | 0  |
   When member "?" confirms form "signup" with values:
