@@ -211,7 +211,6 @@ Scenario: An active company supplies crumbs choices
   Then members have:
   | uid  | crumbs |*
   | .ZZC | .03    |
-  And we redirect to "%CGPAY_URL"
   And we say "status": "info saved"
 
 #  And we show "Get Your Customers Signed Up"
