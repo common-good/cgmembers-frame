@@ -290,6 +290,12 @@ Scenario: A member chooses proxies
 #  And we say "status": "info saved|step completed"
 #  And member ".ZZB" steps left "invite"
 
+Scenario: An account begun as a partner signup skips the partner steps, which are gone
+  Given member ".ZZB" has "partner" steps done: "signup"
+  And member ".ZZB" steps left "fund partnersteptwo partnerend"
+  When member ".ZZB" has done step "fund"
+  Then member ".ZZB" steps left ""
+
 Scenario: A member's SSN page is on the node app
   Given member ".ZZB" steps left "ssn"
   When member ".ZZB" visits page "settings/ssn"
