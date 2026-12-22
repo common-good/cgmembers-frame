@@ -1187,13 +1187,6 @@ function aStrangerPostsWith($op, $args) {
 }
 
 /**
- * we do not email (ARG) to member (ARG)
- *
- * in: TEST cgpaysignupco AMemberGivesTheCompanyTheirOwnVerifiedEmailAddress
- */
-function weDoNotEmailToMember($index, $email) {return t\noSuchEmail($index, $email);}
-
-/**
  * we email (ARG) to member (ARG) with subs: (ARG)
  *
  * in: TEST cgpaysignin TheNodeAppAsksToEmailASigninPasscode
