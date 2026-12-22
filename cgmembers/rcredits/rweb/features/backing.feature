@@ -9,13 +9,19 @@ Setup:
   | .ZZA | Abe One   |       0 |    10 | ok,confirmed,nosearch,paper   |
   | .ZZB | Bea Two   |      10 |     0 | ok,co,confirmed,secret |
   
+Scenario: The backing page is on the node app
+  When member ".ZZA" visits page "settings/backing"
+  Then we redirect offsite to "/settings/backing"
+
 Scenario: A member visits the backing page
+  Given the node app is off
   When member ".ZZA" visits page "settings/backing"
   Then we show "Backing Promise" with:
   | Amount | $1 |
 
 Scenario: A member increases backing amount
-  Given these "txs": 
+  Given the node app is off
+  And these "txs": 
   | xid | created   | amount | payer | payee | purpose |*
   |   3 | %today-1m |    250 | ctty | .ZZA | grant   |
   And member ".ZZA" has no photo ID recorded
@@ -33,8 +39,9 @@ Scenario: A member increases backing amount
   | uid  | backing | backingDate |*
   | .ZZA |    1000 | %daystart   |
 
-Scenario: A member decreases backing amount
-  Given members have:
+Scenario: A member decreases backing amount, then raises it
+  Given the node app is off
+  And members have:
   | uid  | backingDate |*
   | .ZZB | %today-3m   |
   When member ".ZZB" completes form "settings/backing" with values:
@@ -46,3 +53,10 @@ Scenario: A member decreases backing amount
   And we say "status": "backing in effect" with subs:
   | renewDate | %mdY+9m |**
   
+
+  When member ".ZZB" completes form "settings/backing" with values:
+  | amtChoice |*
+  |       500 |
+  Then members:
+  | uid  | backing | backingDate | backingNext |*
+  | .ZZB |     500 | %daystart   |             |

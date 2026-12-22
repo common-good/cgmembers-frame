@@ -43,7 +43,7 @@ Scenario: The node app completes signup for a person who described their company
   And these "u_relations":
   | main | other | permission | otherNum |*
   | .AAA | .ZPD  | manage     | 1        |
-  And member ".AAA" steps left "fund contact backing photo donate company crumbs verifyemail"
+  And member ".AAA" steps left "fund contact donate company verifyemail"
   And member ".ZPD" steps left "verifyid contact preferences donate fund"
 
 # Rule: the member accepts the Agreement when setting the password, unless they accepted it at signup (the older signup page)

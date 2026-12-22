@@ -10,6 +10,7 @@ use CG\Db as db;
  * Promise to buy more Common Good credit, if needed.
  */
 function formBacking($form, &$sta, $args = '') {
+  if (r\acct() and !nni($args, 'qid') and $url = w\nodeUrl()) return w\go("$url/settings/backing"); // someone following an emailed link stays here
   if (!$mya = w\eLinkAcct($sta, $args, 'acct')) return;
 
   $title = t('Backing Promise');
@@ -63,7 +64,7 @@ function formBacking_submit($form, &$sta) {
   if ($amount < $mya->backing and now() < $earliestRenew) {
     $mya->update('backingNext', $amount);
     say('backing in effect', ray('renewDate', fmtDt($renewDate)));
-  } else { $mya->update('backing backingDate', $amount, today()); }
+  } else { $mya->update('backing backingDate backingNext', $amount, today(), NULL); } // a raise replaces a lower amount that was waiting
   
   if ($amount > 1) say(t('Thank you for backing your %PROJECT community!'));
   return r\acct() ? w\goNextStep('backing') : w\doSay();

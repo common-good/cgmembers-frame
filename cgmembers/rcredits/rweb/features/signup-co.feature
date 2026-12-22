@@ -98,7 +98,7 @@ Scenario: A company signs up
   | fullName | qid    | site      | code     | pwMsg      |*
   | New Co   | NEWAAA | %BASE_URL | WHATEVER | co nonpass |
   And we say "status": "info saved|step completed"
-  And member ".AAA" steps left "contact backing photo donate company crumbs verifyemail"
+  And member ".AAA" steps left "contact donate company verifyemail"
   # step "fund" is optional: showing PHP's own page for it is enough
   And members have:
   | uid  | signed | signedBy |*
@@ -112,10 +112,10 @@ Scenario: A company signs up
   And we say "status": "verified email"
   And we say "status": "info saved|step completed"
   And we say "status": "continue co setup"
-  And member ".AAA" steps left "contact backing photo donate company crumbs"
+  And member ".AAA" steps left "contact donate company"
 
 Scenario: A company verifies email while signed in
-  Given member ".ZZC" has "co" steps done: "signup fund contact backing photo donate company crumbs"
+  Given member ".ZZC" has "co" steps done: "signup fund contact donate company"
   And members have:
   | uid  | flags  |*
   | .ZZA | ok     |
@@ -131,7 +131,7 @@ Scenario: A company verifies email while signed in
   | .ZZC | co,ok,member,ided |
   
 Scenario: A company set up first goes on to its manager's own steps after its last step
-  Given member ".ZZC" has "co" steps done: "signup fund contact backing photo donate company crumbs"
+  Given member ".ZZC" has "co" steps done: "signup fund contact donate company"
   And member ".ZZA" has "person" steps done: "signup agree verifyemail"
   And members have:
   | uid  | flags  |*
@@ -145,13 +145,13 @@ Scenario: A company set up first goes on to its manager's own steps after its la
   | .ZZC | co,member,ided |
 
 Scenario: A company's information page during setup is on the node app
-  Given member ".ZZC" has "co" steps done: "signup verifyemail fund contact backing photo donate"
+  Given member ".ZZC" has "co" steps done: "signup verifyemail fund contact donate"
   When member "C:A" visits page "settings/company"
   Then we redirect offsite to "/settings/company"
 
 Scenario: A company supplies company information
   Given the node app is off
-  And member ".ZZC" has "co" steps done: "signup verifyemail fund contact backing photo donate"
+  And member ".ZZC" has "co" steps done: "signup fund contact donate"
   And members have:
   | uid  | website   | selling |*
   | .ZZC | ourpub.co | drinks  |
@@ -194,21 +194,25 @@ Scenario: A company supplies company information
   | description | really good ale |
   | staleNudge  | 8 |
   # should be | coFlags     | private | but not until everyone's using our node.js app
-  And we show "Share When You Receive" with:
-  | Crumbs |
   And we say "status": "info saved|step completed"
-  And member ".ZZC" steps left "crumbs"
+  And member ".ZZC" steps left "verifyemail"
 
-Scenario: A company supplies crumbs choices
-  Given member ".ZZC" has "co" steps done: "signup verifyemail fund contact backing photo donate company"
+Scenario: The crumbs page is on the node app
+  When member "C:A" visits page "community/crumbs"
+  Then we redirect offsite to "/community/crumbs"
+
+Scenario: An active company supplies crumbs choices
+  Given the node app is off
   And members have:
-  | uid  | flags     |*
-  | .ZZA | member ok |
+  | uid  | flags             |*
+  | .ZZC | co,ok,member,ided |
   When member "C:A" completes form "community/crumbs" with values:
   | crumbs | 3 |**
   Then members have:
   | uid  | crumbs |*
   | .ZZC | .03    |
+  And we redirect to "%CGPAY_URL"
+  And we say "status": "info saved"
 
 #  And we show "Get Your Customers Signed Up"
 #  And we say "status": "info saved|step completed"
@@ -243,24 +247,13 @@ Scenario: A company supplies crumbs choices
 #  | gift      | |
  # | forOnly   | |
 
-  And we redirect to "%CGPAY_URL"
-#  And we show "You: Our Pub" with:
-#  | Balance: | $0 |
-  And without:
-  | Finish |
-  And we say "status": "info saved|success|co ok|pioneer thanks"
-  And member ".ZZC" steps left ""
-#  And we tell ".ZZC" CO "New Member (Our Pub)" with subs:
-#  | quid | status |*
-#  | .ZZC | member |
-
 Scenario: An unverified company agent completes a company account
-  Given member ".ZZC" has "co" steps done: "signup verifyemail fund contact backing photo donate company"
+  Given member ".ZZC" has "co" steps done: "signup fund contact donate company"
   And members have:
   | uid  | flags  |*
   | .ZZA |        |
-  When member "C:A" completes form "community/crumbs" with values:
-  | crumbs | 3 |**
+  And member ".ZZC" one-time password is "WHATEVER"
+  When member "C:A" visits page "settings/verifyemail/qid=NEWZZC-A&verify=1&code=WHATEVER"
   Then we say "status": "info saved|success"
   And we redirect to "%CGPAY_URL"
 #  And we say "status": "co tentative|pioneer thanks"
