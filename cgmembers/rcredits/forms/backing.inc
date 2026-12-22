@@ -10,7 +10,8 @@ use CG\Db as db;
  * Promise to buy more Common Good credit, if needed.
  */
 function formBacking($form, &$sta, $args = '') {
-  if (r\acct() and !nni($args, 'qid') and $url = w\nodeUrl()) return w\go("$url/settings/backing"); // someone following an emailed link stays here
+  extract(just('qid', $args, ''));
+  if (r\acct() and !$qid and $url = w\nodeUrl()) return w\go("$url/settings/backing"); // someone following an emailed link stays here
   if (!$mya = w\eLinkAcct($sta, $args, 'acct')) return;
 
   $title = t('Backing Promise');
