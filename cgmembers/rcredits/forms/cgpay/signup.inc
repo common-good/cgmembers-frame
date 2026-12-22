@@ -65,7 +65,7 @@ function cgpaySignup() {
       \watchdog('cgpay-signup', 'TURNSTILE_SECRET is not set in a non-dev environment; refusing signup to avoid an unguarded endpoint.', [], WATCHDOG_CRITICAL);
       return exitJson(['errors' => ['captcha' => t('Captcha check is misconfigured on the server. Please contact support.')]], X_FORBIDDEN);
     }
-  } else {
+  } elseif (!(isDEV and test())) { // the feature tests have no token, whatever this machine's config says
     if ($captchaToken === '') return exitJson(['errors' => ['captcha' => t('Captcha check failed. Please reload the page and try again.')]], X_SYNTAX);
     if (!verifyTurnstile($captchaToken, nni($_SERVER, 'REMOTE_ADDR'))) {
       return exitJson(['errors' => ['captcha' => t('Captcha check failed. Please reload the page and try again.')]], X_SYNTAX);
