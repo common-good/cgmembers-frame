@@ -80,8 +80,7 @@ function cgpaySignupVerify() {
 
   // Mark the account as having signed the agreement + verified the email.
   // `agree` covers the Common Good Agreement acceptance; `verifyemail` covers
-  // the one-time code the member just proved they received (same step
-  // partnersignup.inc marks when its email code checks out).
+  // the one-time code the member just proved they received.
   $a->update('signed, signedBy', now(), $a->fullName);
   $a->stepDone('agree');
   $a->stepDone('verifyemail');

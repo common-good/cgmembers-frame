@@ -431,23 +431,6 @@ a.buttino {font-size:70%; display:inline-block; background-color:lightgray; bord
 .page-empty div.status  {margin:10px 20px; padding:10px; background-image:none;} 
 .page-empty div.error {margin:10px 20px; padding:10px 10px 10px 20px;} 
 
-/* Partner Signup */
-.page-partner #user-picture, .page-settings-partnerend #user-picture {text-align:center;}
-.page-partner #user-picture img, .page-settings-partnerend #user-picture img {height:160px; margin:10px 0 0 5px;}
-.page-partner #messages, .page-settings-partnerend #messages {margin-top:40px;}
-.page-partner #main #content, .page-settings-partnerend #main #content {margin-top:40px;}
-@media (max-width:768px) {
-  .page-partner #user-picture img, .page-settings-partnerend #user-picture img {height:180px; margin:5px 10px;}
-  .page-partner #messages, .page-settings-partnerend #messages {top:70px;}
-  .page-partner #main #content, .page-settings-partnerend #main #content {margin-top:0;}
-}
-.page-partner #edit-submit {background-image: linear-gradient(#686868, #686868 60%, #686868); border: 1px solid #686868;}
-.page-partner #edit-submit:hover {background-image: linear-gradient(#a9a9a9, #a9a9a9 60%, #a9a9a9); border: 1px solid #a9a9a9;}
-/* .page-partner h3 {color: #686868;} */
-.page-partner h3 {color: #a9a9a9;} /* #686868 */
-.page-settings-partnerend #messages .messages.status {display:none;}
-.page-partner blockquote {font-size:14px;}
-  
 /* Notice Preferences */
 #frm-noticeprefs .k-type {font-weight:bold; font-size:14px;}
 
@@ -1258,10 +1241,8 @@ a.buttino {font-size:70%; display:inline-block; background-color:lightgray; bord
 .form-item-sameAddr {padding-top:3px !important;}
 #frm-signup .form-item-sponsor {display:none;}
 #frm-signup #tenure2 input,
-#frm-partnersignup #tenure2 input,
 #frm-contact #tenure2 input {width:75px; display:inline-block;}
 #frm-signup #edit-months,
-#frm-partnersignup #edit-months,
 #frm-contact #edit-months {margin-left:10px;}
 
 /* Signup Company */

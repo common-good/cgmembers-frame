@@ -73,7 +73,6 @@ define('GEOCODE_KEY', config('geocodeKey'));
 define('BASE_URL', $base_url);
 define('LOCAL_URL', config('localUrl', $base_url));
 define('PROMO_URL', config('promoUrl'));
-define('CO_API_URL', config('coApiUrl'));
 define('CGF_EMAIL', config('cgfEmail'));
 define('CG_SMTP_SERVER', config('cgSmtpServer', 'smtp.gmail.com'));
 define('CG_SMTP_TLS', config('cgSmtpTls', 'tls'));
@@ -556,7 +555,8 @@ const S_CO = 'signup fund contact backing photo donate company crumbs verifyemai
 const S_COAPP = 'signup contact photo company verifyemail';
 const S_SELL = S_CARD . ' ssn crumbs'; // keep this for when an individual member goes over the limit for not filing 1099K
 const S_VOTE = S_CARD . ' backing work invite proxies'; // add comment
-const S_PARTNER = 'signup fund partnersteptwo partnerend';
+const S_PARTNER = 'signup fund'; // partner signup is gone; an account begun that way finishes with these
+const S_DROPPED = 'partnersteptwo partnerend'; // steps no page offers any more
 
 const S_FU_TASKS = 'card vote co'; // followup tasks for members
 const S_PTASKS = 'person card sell vote partner';
@@ -821,12 +821,6 @@ $GLOBALS['emailSubjects'] = array(
   'purchase-report' => t('You received a guest payment'),
   'purchase-thanks-nonmember' => t('Your purchase is complete'),
   'nonmember' => t('%PROJECT invitation followup'),
-  'partner-signup' => t('new solar subscription'),
-  'partner-contract' => t('Continue your Community Solar sign-up'),
-  'partner-end' => t('Your Community Solar sign-up is complete'),
-  'partner-solar1end' => t('Your Community Solar sign-up is complete'),
-  'partner-report' => t('Solar Signup COMPLETE'),
-  'partner-solar1report' => t('Solar Signup COMPLETE'),
   'verify' => t('NEXT STEP: Verify your email address.'),
   'verify-cgpay' => t('NEXT STEP: Verify your email address.'), // cgpay signup flow (/cgpay/signup) -- links at the node /signup/verify page instead of the legacy PHP form
   'verify-co' => t('NEXT STEP: Verify your company email address.'),
