@@ -23,9 +23,6 @@ function activate($a, $helper) {
   if ($firstTime = !$a->activated) { // first time activation
     $a->update('activated', now() - 1); // this signals it's time to V-encrypt
     $a->update('vsecure', $a->vsecure); // V-encrypt
-    $a->eachPartner(function($coA, $a, $custCode) { // tell partner: account is activated
-      if ($api = $coA->api()) u\post($api, ray('partnerCode qid op name', $coA->emailCode, $a->mainQid, 'complete', $a->fullName));
-    });
     $msg = 'approved';
 //    if (!$a->confirmed) $msg .= ($helper > 1 ? '|must confirm' : '|in person');
 //    if (!$a->confirmed) $msg .= ($a->helper == 1 ? '|must confirm uninvited' : '|must confirm');
