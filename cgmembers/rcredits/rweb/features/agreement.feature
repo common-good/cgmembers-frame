@@ -15,6 +15,8 @@ Setup:
   And member ".ZZB" has "person" steps done: "signup"
   And member ".ZZC" has "co" steps done: "signup fund contact donate company"
 
+# Rule: a member who has not signed the agreement does so once, on the node app when there is one
+
 Scenario: The agreement step is on the node app
   When member ".ZZB" visits page "community/agreement"
   Then we redirect offsite to "/community/agreement"
@@ -35,6 +37,8 @@ Scenario: A member signs the agreement on PHP's page
   | uid  | signed | signedBy |*
   | .ZZB | %today | Bea Two  |
   And member ".ZZB" steps left "verifyid contact preferences donate fund verifyemail"
+
+# Rule: the link that proves an email address can be sent again only while that step is left
 
 Scenario: The email check step is on the node app
   When member "C:A" visits page "settings/verifyemail"

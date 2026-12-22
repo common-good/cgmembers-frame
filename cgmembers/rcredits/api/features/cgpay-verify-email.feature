@@ -18,6 +18,8 @@ Setup:
   And member ".ZPA" has a live-site session for ".ZPC" kept as var "mgrC"
   And member ".ZPB" has a live-site session for ".ZPB" kept as var "bea"
 
+# Rule: the link goes to a good address that is free to use, and only while the email check is left
+
 Scenario: A company has the link sent again to a corrected address
   When cgpay posts "verify-email" with:
   | ssid  | email |*
