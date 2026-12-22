@@ -74,7 +74,9 @@ Scenario: A member gives the company another email address
   | url |*1
   | ?   |
   And member ".AAA" steps left "fund contact donate company verifyemail"
-  And we email "verify-co" to member "d@"
+  And we email "verify-co" to member "d@" with subs:
+  | fullName |*
+  | New Co   |
 
 Scenario: A member whose own email address is not verified gives it to the company
   Given member ".ZPA" has "person" steps done: "signup"
@@ -85,7 +87,9 @@ Scenario: A member whose own email address is not verified gives it to the compa
   | url |*1
   | ?   |
   And member ".AAA" steps left "fund contact donate company verifyemail"
-  And we email "verify-co" to member "a@"
+  And we email "verify-co" to member "a@" with subs:
+  | fullName |*
+  | New Co   |
 
 # Rule: an administrator who may help with signup opens a company account for a member, who then manages it
 
