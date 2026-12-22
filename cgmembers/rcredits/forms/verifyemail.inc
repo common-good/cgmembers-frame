@@ -17,6 +17,7 @@ function formVerifyEmail($form, &$sta, $args = '') {
   extract(just('qid code verify', $args, NULL));
   if (!$verify) { // send link to verify email
     if (!$mya or !$mya->can(B_MANAGE)) return softErr(t('You are no longer signed in.'));
+    if (in_array('verifyemail', $mya->stepsLeft()) and $url = w\nodeUrl()) return w\go("$url/settings/verifyemail");
     $title = t('Verify Your Email Address');
     $subtext = t('sent email', 'email', $mya->email) . t('<p><%a>Resend or change email</a></p>', '_a', atag('/settings/resend'));
     return cgform(compact(ray('title subtext')));
