@@ -23,12 +23,12 @@ Scenario: A newbie stopped two days ago
   And member ".ZZB" has a notice linking to "settings/step-done"
 
 Scenario: A company's setup stopped a week ago
-  Given members have:
-  | uid  | flags | access    |*
-  | .ZZB | co    | %today-7d |
-  And member ".ZZB" has done step "signup"
+  Given members:
+  | uid  | fullName | email | flags | access    |*
+  | .ZZC | Our Pub  | c@    | co    | %today-7d |
+  And member ".ZZC" has done step "signup"
   When cron runs "tickle"
-  Then we notice "finish setup|co nonpass|reminder last" to member ".ZZB" with subs:
+  Then we notice "finish setup|co nonpass|reminder last" to member ".ZZC" with subs:
   | step                      |*
   | Connect your bank account |
 
