@@ -1004,7 +1004,7 @@ EOF;
     $a = $this;
     $balance = round(($a->jid and $a->jA->ok) ? $a->balance / 2 : $a->balance, 2);
     $unpaid = db\count('tx_requests', 'payer=:id AND status=:TX_APPROVED', ['id' => $a->id]);
-    $last4 = $a->hasBank ? substr(nni($a->vsecure, 'bankAccount'), -4) : '';
+    $last4 = $a->hasBank ? (string) $a->last4bank : ''; // not from bankAccount, which is encrypted once the account is activated
     $soloSql = 'SELECT u.fullName FROM u_relations r JOIN users u ON u.uid=r.main WHERE r.other=:id AND r.permission>=:manage AND u.:IS_CO AND u.:IS_OK
       AND NOT EXISTS (SELECT 1 FROM u_relations r2 WHERE r2.main=r.main AND r2.other<>:id AND r2.permission>=:manage)';
     $companies = $a->co ? '' : join(', ', db\q($soloSql, ['id' => $a->id, 'manage' => r\perm(B_MANAGE)])->fetchCol());
