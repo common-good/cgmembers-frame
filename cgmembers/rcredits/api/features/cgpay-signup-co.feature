@@ -52,6 +52,46 @@ Scenario: A member gives the company a legal name with odd spacing
   | uid  | fullName | legalName      |*
   | .AAA | New Co   | New Co Limited |
 
+# Rule: an administrator who may help with signup opens a company account for a member, who then manages it
+
+Scenario: An administrator opens a company account for a member
+  Given members:
+  | uid  | fullName | email | flags        |*
+  | .ZPD | Dee Four | dd@   | ok,confirmed |
+  And members have:
+  | uid  | flags              |*
+  | .ZPA | ok,confirmed,admin |
+  And these "admins":
+  | uid  | vKeyE     | can                               |*
+  | .ZPA | DEV_VKEYE | v,seeAccts,manageAccts,helpSignup |
+  And member ".ZPA" has a live-site session for ".ZPD" kept as var "admD"
+  When cgpay posts "signup-co" with:
+  | ssid  | coType | fullName | email | zip   | phone        | selling | sellCG | founded    | federalId  | agreementAccepted |*
+  | %admD | 3      | New Co   | d@    | 01004 | 413-253-0004 | Fish    | 1      | 2020-01-15 | 04-3849283 | 1                 |
+  Then we reply "ok" with JSON values:
+  | url |*1
+  | ?   |
+  And these "u_relations":
+  | main | agent | num | permission |*
+  | .AAA | .ZPD  |   1 | manage     |
+
+Scenario: An administrator who may not help with signup tries to
+  Given members:
+  | uid  | fullName | email | flags        |*
+  | .ZPD | Dee Four | dd@   | ok,confirmed |
+  And members have:
+  | uid  | flags              |*
+  | .ZPA | ok,confirmed,admin |
+  And these "admins":
+  | uid  | vKeyE     | can                    |*
+  | .ZPA | DEV_VKEYE | v,seeAccts,manageAccts |
+  And member ".ZPA" has a live-site session for ".ZPD" kept as var "admD"
+  When cgpay posts "signup-co" with:
+  | ssid  | coType | fullName | email | zip   | phone        | selling | sellCG | founded    | federalId  | agreementAccepted |*
+  | %admD | 3      | New Co   | d@    | 01004 | 413-253-0004 | Fish    | 1      | 2020-01-15 | 04-3849283 | 1                 |
+  Then we reply "syntax" with field error "form": "You cannot open an account for this member."
+  And count "u_relations" is 1
+
 # Rule: a visitor's answers are checked and sealed, and no company is made yet
 
 Scenario: A visitor describes a company
