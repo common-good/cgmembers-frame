@@ -147,6 +147,7 @@ function formSummary_submit($form, &$sta) {
   extract($args = just('uid legalName shortName creditLine tickle note notes dob altId altSt helper moves active risks adminable adminCans coFlags', $sta['input'], NULL));
   if (!$mya->admManageAccts) foreach ($args as $k => $v) if (isset($v) and !in($k, 'uid tickle note')) u\FAIL('unpermitted changing fields in ' . pr($args));
 
+  if (nn($legalName) == '*') $legalName = $mya->fullName; // placeholder left by the old partner signup (see activate())
   if (!$tickle) {
     $tickleDone = $mya->ok ? ($note and $mya->tickle) : 'activate';
     list ($zot, $tickle) = $mya->nextTickle($tickleDone);
