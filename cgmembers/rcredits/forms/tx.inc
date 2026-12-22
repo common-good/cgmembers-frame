@@ -11,7 +11,7 @@ use CG\Db as db;
  * @param string $args: all or some parameters for the form (when called from directory or draft form)
  */
 function formTx($form, &$sta, $type, $args = '') {
-  extract(just('who amount goods purpose', $args, ''));
+  extract(just('who amount goods purpose nonmember', $args, ''));
   global $mya;
   
   $fbo = $mya->sponsored;
@@ -27,7 +27,8 @@ function formTx($form, &$sta, $type, $args = '') {
   
   focusOn($who ? 'amount' : 'who');
 
-  $mem = $mya->admNonmemberTx ? rentRadios('mem', 0, ray(t('Member Non-member'))) : '';
+  $nonmember = ($mya->admNonmemberTx and $nonmember) ? 1 : 0; // nonmember=1 in the URL (from node's form): open on Non-member
+  $mem = $mya->admNonmemberTx ? rentRadios('mem', $nonmember, ray(t('Member Non-member'))) : '';
   $title = $mem ? item($opDesc, NBSP, '', suffix($mem)) : $opDesc;
 
   if ($mya->co) {
@@ -75,7 +76,7 @@ function formTx($form, &$sta, $type, $args = '') {
   list ($byDft, $byCheck) = [B_ACH, B_CHECK];
   $porch = $type == 'both' ? 'dashboard' : $type; // from the form type, not the URL: the JS shows the charge form for any porch but dashboard or pay (/dashboard/simple)
 
-  jsx('tx', compact(ray('porch field question selfErr payDesc chargeDesc fbo admin hasCats byDft byCheck')));
+  jsx('tx', compact(ray('porch field question selfErr payDesc chargeDesc fbo admin hasCats byDft byCheck nonmember')));
   
   $paying = hidFld($pay);
   $hasCats = hidFld($hasCats);
@@ -113,11 +114,16 @@ function txBad(&$in) {
   global $mya;
   extract(just('amount start end periods isGift isLoan', $in, NULL));
   if ($err = u\badAmount($amount, '>0')) return [$err, 'amount'];
-  foreach (ray('start end') as $k) if ($$k and $err = u\badDate($$k, $mya->admEditTx ? today() - 3 * MONTH_SECS : today())) return [$err, $k];
+  foreach (ray('start end') as $k) if ($$k and $err = u\badDate($$k, txEarliest())) return [$err, $k];
   if (($start > now() or $periods > 0) and $isLoan) return [t('A loan cannot be delayed or repeated.'), 'err'];
   if ($isGift and $isLoan) return [t('A payment cannot be both a gift and a loan.'), 'err'];
   u\preray(compact(ray('amount start end')), $in);
 }
+
+/**
+ * The earliest date a transaction may have: today, or 3 months back for an admin who may edit transactions (a payment dated earlier).
+ */
+function txEarliest() {global $mya; return $mya->admEditTx ? today() - 3 * MONTH_SECS : today();}
 
 /**
  * The categories to choose from when the current account pays (or charges), as PHP's form offers them: none when its transactions
