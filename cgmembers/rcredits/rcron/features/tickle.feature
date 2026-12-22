@@ -59,6 +59,9 @@ Scenario: A nonmember has not accepted the invitation from a not-yet-active memb
   Given these "r_invites":
   | email           | inviter | code   | invited   |*
   | zot@example.com | .ZZA    | codeA1 | %today-8d |
+  And members have:
+  | uid  | access |*
+  | .ZZA | %today |
   When cron runs "tickle"
   Then we do not email "zot@example.com"
 #  Then we email "nonmember" to member "zot@example.com" with subs:
