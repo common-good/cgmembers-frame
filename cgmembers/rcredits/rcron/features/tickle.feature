@@ -24,8 +24,9 @@ Scenario: A newbie stopped two days ago
 
 Scenario: A company's setup stopped a week ago
   Given members have:
-  | uid  | flags | task | stepsLeft    | access    |*
-  | .ZZB | co    | co   | fund contact | %today-7d |
+  | uid  | flags | access    |*
+  | .ZZB | co    | %today-7d |
+  And member ".ZZB" has done step "signup"
   When cron runs "tickle"
   Then we notice "finish setup|co nonpass|reminder last" to member ".ZZB" with subs:
   | step                      |*
@@ -37,6 +38,9 @@ Scenario: Newbies get no reminder on other days
   | .ZZA | %today-1d  |
   | .ZZB | %today-4d  |
   | .ZZD | %today-14d |
+  And member ".ZZA" has done step "signup agree"
+  And member ".ZZB" has done step "signup agree"
+  And member ".ZZD" has done step "signup agree"
   When cron runs "tickle"
   Then we do not notice to member ".ZZA"
   And we do not notice to member ".ZZB"
@@ -62,6 +66,7 @@ Scenario: An invited newbie stopped more than nine days ago
   And members have:
   | uid  | access     |*
   | .ZZD | %today-22d |
+  And member ".ZZD" has done step "signup agree"
   When cron runs "tickle"
   Then we do not notice to member ".ZZE"
 
