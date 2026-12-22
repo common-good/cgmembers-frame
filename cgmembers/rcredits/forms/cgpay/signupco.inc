@@ -2,7 +2,9 @@
 namespace CG\Web;
 use CG\Web as w;
 use CG as r;
+use CG\Backend as be;
 use CG\Util as u;
+use CG\Db as db;
 
 require_once __DIR__ . '/tx.inc'; // appWho
 require_once R_ROOT . '/forms/signupco.inc';

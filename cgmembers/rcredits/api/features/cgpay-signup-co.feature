@@ -41,6 +41,17 @@ Scenario: A member acting for a company opens another, which the member manages
   | main | agent | num | permission |*
   | .AAA | .ZPA  |   1 | manage     |
 
+Scenario: A member gives the company a legal name with odd spacing
+  When cgpay posts "signup-co" with:
+  | ssid   | coType | fullName | legalName       | email | zip   | phone        | selling | sellCG | founded    | federalId  | agreementAccepted |*
+  | %sessA | 3      | New Co   | New  Co Limited | d@    | 01004 | 413-253-0004 | Fish    | 1      | 2020-01-15 | 04-3849283 | 1                 |
+  Then we reply "ok" with JSON values:
+  | url |*1
+  | ?   |
+  And members:
+  | uid  | fullName | legalName      |*
+  | .AAA | New Co   | New Co Limited |
+
 # Rule: a visitor's answers are checked and sealed, and no company is made yet
 
 Scenario: A visitor describes a company

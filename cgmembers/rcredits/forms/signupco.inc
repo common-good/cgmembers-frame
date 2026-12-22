@@ -106,7 +106,7 @@ function coBad(&$info) {
   if (!emailOkay($email, TRUE, NULL, TRUE)) return ['bad email', 'email'];
   if ($err = zBadSelling($selling)) return [$err, 'selling'];
   
-  u\preray(compact(ray('fullName zip phone email selling federalId founded')), $info); // fix formatting and add name
+  u\preray(compact(ray('fullName legalName zip phone email selling federalId founded')), $info); // fix formatting and add name
   return FALSE;
 }
   
