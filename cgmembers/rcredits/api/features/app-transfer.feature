@@ -35,6 +35,17 @@ Scenario: The app asks what the Transfer sheet needs
   And we reply "ok" with JSON values:
   | maxIn | pendingIn | pendingOut | pendingOther |*1
   | 5000  | 0         | 40         | 0            |
+  And we reply "ok" with JSON values:
+  | menu                                            |*1
+  | ["Dashboard","History","Community","Settings"] |
+
+Scenario: The app asks what the dashboard shows a company's manager
+  When cgpay posts "bank-info" with:
+  | token | actorId  |*
+  | %tokA | L6VMDCC0 |
+  Then we reply "ok" with JSON values:
+  | uid  | menu                                                      |*1
+  | .ZPC | ["Dashboard","History","Community","Company","Settings"] |
 
 Scenario: The website asks what the Transfer sheet needs for a member with no bank
   Given member ".ZPB" has a live-site session for ".ZPB" kept as var "sessB"
