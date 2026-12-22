@@ -70,6 +70,19 @@ Scenario: Admin activates an account unconfirmed
   | youName  | inviterName          | otherName |*
   | Dee Four | System Administrator |           |
 
+Scenario: Admin activates an account that still has the placeholder legal name
+  Given member ".ZZD" has no photo ID recorded
+  And member ".ZZA" scans admin card "DEV_VKEYPW"
+  And members have:
+  | uid  | legalName |*
+  | .ZZD | *         |
+  When member "D:A" completes form "sadmin/summary" with values:
+  | mediaConx | active | helper  | federalId  | adminable        | tickle | dob      |*
+  |         1 |      1 | Bea Two | %R_ON_FILE | member,confirmed |        | %mdy-19y |
+  Then members:
+  | uid  | legalName | flags                        |*
+  | .ZZD | Dee Four  | member,confirmed,ok,underage |
+
 Scenario: Admin deactivates an account
   Given members have:
   | uid  | flags          | activated |*

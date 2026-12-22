@@ -66,7 +66,6 @@ function formContact_validate($form, &$sta) {
 
 function formContact_submit($form, &$sta) {
   global $mya;
-  global $partnerInfo; // information used within eachPartner function argument (so must be global)
   extract($info = just('fullName name email phone faxetc zip state city address postalAddr tenure owns', $sta['input']));
   unset($info['owns']);
   
@@ -74,14 +73,6 @@ function formContact_submit($form, &$sta) {
   
   $info = u\normalizeCase(just('fullName city address postalAddr', $info)) + $info;
   if ("$address $city $state" != "$mya->address $mya->city $mya->state") $info += ray('latitude longitude', 0, 0); // regeolocate
-  
-  $partnerInfo = just('email phone address city state zip postalAddr', $info); // what to tell partner about
-
-  $mya->eachPartner(function($coA, $custA, $custCode) { // tell partner what changed
-    global $partnerInfo, $mya;
-    foreach ($partnerInfo as $k => $v) if ($custA->$k == $v) unset($partnerInfo[$k]);
-    if ($partnerInfo and $api = $coA->api()) u\post($api, ray('partnerCode qid op name', $coA->emailCode, $mya->mainQid, 'change', $custA->fullName) + $partnerInfo);
-  });
   
   if (isset($owns)) $mya->setRisk('rents', !$owns);
   $mya->update($info);
