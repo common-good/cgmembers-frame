@@ -16,7 +16,16 @@ Setup:
   | .ZZC | .ZZA  | manage     | 1        |
   And member is logged out
 
+Scenario: The company form is on the node app
+  When member "?" visits page "signup-co"
+  Then we redirect offsite to "/signup-co"
+
+Scenario: A member opens the company form on the node app
+  When member ".ZZA" visits page "signup-co/relate=1"
+  Then we redirect offsite to "/signup-co"
+
 Scenario: A company tries to sign up directly
+  Given the node app is off
   When member "?" visits page "signup-co"
   Then we show "Open a Company Account" with:
   | After this form you open your own personal account |
@@ -26,6 +35,7 @@ Scenario: A company tries to sign up directly
   | the same agreement I signed as an individual |
 
 Scenario: A visitor describes a company before opening a personal account
+  Given the node app is off
   When member "?" completes form "signup-co" with values:
   | fullName  | New Co       |**
   | legalName |              |
@@ -41,6 +51,7 @@ Scenario: A visitor describes a company before opening a personal account
   And count "u_relations" is 1
 
 Scenario: Someone wants to open a company account
+  Given the node app is off
   When member ".ZZA" visits page "signup-co/relate=1"
   Then we show "Open a Company Account" with:
   | Account Type  | |
@@ -55,7 +66,8 @@ Scenario: Someone wants to open a company account
   | Federal ID    | |
 
 Scenario: A company signs up
-  Given next codes are "zot zot WHATEVER"
+  Given the node app is off
+  And next codes are "zot zot WHATEVER"
   When member ".ZZA" completes form "signup-co/relate=1" with values:
   | fullName  | New Co       |**
   | legalName |              |

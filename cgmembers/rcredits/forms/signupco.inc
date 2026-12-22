@@ -23,9 +23,10 @@ function formSignupCo($form, &$sta, $args = '') {
   global $mya;
   global $signupArgs; // for testing
   
-  $title = t('Open a Company Account');
+  extract(just('relate code', $args, FALSE));
+  if ($url = w\nodeUrl()) return w\go("$url/signup-co" . ($code ? '?' . http_build_query(compact('code')) : '')); // the form is in node
 
-  extract(just('relate', $args, FALSE));
+  $title = t('Open a Company Account');
   if (!$mya and !CGPAY_URL) { // not signed in, and no node signup to send the visitor on to
     $subtext = t(<<< X
       <p>The first step is to open a personal account (even if you never use it) for signing in to your company account. To get started, <%aSignup>click here</a>.</p>
