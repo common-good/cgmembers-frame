@@ -226,3 +226,9 @@ Scenario: A member with a joined account views invoices
   And these "tx_requests":
   | nvid | created | status | amount | payer | payee | for   |*
   |    1 | %now-1d | 1      |    100 | .ZZA  | .ZZC  | drink |
+
+Scenario: A member asks to create a joint account with someone new
+  When member ".ZZA" submits "prejoin" with:
+  | old | account |*
+  |   0 |         |
+  Then we redirect offsite to "/signup?joint=1"

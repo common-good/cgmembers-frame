@@ -1004,7 +1004,7 @@ EOF;
     $a = $this;
     $balance = round(($a->jid and $a->jA->ok) ? $a->balance / 2 : $a->balance, 2);
     $unpaid = db\count('tx_requests', 'payer=:id AND status=:TX_APPROVED', ['id' => $a->id]);
-    $last4 = $a->hasBank ? substr(nni($a->vsecure, 'bankAccount'), -4) : '';
+    $last4 = $a->hasBank ? (string) $a->last4bank : ''; // not from bankAccount, which is encrypted once the account is activated
     $soloSql = 'SELECT u.fullName FROM u_relations r JOIN users u ON u.uid=r.main WHERE r.other=:id AND r.permission>=:manage AND u.:IS_CO AND u.:IS_OK
       AND NOT EXISTS (SELECT 1 FROM u_relations r2 WHERE r2.main=r.main AND r2.other<>:id AND r2.permission>=:manage)';
     $companies = $a->co ? '' : join(', ', db\q($soloSql, ['id' => $a->id, 'manage' => r\perm(B_MANAGE)])->fetchCol());
@@ -1179,11 +1179,6 @@ EOF;
         $a->setBit(B_MEMBER);
         $a->update('tickle', now());
       }
-    } elseif ($nextStep == 'partnerend' and count($a->stepsLeft) > 1) { // parnerend step should always be last
-      $stepsLeft = $a->stepsLeft;
-      unset($stepsLeft['partnerend']);
-      $stepsLeft[] = 'partnerend';
-      $a->update(compact('stepsLeft'));
     }
     return $nextStep;
   }
@@ -1210,7 +1205,7 @@ EOF;
     $a = $this;
     
     if (!$steps = isset($task) ? ray(r\taskSteps($task)) : $a->stepsLeft) return [];
-    $res = []; foreach ($steps as $k) if (!$a->stepIsDone($k)) $res[] = $k;
+    $res = []; foreach ($steps as $k) if (!$a->stepIsDone($k) and !in($k, S_DROPPED)) $res[] = $k;
     if (!isset($task)) $a->update('stepsLeft', $res);
     return $res;
   }
@@ -1914,19 +1909,6 @@ X;
   }
   
   /**
-   * Call a function for each co-branding partner for whom the current account is a customer.
-   * @param function(coA, custA, custCode) $func: the function to call, with three parameters:
-   *   coA: company account
-   *   custA: customer account
-   *   custCode: the company's identifier for the customer
-   */
-  public function eachPartner($func) {
-    $sql = 'SELECT r.main, r.code FROM u_relations r JOIN users u ON u.uid=r.main WHERE r.other=:id AND r.:IS_CUSTOMER AND u.:IS_PARTNER ORDER BY r.code';
-    $res = db\q($sql, ['id' => $this->id])->fetchAllKeyed();
-    foreach ($res as $main => $code) $func(r\acct($main), $this, $code);
-  }
-  
-  /**
    * Return specified account's profile picture, with markup
    * NOTE: We assume the current user has permission to see this photo
    * @param bool $unique: should the markup force reloading the image
@@ -2096,7 +2078,6 @@ X;
   public function isMe($uid) {return ($uid == $this->id or $uid == $this->jid);} // same account
   public function codeHash() {return u\hash($this->cardCode());}
   public function o($k) {return $this->{'o_' . $k};}
-  public function api($etc = '') {return $this->website ? tr(CO_API_URL, 'website etc', $this->website, $etc) : '';}
   public function lastTx($where = 1, $subs = []) { return r\Tx::lastTx($this->uids, $where, $subs); }
   public function lastTxDesc() {return ($tx = $this->lastTx) ? t(' (Last tx: %dt)', 'dt', fmtDt($tx->created)) : '';}
   public function isBank() {return r\isBank($this->id);}

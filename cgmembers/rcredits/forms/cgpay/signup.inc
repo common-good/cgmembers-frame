@@ -4,6 +4,8 @@ use CG as r;
 use CG\Db as db;
 use CG\Util as u;
 
+include_once __DIR__ . '/../signup.inc'; // jointSignup
+
 /**
  * @file
  * Server-to-server signup endpoint for the SvelteKit cgpay app.
@@ -52,6 +54,7 @@ function cgpaySignup() {
   // new signup path carries the same attribution the legacy /signup form picks
   // up itself.
   $source2        = trim((string) nni($body, 'source2'));
+  $jointTo        = (int) nni($body, 'jid'); // the signed-in member opening a joint account with this new person (node takes it from the session)
   $co             = trim((string) nni($body, 'co')); // company first: the company form's answers (encrypted by formSignupCo_submit), kept until the account exists
 
   // Verify the captcha before touching the database. Fails closed on anything
@@ -65,7 +68,7 @@ function cgpaySignup() {
       \watchdog('cgpay-signup', 'TURNSTILE_SECRET is not set in a non-dev environment; refusing signup to avoid an unguarded endpoint.', [], WATCHDOG_CRITICAL);
       return exitJson(['errors' => ['captcha' => t('Captcha check is misconfigured on the server. Please contact support.')]], X_FORBIDDEN);
     }
-  } else {
+  } elseif (!(isDEV and test())) { // the feature tests have no token, whatever this machine's config says
     if ($captchaToken === '') return exitJson(['errors' => ['captcha' => t('Captcha check failed. Please reload the page and try again.')]], X_SYNTAX);
     if (!verifyTurnstile($captchaToken, nni($_SERVER, 'REMOTE_ADDR'))) {
       return exitJson(['errors' => ['captcha' => t('Captcha check failed. Please reload the page and try again.')]], X_SYNTAX);
@@ -106,6 +109,7 @@ function cgpaySignup() {
     $errors['zip'] = tr($err);
   }
 
+  if ($jointTo and (!$m = r\acct($jointTo) or $m->co or $m->jid)) $errors['form'] = t('Only a personal account not joined yet can have a joint account.');
   if ($errors) return exitJson(['errors' => $errors], X_SYNTAX);
 
   $fullName = u\normalizeCase($fullName);
@@ -124,7 +128,10 @@ function cgpaySignup() {
   if ($source !== '') $info['source'] = $source;
   if ($invitationCode !== '' and invitation($invitationCode, '', $inviter, $iCode) and $inviter) $info += ['helper' => $inviter, 'iCode' => $iCode, 'flags' => $iCode == IBY_FORM ? u\bit(B_CONFIRMED) : 0]; // as formSignup does: only an invitation by form is confirmed in advance
 
-  $a = new r\Acct($info);
+  if ($jointTo) {
+    $a = r\acct(jointSignup($m));
+    $a->update(['legalName' => $fullName, 'name' => r\uniqueName($fullName, $info), 'phone' => u\fmtPhone($phone, '+n')] + $info);
+  } else $a = new r\Acct($info);
   if (!$a) return exitJust(X_SYNTAX);
   $uid = (int) $a->id;
 

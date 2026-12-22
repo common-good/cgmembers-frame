@@ -133,8 +133,14 @@ Scenario: A company set up first goes on to its manager's own steps after its la
   | uid  | flags         |*
   | .ZZC | co,member,ided |
 
-Scenario: A company supplies company information
+Scenario: A company's information page during setup is on the node app
   Given member ".ZZC" has "co" steps done: "signup verifyemail fund contact backing photo donate"
+  When member "C:A" visits page "settings/company"
+  Then we redirect offsite to "/settings/company"
+
+Scenario: A company supplies company information
+  Given the node app is off
+  And member ".ZZC" has "co" steps done: "signup verifyemail fund contact backing photo donate"
   And members have:
   | uid  | website   | selling |*
   | .ZZC | ourpub.co | drinks  |
