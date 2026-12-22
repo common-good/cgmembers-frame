@@ -152,9 +152,10 @@ function makeCo($agentA, $info, &$sta = NULL) {
   list ($myid, $name, $qid) = [$newA->id, $newA->name, $newA->qid];
   tellStaffNewMember($info + compact(ray('qid name'))); // report to staff and user
 
-  $pw1 = $newA->oneTimePass($name, TRUE);
   $newA->newRelation(ray('other otherNum owner permission', $agentA->id, 1, TRUE, r\perm(B_MANAGE)));
-  $newA->tell('verify-co', ray('qid code pwMsg', $qid, $pw1, t('co nonpass')));
+  if ($agentA->stepIsDone('verifyemail') and mb_strtolower($agentA->email) == mb_strtolower($newA->email)) {
+    $newA->stepDone('verifyemail'); // the manager already proved this address is theirs
+  } else $newA->tell('verify-co', ray('qid code pwMsg', $qid, $newA->oneTimePass($name, TRUE), t('co nonpass')));
 
   if ($code) w\invitation($code, $myid); // mark invitation used
 
