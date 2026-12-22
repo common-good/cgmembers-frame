@@ -29,8 +29,8 @@ Scenario: A company has the link sent again to a corrected address
   | uid  | email |*
   | .ZPC | a@    |
   And we email "verify-co" to member "a@" with subs:
-  | fullName | qid    | site      | code | pwMsg      |*
-  | Coco Co  | NEWZPC | %BASE_URL | ?    | co nonpass |
+  | fullName | qid      | site      | code | pwMsg      |*
+  | Coco Co  | NEWZPC-A | %BASE_URL | ?    | co nonpass |
 
 Scenario: A member gives an address someone else uses
   When cgpay posts "verify-email" with:
