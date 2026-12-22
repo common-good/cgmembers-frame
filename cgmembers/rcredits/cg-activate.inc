@@ -18,13 +18,11 @@ function activate($a, $helper) {
   $a->update(compact('helper')); // must precede welcome message
   $a->setBit(B_OK, TRUE); // must precede welcome message
   $a->setBit(B_NONUDGE, FALSE);
+  if ($a->legalName == '*') $a->update('legalName', $a->fullName); // placeholder left by the old partner signup
   
   if ($firstTime = !$a->activated) { // first time activation
     $a->update('activated', now() - 1); // this signals it's time to V-encrypt
     $a->update('vsecure', $a->vsecure); // V-encrypt
-    $a->eachPartner(function($coA, $a, $custCode) { // tell partner: account is activated
-      if ($api = $coA->api()) u\post($api, ray('partnerCode qid op name', $coA->emailCode, $a->mainQid, 'complete', $a->fullName));
-    });
     $msg = 'approved';
 //    if (!$a->confirmed) $msg .= ($helper > 1 ? '|must confirm' : '|in person');
 //    if (!$a->confirmed) $msg .= ($a->helper == 1 ? '|must confirm uninvited' : '|must confirm');

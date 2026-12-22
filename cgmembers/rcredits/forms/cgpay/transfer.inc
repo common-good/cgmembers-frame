@@ -3,6 +3,7 @@ namespace CG\Web;
 use CG as r;
 
 require_once __DIR__ . '/tx.inc';
+require_once __DIR__ . '/whoami.inc';
 include_once R_ROOT . '/forms/api.inc';
 include_once R_ROOT . '/forms/get.inc';
 
@@ -55,5 +56,5 @@ function cgpayBankInfo() {
   $going = transfersInProcess($a);
   foreach (ray('in out other') as $k) $res['pending' . ucfirst($k)] = nni($going, $k, 0);
   $res['cats'] = []; foreach (transferCats($a) as $id => $name) $res['cats'][] = compact('id', 'name');
-  return exitJson(['uid' => (int) $a->id, 'hasBank' => (bool) $a->hasBank, 'sponsored' => (bool) $a->sponsored, 'bankId' => r\acct(UID_BANK)->mainQid, 'achMin' => R_ACHMIN] + compact('maxIn', 'maxOut') + $res, X_OK);
+  return exitJson(['uid' => (int) $a->id, 'hasBank' => (bool) $a->hasBank, 'sponsored' => (bool) $a->sponsored, 'bankId' => r\acct(UID_BANK)->mainQid, 'achMin' => R_ACHMIN, 'menu' => cgpayMenu($a)] + compact('maxIn', 'maxOut') + $res, X_OK);
 }
