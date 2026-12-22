@@ -391,6 +391,7 @@ function doit(what, vs) {
       $('#edit-title h3').text(pay ? 'Paid' : 'Received');
       fform(this).submit(null);
     });
+    if (vs['nonmember'] == 1) $('#edit-mem-1').click();
     function mem0Click(member) {
       reqQ($('.form-item-who, .form-item-advanced, .form-item-buttons, .form-item-mem'), member, vs['admin'] == 1);
       reqQ($('.form-item-fullName, .form-item-phone, .form-item-email, .form-item-address, .form-item-city, .form-item-state, .form-item-zip'), !member, vs['admin'] == 1);

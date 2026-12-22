@@ -69,10 +69,7 @@ function cgpayWhoami() {
   $am = $agent == $uid ? $a : r\acct($uid, $agent);
   $manage = $am && $am->can(B_MANAGE) && !$am->depends && !$am->closed;
 
-  $menu = ['Dashboard', 'History', 'Community'];
-  if ($a->co) $menu[] = 'Company';
-  if ($isAdmin) $menu[] = 'Admin';
-  $menu[] = 'Settings'; // always last
+  $menu = cgpayMenu($a);
 
   $search = !$register && $am && $am->admSeeAccts;
   $accounts = [];
@@ -126,3 +123,9 @@ function sessionData($s) {
 }
 
 function sessionBlob($data) {return join('', array_map(fn($k, $v) => "$k|" . serialize($v), array_keys($data), $data));}
+
+/**
+ * The website's menu for account $a: Dashboard, History, Community, Company (a company), Admin (an admin) and Settings, always last.
+ * The store app gets it too (see cgpayBankInfo), to show the same menu offline.
+ */
+function cgpayMenu($a) {return array_merge(['Dashboard', 'History', 'Community'], $a->co ? ['Company'] : [], $a->can(B_ADMIN) ? ['Admin'] : [], ['Settings']);}
