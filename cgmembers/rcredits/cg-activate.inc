@@ -18,6 +18,7 @@ function activate($a, $helper) {
   $a->update(compact('helper')); // must precede welcome message
   $a->setBit(B_OK, TRUE); // must precede welcome message
   $a->setBit(B_NONUDGE, FALSE);
+  if ($a->legalName == '*') $a->update('legalName', $a->fullName); // placeholder left by the old partner signup
   
   if ($firstTime = !$a->activated) { // first time activation
     $a->update('activated', now() - 1); // this signals it's time to V-encrypt
