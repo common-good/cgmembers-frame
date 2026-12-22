@@ -13,6 +13,14 @@ Scenario: The backing page is on the node app
   When member ".ZZA" visits page "settings/backing"
   Then we redirect offsite to "/settings/backing"
 
+Scenario: A signed-in member follows an emailed link to the backing page
+  Given members have:
+  | uid  | emailCode |*
+  | .ZZA | Ecode1234 |
+  When member ".ZZA" visits page "settings/backing/qid=NEWZZA&ecode=Ecode1234"
+  Then we show "Backing Promise" with:
+  | Amount | $1 |
+
 Scenario: A member visits the backing page
   Given the node app is off
   When member ".ZZA" visits page "settings/backing"
