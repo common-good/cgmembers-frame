@@ -14,6 +14,7 @@ Setup:
   | .ZPD | Dee Four | +20004 | d@    | ccD |              | Dton | DE    | 0       | 0     |
   | .ZPE | Bea Five | +20005 | e@    | ccE | ok,confirmed | Eton | ME    | 100     | 0     |
   | .ZPF | Our Pub  | +20006 | f@    | ccF | ok,confirmed,co | Fton | FL | 100     | 0     |
+  | .ZPG | Gus Admin | +20007 | g@   | ccG | ok,confirmed,admin | Gton | GA | 100  | 0     |
   And selling:
   | uid  | selling      |*
   | .ZPC | lunch,dinner |
@@ -179,6 +180,29 @@ Scenario: The website pays a member weekly
   And these "tx_timed":
   | id | from | to   | amount | period | purpose |*
   |  1 | .ZPA | .ZPB |     10 | week   | lunch   |
+
+Scenario: An admin who may edit transactions pays with an earlier date
+  Given member ".ZPG" has admin permissions: "editTx"
+  And member ".ZPG" has a live-site session for ".ZPG" kept as var "sessG"
+  When cgpay posts "pay" with:
+  | ssid   | intent | uid  | amount | purpose | start    |*
+  | %sessG | pay    | .ZPB | 10     | lunch   | %mdY-10d |
+  Then we reply "ok" with JSON values:
+  | ok |*1
+  | 1  |
+  And these "txs":
+  | xid | created   | amount | payer | payee | purpose |*
+  |   1 | %now0-10d |     10 | .ZPG  | .ZPB  | lunch   |
+  And count "tx_timed" is 0
+
+Scenario: A member asks to pay with an earlier date
+  When cgpay posts "pay" with:
+  | ssid   | intent | uid  | amount | purpose | start    |*
+  | %sessA | pay    | .ZPB | 10     | lunch   | %mdY-10d |
+  Then we reply "ok" with JSON values:
+  | ok | field |*1
+  | 0  | start |
+  And count "txs" is 0
 
 Scenario: The website asks for a payment that is both a gift and a loan
   When cgpay posts "pay" with:
