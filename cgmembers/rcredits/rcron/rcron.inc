@@ -35,7 +35,7 @@ YEARLY
 
 // Calculate risks twice, to take into account connections with scoundrels
 const DAILY_OPS = 'START checkBalances eachAcct purgeZapped setNear cttyStats trust acctRisk acctRiskFinish txRisk biggies tickle annualGift renewBacking lessOften recurs adjustFS nudges payInvoices getFunds completeUsdTxs notices END'; // getFunds, completeUsdTxs, and notices should probably always be the last 3 things
-const LOGLESS_OPS = 'acctHourly oneAcct whatsUp tickleStep activeWeekly activeMonthly recur'; // don't log these calls
+const LOGLESS_OPS = 'acctHourly oneAcct whatsUp tickleStep tickleActivate activeWeekly activeMonthly recur'; // don't log these calls
 const POST_DETAIL_MAXLEN = 256; // maximum number of characters to show in post detail
 include_once R_ROOT . '/rcron/rcron-subs.inc';
 
@@ -607,14 +607,10 @@ X;
 
   queueEach('tickleSignup', $sql);
 
-  $delays = '1,4,9,22'; // delays proposed by staff (ultimately every week)
   $elapsed = str_replace('@DATE', 'access', $timeSince);
-  $sql = <<< X
-    SELECT DISTINCT uid, $elapsed AS elapsed FROM users 
-    WHERE ($elapsed IN ($delays) OR ($elapsed>8 AND $elapsed%7=0))
-    AND uid>:UID_CANON9 AND NOT activated AND NOT :IS_NONUDGE
-X;
-  queueEach('tickleStep', $sql);
+  $sql = "SELECT DISTINCT uid, $elapsed AS elapsed FROM users WHERE @WHEN AND uid>:UID_CANON9 AND NOT activated AND NOT :IS_NONUDGE";
+  queueEach('tickleStep', str_replace('@WHEN', "$elapsed IN (2,7,9)", $sql)); // two reminders, then a note to the inviter
+  queueEach('tickleActivate', str_replace('@WHEN', "($elapsed IN (1,4,9,22) OR ($elapsed>8 AND $elapsed%7=0))", $sql)); // delays proposed by staff (ultimately every week)
 
   $sinceActivated = 'DATEDIFF(CURDATE(), FROM_UNIXTIME(activated))';
   // Do every 30 days after activation date
@@ -654,26 +650,28 @@ function tickleSignup($item) {
 }
 
 /**
- * Remind newb to take another step.
+ * Remind someone who stopped partway through signup, twice since their last visit, naming the next step and linking to it.
+ * The link goes by way of the sign-in page to whatever step is next by then. If they still do not come back, tell whoever invited them, once.
  */
 function tickleStep($item) {
   extract(just('uid elapsed', $item));
-  $a = r\acct($uid);
+  if (!$a = r\acct($uid) or $a->member or !$step = nni($a->stepsLeft(), 0)) return;
+  $step = tr("step $step");
 
-  if (!$a->member and $step = $a->nextStep()) {
-    $msg = ($a->stepCount() >= count(ray(S_PERSON)) - 2) ? 'do step one' : 'take another step';
-    $a->tellMisc("$msg|sign in|daily messages");
-    if ($elapsed >= 9 and $elapsed < 30) {
-      $sql = 'SELECT DISTINCT inviter FROM r_invites i LEFT JOIN users u ON u.uid=i.inviter WHERE invitee=:uid AND u.:IS_OK';
-      $q = db\q($sql, compact('uid'));
-      while ($row = $q->fetchAssoc()) {
-        extract($row);
-        r\acct($inviter)->tellMisc('invitee slow', ray('fullName elapsed step', $a->fullName, $elapsed, $step));
-      }
-    }
-  } elseif ($a->member and !$a->ok) {
-    return r\tellAdmin('activate account', compact('uid'));
+  if ($elapsed < 9) {
+    $msg = 'finish setup|' . ($a->co ? 'co nonpass|' : '') . ($elapsed < 7 ? 'one more reminder' : 'reminder last');
+    return $a->tellMisc($msg, ray('step _a1', $step, 'a href="' . BASE_URL . '/settings/step-done"'));
   }
+  $sql = 'SELECT DISTINCT inviter FROM r_invites i LEFT JOIN users u ON u.uid=i.inviter WHERE invitee=:uid AND u.:IS_OK';
+  foreach (db\q($sql, compact('uid'))->fetchCol() as $inviter) r\acct($inviter)->tellMisc('invitee slow', ray('fullName elapsed step', $a->fullName, $elapsed, $step));
+}
+
+/**
+ * Remind staff to activate an account that is ready for it.
+ */
+function tickleActivate($item) {
+  extract(just('uid', $item));
+  if ($a = r\acct($uid) and $a->member and !$a->ok) r\tellAdmin('activate account', compact('uid'));
 }
 
 /**

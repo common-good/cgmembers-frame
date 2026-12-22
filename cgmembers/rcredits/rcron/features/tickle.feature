@@ -12,36 +12,72 @@ Setup:
   | .ZZE | Eve Five | e@    | ok      | %today-3m |     0 | +14132530005 | %now-5d |
   | .ZZF | Flo Six  | f@    | ok      | %today-3m |     0 | +14132530006 | %now-6d |
 
-Scenario: A newbie has taken only the first step
+# Rule: someone who stops partway through signup is reminded twice, 2 and 7 days after their last visit, with a link to go on.
+
+Scenario: A newbie stopped two days ago
+  Given member ".ZZB" has done step "signup agree"
+  When cron runs "tickle"
+  Then we notice "finish setup|one more reminder" to member ".ZZB" with subs:
+  | step                 |*
+  | Verify your identity |
+  And member ".ZZB" has a notice linking to "settings/step-done"
+
+Scenario: A company's setup stopped a week ago
+  Given members have:
+  | uid  | flags | task | stepsLeft    | access    |*
+  | .ZZB | co    | co   | fund contact | %today-7d |
+  When cron runs "tickle"
+  Then we notice "finish setup|co nonpass|reminder last" to member ".ZZB" with subs:
+  | step                      |*
+  | Connect your bank account |
+
+Scenario: Newbies get no reminder on other days
+  Given members have:
+  | uid  | access     |*
+  | .ZZA | %today-1d  |
+  | .ZZB | %today-4d  |
+  | .ZZD | %today-14d |
+  When cron runs "tickle"
+  Then we do not notice to member ".ZZA"
+  And we do not notice to member ".ZZB"
+  And we do not notice to member ".ZZD"
+
+# Rule: whoever invited someone who stopped is told once, after nine days.
+
+Scenario: An invited newbie stopped nine days ago
   Given these "r_invites":
   | email | inviter | code   | invited    | invitee |*
   | d@    | .ZZE    | codeD1 | %today-11d | .ZZD    |
   And member ".ZZD" has done step "signup agree"
   When cron runs "tickle"
-  Then we notice "do step one|sign in|daily messages" to member ".ZZD"
-  And we notice "invitee slow" to member ".ZZE" with subs:
-  | fullName | elapsed | step     |*
-  | Dee Four |       9 | verifyid |
-  
-Scenario: A newbie has taken some steps but not all
-  Given member ".ZZA" has done step "signup verifyid agree preferences verifyemail"
-  When cron runs "tickle"
-  Then we notice "take another step|sign in|daily messages" to member ".ZZA"
+  Then we notice "invitee slow" to member ".ZZE" with subs:
+  | fullName | elapsed | step                 |*
+  | Dee Four |       9 | Verify your identity |
+  And we do not notice to member ".ZZD"
 
-#Scenario: A newbie is on the verify step
-#  Given member ".ZZA" has done step "sign contact donate proxies prefs photo connect"
-#  And member ".ZZB" has done step "sign contact donate proxies prefs photo connect"
-#  And member ".ZZD" has done step "sign contact donate proxies prefs photo connect"
-#  When cron runs "tickle"
-#  Then we notice "call bank|sign in" to member ".ZZB" with subs:
-#  | when                       |*
-#  | tomorrow (how about 10am?) |
-#  And we notice "call bank|sign in" to member ".ZZD" with subs:
-#  | when                      |*
-#  | today between 9am and 4pm |
-#  And we notice "gift sent" to member ".ZZA" with subs:
-#  | amount | rewardAmount |*
-#  |    $10 |        $0.50 |
+Scenario: An invited newbie stopped more than nine days ago
+  Given these "r_invites":
+  | email | inviter | code   | invited    | invitee |*
+  | d@    | .ZZE    | codeD1 | %today-24d | .ZZD    |
+  And members have:
+  | uid  | access     |*
+  | .ZZD | %today-22d |
+  When cron runs "tickle"
+  Then we do not notice to member ".ZZE"
+
+# Rule: staff are reminded of a member who is ready to be activated until they are.
+
+Scenario: A member waits to be activated
+  Given members have:
+  | uid  | flags  | access     |*
+  | .ZZD | member | %today-22d |
+  When cron runs "tickle"
+  Then we tell admin "activate account" with subs:
+  | uid  |*
+  | .ZZD |
+  And we do not notice to member ".ZZD"
+
+# Rule: a nonmember who was invited is reminded, and so is the inviter.
 
 Scenario: A nonmember has not accepted the invitation
   Given these "r_invites":

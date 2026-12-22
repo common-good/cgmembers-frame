@@ -840,3 +840,14 @@ function techIsAlertedAboutMember($msg, $id) {
   r\tellTech($msg, [], t\uid($id));
   return TRUE;
 }
+
+/**
+ * member (ARG) has a notice linking to (ARG)
+ *
+ * in: TEST tickle ANewbieStoppedTwoDaysAgo
+ */
+function memberHasANoticeLinkingTo($id, $page) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  $msgs = db\col('message', 'r_notices', 'uid=:uid AND NOT sent', ['uid' => t\uid($id)]);
+  return strhas(join(' ', $msgs), '<a href="' . BASE_URL . "/$page\">") ?: t\output('No such link in: ' . pr($msgs));
+}
