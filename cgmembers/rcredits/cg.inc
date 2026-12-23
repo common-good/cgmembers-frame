@@ -61,6 +61,18 @@ function access($perms = NULL) {
 function adminPerm($perm) {return preg_match('/^adm[A-Z]/', $perm);}
 
 /**
+ * Tell whether the PHP window (which runs any code) exists here for the current account: for anyone on a developer's own machine, and
+ * on beta for PHP_WINDOW_QID alone, who also needs the code permission. The server is known by its install folder and the request's
+ * address, not by a setting, so no admin can open the window from the web.
+ * @param string $server: (tests only) the server to answer for, instead of this one
+ */
+function phpWindowOk($server = '') {
+  global $mya;
+  if (!$server) $server = SERVER_ENV ?: (isLOCAL ? 'local' : '');
+  return $server == 'local' or ($server == 'beta' and $mya and $mya->agentId == r\qo(PHP_WINDOW_QID)->id and $mya->admCode);
+}
+
+/**
  * Save a record in the given table, in the appropriate regional section of the id field's number space.
  * @param string $table: table to save in (users or u_relations)
  * @param string $idField: name of record ID field (uid or reid)

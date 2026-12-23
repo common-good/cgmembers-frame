@@ -85,7 +85,7 @@ function handleError($level, $msg, $file, $line, $trace = NULL) {
   $msg = preg_replace('/[^\x0A\x20-\x7E]/','', $msg);
   $msg = t('<b>%title: </b>%msg<br> - line %line in %file' . "<br>\n", compact(ray('title msg line file')));
   u\loga($title, $msg);
-  $devPhpPage = (!isPRODUCTION and $channel == TX_WEB and basename($_SERVER['REQUEST_URI']) == 'php');
+  $devPhpPage = (isLOCAL and !isPRODUCTION and $channel == TX_WEB and basename($_SERVER['REQUEST_URI']) == 'php');
 
   if (empty($trace) or !rayhas($trace, 0)) $trace = debug_backtrace() ?: []; // !rayhas is for PHP before 8.0 (context param)
   $traceMsg = [];

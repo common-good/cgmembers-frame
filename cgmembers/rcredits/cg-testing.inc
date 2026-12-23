@@ -2474,20 +2474,25 @@ function crashReportWent($how, $to) {
 }
 
 /**
- * Check who may use the PHP window when the server is not a local machine.
- * @param array $list: rows of who (account id, or "super" for the superAdmin) and open (yes or no)
+ * Check who gets the PHP window, and its menu item, on each server.
+ * @param array $list: rows of who (account id, "super" for the superAdmin, or "nobody"), agent (account id of who is signed in, if not
+ *   the account itself) and one column for each server (yes or no)
  */
 function phpWindowOpenTo($list) {
   global $mya;
-  include_once R_ROOT . '/forms/php.inc';
+  include_once R_ROOT . '/cg-menu.inc';
   $mya0 = $mya;
+  $res = TRUE;
   foreach ($list as $row) {
-    $mya = $row['who'] == 'super' ? r\acct(UID_SUPER) : t\acct($row['who']);
-    $res = t\eq("PHP window open to $row[who]", $row['open'], w\phpWindowOk(FALSE) ? 'yes' : 'no');
-    if ($res !== TRUE) {$mya = $mya0; return $res;}
+    list ($who, $agent) = [$row['who'], $row['agent']];
+    $mya = $who == 'nobody' ? NULL : ($who == 'super' ? r\acct(UID_SUPER) : r\acct(\fullQid($who), \fullQid($agent)));
+    foreach (array_diff_key((array) $row, ray('who agent', '', '')) as $server => $open) {
+      $got = [r\phpWindowOk($server), isset(r\menu('sadmin', $server)['sadmin/php'])];
+      foreach ($got as $i => $ok) if ($res === TRUE) $res = t\eq(($i ? 'PHP menu item' : 'PHP window') . " on $server for $who/$agent", $open, $ok ? 'yes' : 'no');
+    }
   }
   $mya = $mya0;
-  return TRUE;
+  return $res;
 }
 
 /**
