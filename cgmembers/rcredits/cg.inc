@@ -350,7 +350,12 @@ function rMail($index, $to0, $subs = [], $reply0 = NULL, $attachment = NULL) {
   $erInfo .= ':<br>' . strtr($body, $testSubs);
 
   if (!isPRODUCTION and !isDEMO) { // make sure we never send rogue emails from test server with real data
-    t\output('Actual (in rMail) ' . pr($erInfo), 'email'); // output whether or not testing
+    if (!KEEPS_EMAIL or test()) t\output('Actual (in rMail) ' . pr($erInfo), 'email');
+    if (KEEPS_EMAIL) {
+      require_once R_ROOT . '/cg-kept-email.inc';
+      $also = (nn($jA) and $index != 'tell-staff' and $jA->email) ? eAddr([$jA->email => $jA->fullName]) : ''; // the joint partner's copy
+      r\keepEmail(['to' => eAddr($to), 'cc' => eAddr(nn($cc)), 'also' => $also, 'reply' => eAddr($reply), 'subject' => $subject, 'body' => $body, 'files' => array_map('basename', array_filter((array) $attachment))]);
+    }
     if (isDEV or !in($toEmailSimple, [R_ADMIN_EMAIL, TECH_EMAIL, SUPPORT_EMAIL])) return TRUE; // allow staff emails from non-production servers
   }
 
@@ -470,7 +475,6 @@ function tellTech($index, $subs = [], $uid = NULL, $attachment = NULL) {return t
 function tellStaff($tech, $index, $subs, $uid, $attachment) {
   global $mya, $channel, $tellingAdmin;
   
-/**/  if (isDEV and !test() and $channel == TX_WEB) return debug(['tellingStaff' => $index] + $subs + compact('uid'));
   if (nn($tellingAdmin, 0) >= 2) return FALSE; // don't loop (for example because log file is missing or email fails)
   $tellingAdmin = nn($tellingAdmin, 0) + 1;
 

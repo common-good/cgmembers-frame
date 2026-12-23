@@ -205,6 +205,8 @@ function menu($submenu = '') {
     'sadmin/merge-accounts' => ['call', t('Merge Accounts'), 'MergeAccts', 'admDeleteAcct'],
     'sadmin/our-accounts' => ['call', t('Our Accounts'), 'OurAccounts', 'admRegion admSeeAccts'],
 
+    'show-email' => (KEEPS_EMAIL and CGPAY_URL) ? ['norm', t('Show email'), '', ANY, 'showEmail'] : NULL, // the emails test and dev would have sent
+
     'signout' => ['norm', t('Sign out'), '', 'signedIn', 'signout'],
     'signin' => ['norm', t('Sign in'), 'Signin 1', '-signedIn'],
 //    'signin' => ['call', 'Sign in', 'Signin', ANY],
@@ -272,6 +274,7 @@ function menu($submenu = '') {
     'cgpay/identity' => ['call', 'CGPay Identity', '', ANY, 'cgpayIdentity'], // server-to-server: store app token -> the scanned account's name, location and limit
     'cgpay/close' => ['call', 'CGPay Close', '', ANY, 'cgpayClose'], // server-to-server: a member closes the account (store app token, website session or emailed link)
     'cgpay/close-link' => ['call', 'CGPay Close Link', '', ANY, 'cgpayCloseLink'], // server-to-server: email a link to the close-account page
+    'cgpay/emails' => KEEPS_EMAIL ? ['call', 'CGPay Emails', '', ANY, 'cgpayEmails'] : NULL, // server-to-server: the emails test and dev would have sent (node's Show email page)
     'cgpay/feedback' => ['call', 'CGPay Feedback', '', ANY, 'cgpayFeedback'], // server-to-server: a member's feedback from the store app (token, with the app's log) or node's website form (uid)
     'cgpay/photo' => ['call', 'CGPay Photo', '', ANY, 'cgpayPhoto'], // server-to-server: store app token -> the scanned account's photo
     'cgpay/trust' => ['call', 'CGPay Trust', '', ANY, 'cgpayTrust'], // server-to-server: whether the member trusts a browser (its device key), after trusting it or not

@@ -1871,3 +1871,44 @@ function sessionActsForAccount($sid, $id) {
  * in: MAKE cgpaypay Setup
  */
 function selling($selling) {return t\selling($selling);}
+
+/**
+ * no emails were kept
+ *
+ * in: MAKE cgpayemails Setup
+ */
+function noEmailsWereKept() {return t\clearKeptEmails();}
+
+/**
+ * the newest of (ARG) emails has: (ARG)
+ *
+ * in: TEST cgpayemails AMemberAsksForAPasswordResetCode
+ *     TEST cgpayemails TheNewestMessageComesFirst
+ *     TEST cgpayemails AnAlertToTheStaffIsKeptToo
+ *     TEST cgpayemails ManyMessagesAreKept
+ */
+function theNewestOfEmailsHas($n, $want) {return t\newestEmail($n, $want[0]);}
+
+/**
+ * (ARG) emails are kept
+ *
+ * in: MAKE cgpayemails ManyMessagesAreKept
+ */
+function emailsAreKept($n) {return t\keepEmails($n);}
+
+/**
+ * (ARG) emails remain
+ *
+ * in: TEST cgpayemails ManyMessagesAreKept
+ */
+function emailsRemain($n) {return t\eq('emails kept', (int) $n, count(r\keptEmailFiles()));}
+
+/**
+ * email is kept as follows: (ARG)
+ *
+ * in: TEST cgpayemails AServerThatIsNotTestOrDevKeepsNoEmail
+ */
+function emailIsKeptAsFollows($rows) {
+  foreach ($rows as $row) if (!t\eq("email kept at stage $row[stage] in folder $row[folder]", $row['kept'], \keepsEmail($row['stage'], $row['folder']) ? 'yes' : 'no')) return FALSE;
+  return TRUE;
+}
