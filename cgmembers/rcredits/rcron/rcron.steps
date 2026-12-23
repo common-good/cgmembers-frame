@@ -359,7 +359,7 @@ function oftennessWorks() {
  *
  * in: TEST tickle ANonmemberHasNotAcceptedTheInvitationFromANotyetactiveMember
  */
-function weDoNotNoticeToMember($id) {return !t\notice([], $id);}
+function weDoNotNoticeToMember($id) {return t\noNotice($id);}
 
 /**
  * we do not email (ARG)
@@ -367,7 +367,7 @@ function weDoNotNoticeToMember($id) {return !t\notice([], $id);}
  * in: TEST tickle ANonmemberHasNotAcceptedTheInvitationFromANotyetactiveMember
  *     TEST legacyuse LaterWeeksWithNoDevicesSendNothing
  */
-function weDoNotEmail($email) {return t\noEmailTo($email);}
+function weDoNotEmail($email) {return t\noSuchEmail('', $email);}
 
 /**
  * we message (ARG) to member (ARG) with subs: (ARG)

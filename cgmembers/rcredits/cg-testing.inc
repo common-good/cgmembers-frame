@@ -1177,13 +1177,26 @@ function staffEmails($topic, $fld = NULL) {
 }
 
 /**
- * Say whether any such email has been sent to the specified address.
+ * Say whether nothing was sent to the given account or address in this test: no email with the given index, or none at all if it is empty.
+ * What the email says does not matter: findEmail() is FALSE for one whose parameters are not given, so it cannot tell.
  */
-function noSuchEmail($index, $email) {
+function noSuchEmail($index, $to) {
   global $testOnly; if (!$testOnly) return FALSE;
-  return !findEmail($index, $email, []);
-  //  $subject = strtr($GLOBALS['emailSubjects'][$index], $esubs);
-  //  $pattern = strtr('%"index":"INDEX","email":"EMAIL"%', ray('INDEX EMAIL', $index, $email));
+  $to = strhas($to, '@') ? fixEmail($to) : r\acct(t\uid($to))->email;
+  foreach (nn($GLOBALS['testEmails']) ?: [] as $one) {
+    $email = is_array($one['toEmail']) ? key($one['toEmail']) : $one['toEmail'];
+    if ((!$index or $one['index'] == $index) and fixEmail($email) == $to) return t\output("Sent \"$one[index]\" to $to: " . pr($one['subs']));
+  }
+  return TRUE;
+}
+
+/**
+ * Say whether the member has no notices waiting.
+ */
+function noNotice($id) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  $msgs = db\col('message', 'r_notices', 'uid=:uid AND NOT sent', ['uid' => uid($id)]);
+  return $msgs ? t\output("GOT notice to $id: " . join(' | ', $msgs)) : TRUE;
 }
 
 /**
@@ -1290,18 +1303,6 @@ function emailReplyTo($index, $email, $want) {
     if ($one['index'] == $index and fixEmail($to) == $email) return eq('reply', strtolower($want), strtolower(preg_match_all('/<([^>]*)>/', $one['reply'], $m) ? join(', ', $m[1]) : $one['reply']));
   }
   return output("no \"$index\" email to $email");
-}
-
-/**
- * Say whether any email was sent to the given address.
- * @return FALSE if any email was sent, else TRUE.
- */
-function noEmailTo($email) {
-  global $testOnly; if (!$testOnly) return FALSE;
-  global $testEmails;
-
-  if (nn($testEmails)) foreach ($testEmails as $one) if ($one['toEmail'] == $email) return FALSE;
-  return TRUE;
 }
 
 /**
