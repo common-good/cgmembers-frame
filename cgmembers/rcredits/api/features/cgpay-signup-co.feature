@@ -52,6 +52,45 @@ Scenario: A member gives the company a legal name with odd spacing
   | uid  | fullName | legalName      |*
   | .AAA | New Co   | New Co Limited |
 
+# Rule: the company's email check is skipped only when the address is the manager's own, already verified one
+
+Scenario: A member gives the company their own verified email address
+  Given member ".ZPA" has "person" steps done: "signup verifyemail"
+  When cgpay posts "signup-co" with:
+  | ssid   | coType | fullName | email | zip   | phone        | selling | sellCG | founded    | federalId  | agreementAccepted |*
+  | %sessA | 3      | New Co   | A@    | 01004 | 413-253-0004 | Fish    | 1      | 2020-01-15 | 04-3849283 | 1                 |
+  Then we reply "ok" with JSON values:
+  | url |*1
+  | ?   |
+  And member ".AAA" steps left "fund contact donate company"
+  And no email has "verify-co"
+
+Scenario: A member gives the company another email address
+  Given member ".ZPA" has "person" steps done: "signup verifyemail"
+  When cgpay posts "signup-co" with:
+  | ssid   | coType | fullName | email | zip   | phone        | selling | sellCG | founded    | federalId  | agreementAccepted |*
+  | %sessA | 3      | New Co   | d@    | 01004 | 413-253-0004 | Fish    | 1      | 2020-01-15 | 04-3849283 | 1                 |
+  Then we reply "ok" with JSON values:
+  | url |*1
+  | ?   |
+  And member ".AAA" steps left "fund contact donate company verifyemail"
+  And we email "verify-co" to member "d@" with subs:
+  | fullName | qid    | site      | code | pwMsg      |*
+  | New Co   | NEWAAA | %BASE_URL | ?    | co nonpass |
+
+Scenario: A member whose own email address is not verified gives it to the company
+  Given member ".ZPA" has "person" steps done: "signup"
+  When cgpay posts "signup-co" with:
+  | ssid   | coType | fullName | email | zip   | phone        | selling | sellCG | founded    | federalId  | agreementAccepted |*
+  | %sessA | 3      | New Co   | a@    | 01004 | 413-253-0004 | Fish    | 1      | 2020-01-15 | 04-3849283 | 1                 |
+  Then we reply "ok" with JSON values:
+  | url |*1
+  | ?   |
+  And member ".AAA" steps left "fund contact donate company verifyemail"
+  And we email "verify-co" to member "a@" with subs:
+  | fullName | qid    | site      | code | pwMsg      |*
+  | New Co   | NEWAAA | %BASE_URL | ?    | co nonpass |
+
 # Rule: an administrator who may help with signup opens a company account for a member, who then manages it
 
 Scenario: An administrator opens a company account for a member
