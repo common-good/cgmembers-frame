@@ -201,11 +201,12 @@ Scenario: A member clicks Get a Vote
   Given member ".ZZB" has "card" steps done: "all"
   Then member ".ZZB" steps left ""
   When member ".ZZB" visits page "scraps/vote"
-  Then we show "Backing Promise"  
+  Then we redirect offsite to "/settings/backing"
   And member ".ZZB" steps left "backing work invite proxies"
   
 Scenario: A member sets backing  
-  Given member ".ZZB" has "vote" steps done: ""
+  Given the node app is off
+  And member ".ZZB" has "vote" steps done: ""
   When member ".ZZB" completes form "settings/backing" with values:
   | amtChoice |*
   |       100 |
