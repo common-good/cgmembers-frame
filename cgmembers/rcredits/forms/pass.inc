@@ -29,6 +29,18 @@ function formPass_validate($form, &$sta) {
   $sta['input']['uid'] = $uid;
 }
 
+function emailCheckLeft($a) {return in_array('verifyemail', $a->stepsLeft());}
+
+/**
+ * Email the account the link that verifies its email address, with a new one-time code.
+ * @return the code
+ */
+function tellVerify($a) {
+  $pwMsg = $a->co ? tr('co nonpass') : '';
+  $a->tell($a->co ? 'verify-co' : 'verify', ray('qid code pwMsg', $a->co ? $a->qid : $a->mainQid, $code = $a->oneTimePass(), $pwMsg));
+  return $code;
+}
+
 /**
  * Handle request to reset password or resend verification email
  * @param string $goto: where to redirect (defaults to empty page if resetting password)
@@ -41,13 +53,10 @@ function formPass_submit($form, &$sta, $goto = '') {
   $a = r\acct($uid); // defaults to current account when called from formResend_submit (without uid)
   $qid = $a->co ? $a->qid : $a->mainQid;
 
-  list ($template, $pwMsg) = $verify
-  ? ($a->co ? ['verify-co', t('Always sign in to your PERSONAL account. Then click your photo to choose the company account.')] : ['verify', ''])
-  : ['password-reset', ''];
-  
-  $code = $a->oneTimePass();
-  
-  $a->tell($template, compact(ray('qid code pwMsg')));
+  if ($verify) {
+    $code = tellVerify($a);
+  } else $a->tell('password-reset', ray('qid code pwMsg', $qid, $code = $a->oneTimePass(), ''));
+
   if (isDEV or (NOT_PRODUCTION and $a->admin)) {
     $page = $goto ?: 'reset';
     say(t('Attention admin: code=%code Link: <a href="%BASE_URL/%page/qid=%qid&code=%code&verify=%verify">reset</a>', compact(ray('page qid code verify'))));

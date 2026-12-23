@@ -9,8 +9,10 @@ use CG\Db as db;
 /**
  * Give member a chance to sign the Common Good Agreement. (agreement revised 2/5/2019)
  */
-function formAgreement($form, &$sta) {
+function formAgreement($form, &$sta, $urlArgs = '') {
   global $mya;
+  extract(just('read', $urlArgs, ''));
+  if (!$read and $mya and in_array('agree', $mya->stepsLeft()) and $url = w\nodeUrl()) return w\go("$url/community/agreement"); // node's step links here (read=1) for the text
   $title = t('%PROJECT Agreement');
 
   if (!$mya) {
@@ -83,5 +85,5 @@ function formAgreement_submit($form, &$sta) {
   $aa = ($mya->admHelpSignup or ($mya->co and $mya->proSe)) ? $mya->helperA : $mya->agentA;
   $signedBy = $aa->fullName;
   $mya->update($info = compact('signed', 'signedBy'));
-  return w\goNextStep('signup');
+  return w\goNextStep('agree');
 }
