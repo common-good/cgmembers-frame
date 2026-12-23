@@ -78,30 +78,36 @@ X
 }
   
 function formSignupCo_validate($form, &$sta) {
-  global $mya;
-  
-  extract(u\normalizeCase(just('fullName legalName', $sta['input'], NULL)));
-  extract(just('zip phone email selling federalId founded', $sta['input']));
+  if (!$bad = coBad($sta['input'])) return;
+  return $bad[1] ? say($bad[0], ['field' => $bad[1]], $bad[1]) : softErr($bad[0]);
+}
+
+/**
+ * Check a company form's answers and standardize them in place. Return FALSE if they are fine, else [what is wrong, the field ('' for the application as a whole)].
+ */
+function coBad(&$info) {
+  extract(u\normalizeCase(just('fullName legalName', $info, NULL)));
+  extract(just('zip phone email selling federalId founded', $info));
 
   foreach (ray('fullName legalName') as $field) if ($field != 'legalName' or $$field) {
     $$field = trim(str_replace('  ', ' ', u\normalizeCase(nn($$field))));
-    if ($err = u\badName($$field)) return say($err, compact('field'), $field);
+    if ($err = u\badName($$field)) return [$err, $field];
   }
   if (r\isCriminal($fullName, TRUE) or r\isCriminal($legalName, TRUE)) {
-    r\tellAdmin(t('New potential member flagged as criminal'), $sta['input']);
-    return softErr(t('There is a problem with your account application. Please contact our support staff at %CGF_PHONE.'));
+    r\tellAdmin(t('New potential member flagged as criminal'), $info);
+    return [t('There is a problem with your account application. Please contact our support staff at %CGF_PHONE.'), ''];
   }
 
+  if ($err = u\badEin($federalId, TRUE)) return [$err, 'federalId'];
+  if ($err = u\badDob($founded, TRUE)) return [$err, 'founded'];
 
-  if ($err = u\badEin($federalId, TRUE)) return say($err, 'federalId');
-  if ($err = u\badDob($founded, TRUE)) return say($err, 'founded');
-
-  if ($err = u\badZip($zip)) return say($err, 'zip');
-  if ($err = u\badPhone($phone)) return say($err, 'phone');
-  if (!emailOkay($email, TRUE, NULL)) return;
-  if ($err = zBadSelling($selling)) return say($err, 'selling');
+  if ($err = u\badZip($zip)) return [$err, 'zip'];
+  if ($err = u\badPhone($phone)) return [$err, 'phone'];
+  if (!emailOkay($email, TRUE, NULL, TRUE)) return ['bad email', 'email'];
+  if ($err = zBadSelling($selling)) return [$err, 'selling'];
   
-  u\preray(compact(ray('fullName zip phone email selling federalId founded')), $sta['input']); // fix formatting and add name
+  u\preray(compact(ray('fullName legalName zip phone email selling federalId founded')), $info); // fix formatting and add name
+  return FALSE;
 }
   
 function formSignupCo_submit($form, &$sta) {

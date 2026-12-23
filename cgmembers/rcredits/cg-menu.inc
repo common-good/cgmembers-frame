@@ -258,6 +258,7 @@ function menu($submenu = '') {
     'cgpay/reset-complete' => ['call', 'CGPay Reset Complete', '', ANY, 'cgpayResetComplete'], // server-to-server: SvelteKit cgpay password reset -- set the new password after node verified the code
     'cgpay/signup' => ['call', 'CGPay Signup', '', ANY, 'cgpaySignup'], // server-to-server: SvelteKit cgpay signup flow -- create unverified account + email verification code
     'cgpay/signup-verify' => ['call', 'CGPay Signup Verify', '', ANY, 'cgpaySignupVerify'], // server-to-server: SvelteKit cgpay signup flow -- confirm code + set password + create session
+    'cgpay/signup-co' => ['call', 'CGPay Signup Co', '', ANY, 'cgpaySignupCo'], // server-to-server: node's company form -- make a signed-in member's company, or seal a visitor's answers for signup
     'cgpay/signin' => ['call', 'CGPay Signin', '', ANY, 'cgpaySignin'], // server-to-server: store app token sign-in, step 1 (password; MFA handle or token)
     'cgpay/mfa' => ['call', 'CGPay MFA', '', ANY, 'cgpayMfa'], // server-to-server: store app token sign-in, step 2 (emailed passcode)
     'cgpay/demo' => ['call', 'CGPay Demo', '', ANY, 'cgpayDemo'], // server-to-server: store app demo sign-in (a fresh demo account; demo only)
