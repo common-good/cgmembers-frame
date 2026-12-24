@@ -2517,3 +2517,28 @@ function okPasswords($list) {
   }
   return TRUE;
 }
+
+function clearKeptEmails() {
+  require_once R_ROOT . '/cg-kept-email.inc';
+  foreach (r\keptEmailFiles() as $f) unlink($f);
+  return TRUE;
+}
+
+/**
+ * Keep $n messages, with subjects zz1, zz2, ...
+ */
+function keepEmails($n) {
+  require_once R_ROOT . '/cg-kept-email.inc';
+  for ($i = 1; $i <= $n; $i++) r\keepEmail(['to' => 'Bea Two', 'subject' => "zz$i"]);
+  return TRUE;
+}
+
+/**
+ * Check how many messages the "emails" endpoint replied with, and that the first has each text in $want (field => part of its value).
+ */
+function newestEmail($n, $want) {
+  $got = nni(json_decode(t\getExitMsg(), TRUE) ?: [], 'emails', []);
+  if (!t\eq('emails in the reply', (int) $n, \count($got))) return FALSE;
+  foreach ($want as $k => $v) if (!strhas(nni($got[0], $k, ''), $v)) return t\output("The newest email has no $v in $k: " . pr($got[0]));
+  return TRUE;
+}
