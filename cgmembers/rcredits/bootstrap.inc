@@ -660,7 +660,7 @@ function exitJust($s = '', $status = X_GOT, $toLog = NULL) {
   }
 
   if (test()) {
-    t\output("exiting ($status) with: " . pr($s));
+    t\output("exiting ($status) with: " . str_replace('=', '&#61;', htmlspecialchars(pr($s)))); // else HTML in the reply trips sanitizePage()
     $logid = t\logRec('exit', "%$status: $s");
     return NULL;
   }
