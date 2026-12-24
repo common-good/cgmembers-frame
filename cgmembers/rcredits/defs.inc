@@ -263,6 +263,7 @@ const DOLLAR_POOL = 1; // uid of dollar pool account
 const AGGREGATE_MIN = 1; // minimum number of members to show aggregate data
 
 const UID_SUPER = 1; // uid of superAdmin account
+const PHP_WINDOW_QID = 'NEWAAA'; // the only account that gets the PHP window on beta (see phpWindowOk)
 const UID_PLACEHOLDER1 = 2; // uid of first placeholder
 const UID_PLACEHOLDER2 = 3; // uid of second placeholder
 const UID_REGULARS = 128; // Recurring Donations
