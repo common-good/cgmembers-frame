@@ -56,6 +56,8 @@ function extraSetup() {
  *     MAKE cats Setup
  *     MAKE staffalerts Setup
  *     MAKE super Setup
+ *     MAKE super ThePHPWindowIsOnlyForLocalMachinesAndOneAccountOnBeta
+ *     MAKE super TheAccountWithThePHPWindowOnBetaLosesItWithItsCodePermission
  *     MAKE changes Setup
  *     MAKE 1099s Setup
  *     MAKE checks Setup
@@ -188,7 +190,7 @@ function with($content) {return t\weShow($content);}
  *     MAKE staffalerts Setup
  *     TEST staffalerts StaffDismissAnAlert
  *     MAKE super AnAdminPrintsChecks
- *     MAKE super ThePHPWindowIsForLocalMachinesAndForAdminsWithTheCodePermission
+ *     MAKE super ThePHPWindowIsOnlyForLocalMachinesAndOneAccountOnBeta
  *     MAKE changes Setup
  *     MAKE 1099s Setup
  *     MAKE checks Setup
@@ -550,11 +552,12 @@ function variableIsSet($name) {return t\variableIsSet($name, TRUE);}
 function variableIsNotSet($name) {return t\variableIsSet($name, FALSE);}
 
 /**
- * the PHP window, away from a local machine, is open to: (ARG)
+ * the PHP window is open to: (ARG)
  *
- * in: TEST super ThePHPWindowIsForLocalMachinesAndForAdminsWithTheCodePermission
+ * in: TEST super ThePHPWindowIsOnlyForLocalMachinesAndOneAccountOnBeta
+ *     TEST super TheAccountWithThePHPWindowOnBetaLosesItWithItsCodePermission
  */
-function thePHPWindowAwayFromALocalMachineIsOpenTo($list) {return t\phpWindowOpenTo($list);}
+function thePHPWindowIsOpenTo($list) {return t\phpWindowOpenTo($list);}
 
 /**
  * these passwords are strong enough for an admin: (ARG)

@@ -12,9 +12,10 @@ use CG\Util as u;
 /**
  * Return the menu.
  * @param string $submenu: (optional) a subsection of the menu structure to return RAW (unprocessed)
+ * @param string $server: (tests only) the server to answer for, instead of this one
  * @see r\access()
  */
-function menu($submenu = '') {
+function menu($submenu = '', $server = '') {
   $items = array(
     'dashboard' => ['norm', t('Dashboard'), 'Dashboard', 'read'],
 
@@ -175,7 +176,7 @@ function menu($submenu = '') {
     'sadmin/focuses' => ['sub', t('Focuses'), 'Focuses 2', 'admPrintChecks'],
 //    'sadmin/sms' => ['sub', t('Test SMS'), 'SMS', 'admCode'],
     'sadmin/handy' => ['sub', t('Handy'), 'Handy', 'admCode'],
-    'sadmin/php' => ['sub', t('PHP'), 'Php 2', isLOCAL ? ANY : 'admCode'],
+    'sadmin/php' => (!$submenu or r\phpWindowOk($server)) ? ['sub', t('PHP'), 'Php 2', isLOCAL ? ANY : 'admCode'] : NULL, // route the path everywhere, since beta and main share the menu table: formPhp refuses it where phpWindowOk() does
 
     'sadmin/check-sanity' => ['call', 'Check database consistency', '0', 'admCode', 'checkSanity'],
     'sadmin/set-cats' => ['call', t('Set Accounting Categories'), 'SetCats', 'admEditTx'],
@@ -294,7 +295,7 @@ function menu($submenu = '') {
 
   foreach ($items as $k => $v) {
     if ($submenu) {
-      if (u\starts($k, "$submenu/")) $menu[$k] = $v;
+      if ($v and u\starts($k, "$submenu/")) $menu[$k] = $v;
     } elseif ($v) $menu[$k] = makeMenuItem($k, $v);
   }
 

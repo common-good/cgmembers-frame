@@ -44,15 +44,30 @@ Scenario: An admin tries to do an admin thing with insufficient permissions
 
 Scenario: A superAdmin grants super permission to another admin
 
-Scenario: The PHP window is for local machines and for admins with the code permission
-  Given these "admins":
+Scenario: The PHP window is only for local machines and one account on beta
+  Given members:
+  | uid  | fullName  | flags              |*
+  | .AAA | Wil Tech  | ok,confirmed,admin |
+  And these "admins":
   | uid  | vKeyE     | can  |*
   | .ZZA | DEV_VKEYE | code |
-  Then the PHP window, away from a local machine, is open to:
-  | who   | open |*
-  | .ZZA  | yes  |
-  | .ZZB  | no   |
-  | super | no   |
+  | .AAA | DEV_VKEYE | code |
+  Then the PHP window is open to:
+  | who    | agent | local | beta | main | test | dev | staging | demo |*
+  | .AAA   |       | yes   | yes  | no   | no   | no  | no      | no   |
+  | .ZZA   |       | yes   | no   | no   | no   | no  | no      | no   |
+  | .ZZB   |       | yes   | no   | no   | no   | no  | no      | no   |
+  | .AAA   | .ZZA  | yes   | no   | no   | no   | no  | no      | no   |
+  | super  |       | yes   | no   | no   | no   | no  | no      | no   |
+  | nobody |       | yes   | no   | no   | no   | no  | no      | no   |
+
+Scenario: The account with the PHP window on beta loses it with its code permission
+  Given members:
+  | uid  | fullName  | flags              |*
+  | .AAA | Wil Tech  | ok,confirmed,admin |
+  Then the PHP window is open to:
+  | who  | agent | local | beta |*
+  | .AAA |       | yes   | no   |
 
 Scenario: An administrator password must score higher than a member's
   Then these passwords are strong enough for an admin:

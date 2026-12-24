@@ -39,6 +39,7 @@ define('isSTAGE', $stage == 'staging');
 define('isPRODUCTION', $stage == 'main'); // this includes beta, which symlinks main's config.json
 define('REAL_CARDS', !isDEMO); // every server but demo shows real (RC2.ME) cards, so the store app takes a test card as "switch to demo"
 define('isLOCAL', in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1']) and in_array($_SERVER['HTTP_HOST'] ?? '', ['localhost', '127.0.0.1']) and empty($_SERVER['HTTP_X_FORWARDED_FOR'])); // a developer's own machine, never an online server
+define('SERVER_ENV', preg_match('#^/home/(test|dev|staging|demo|main|beta)/cg/#', R_ROOT, $m) ? $m[1] : ''); // which online env this code is installed as, by its folder ('' on a developer's machine)
 
 define('SOCKET_PORT', (int) config('appSocketPort', 8081)); // switchboard's public TLS port, which installed legacy apps reach directly; 0 = none (envs that share a server need different ones)
 define('SOCKET_LOCAL_PORT', (int) config('appSocketLocalPort', 0)); // switchboard's plain port on 127.0.0.1, behind nginx's wss://<host>/app-socket; 0 = none
@@ -261,6 +262,7 @@ const DOLLAR_POOL = 1; // uid of dollar pool account
 const AGGREGATE_MIN = 1; // minimum number of members to show aggregate data
 
 const UID_SUPER = 1; // uid of superAdmin account
+const PHP_WINDOW_QID = 'NEWAAA'; // the only account that gets the PHP window on beta (see phpWindowOk)
 const UID_PLACEHOLDER1 = 2; // uid of first placeholder
 const UID_PLACEHOLDER2 = 3; // uid of second placeholder
 const UID_REGULARS = 128; // Recurring Donations
