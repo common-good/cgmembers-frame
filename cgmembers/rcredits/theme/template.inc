@@ -164,6 +164,7 @@ function rcredits_links($variables) {
     extract($item, EXTR_PREFIX_ALL, 'm'); // get title and href
 
     $id = "menu-$m_href";
+    $tid = 'menu-' . strtr($m_href, '/', '-'); // as in subMenuHtml
     $class = 'topmenu';
     if ($i == 1) $class .= ' first';
     if ($i == $num_links) $class .= ' last';
@@ -174,10 +175,10 @@ function rcredits_links($variables) {
       $menu = w\subMenuRaw($m_href);
       $link = <<<EOF
       <div class="popmenu">$menu</div>
-      <a href="#" data-toggle="popover" data-html="true" data-trigger="manual" data-animation="false" data-testid="$id">$m_title</a>
+      <a href="#" data-toggle="popover" data-html="true" data-trigger="manual" data-animation="false" data-testid="$tid">$m_title</a>
 EOF;
 //      <a href="#" data-toggle="popover" data-html="true" data-trigger="manual" data-animation="false" onclick="jQuery('.submenu a').not(jQuery(this)).popover('hide'); jQuery(this).popover('toggle');">$m_title</a>
-    } else $link = spinLink("/$m_href", $m_title, "$id-link", '', '', ['data-testid' => $id]); // the '' args are important
+    } else $link = spinLink("/$m_href", $m_title, "$id-link", '', '', ['data-testid' => $tid]); // the '' args are important
 
     $menuLinks .= "<li id=\"$id\" class=\"$class\">$link</li>\n";
     $i++;
