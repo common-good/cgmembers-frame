@@ -174,10 +174,10 @@ function rcredits_links($variables) {
       $menu = w\subMenuRaw($m_href);
       $link = <<<EOF
       <div class="popmenu">$menu</div>
-      <a href="#" data-toggle="popover" data-html="true" data-trigger="manual" data-animation="false">$m_title</a>
+      <a href="#" data-toggle="popover" data-html="true" data-trigger="manual" data-animation="false" data-testid="$id">$m_title</a>
 EOF;
 //      <a href="#" data-toggle="popover" data-html="true" data-trigger="manual" data-animation="false" onclick="jQuery('.submenu a').not(jQuery(this)).popover('hide'); jQuery(this).popover('toggle');">$m_title</a>
-    } else $link = spinLink("/$m_href", $m_title, "$id-link", '', ''); // the '' args are important
+    } else $link = spinLink("/$m_href", $m_title, "$id-link", '', '', ['data-testid' => $id]); // the '' args are important
 
     $menuLinks .= "<li id=\"$id\" class=\"$class\">$link</li>\n";
     $i++;
