@@ -380,7 +380,7 @@ function subMenuHtml($menu) {
     </span>
     $detail
 EOF;
-    $list .= spinLink("/$k", $text, '', 'list-group-item', '');
+    $list .= spinLink("/$k", $text, '', 'list-group-item', '', ['data-testid' => 'menu-' . strtr($k, '/', '-')]);
   }
   return $list;
 }
