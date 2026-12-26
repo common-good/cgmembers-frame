@@ -27,7 +27,7 @@ function setupBasicAccounts($withEIN = TRUE) {
   $keys = ray('uid community name fullName email country minimum flags');
   $flags = u\bit(B_CO) | u\bit(B_OK);
   
-  if (isDEV and !isPRODUCTION) db\q('TRUNCATE users'); // !isPRODUCTION is a safety measure
+  if (isDEV and !isPRODUCTION) db\q('DELETE FROM users WHERE uid>=0'); // !isPRODUCTION is a safety measure; the communities (uid<0) stay, with their flags (such as up)
   if (!db\exists('users', 'uid=0')) db\insert('users', ['uid' => 0], 'uid'); // required for signed-out messages (w\say())
   
   $q = db\q('SELECT region,fullName,st,zips,postalAddr,federalId,hasServer FROM r_regions');
@@ -36,7 +36,8 @@ function setupBasicAccounts($withEIN = TRUE) {
     if (!$hasServer) continue;
     //    if (isDEV and !in_array($region, [R_SERVER_ID])) continue; // don't slow the tests down
     if ($uid = db\get('uid', 'users', "name=CONCAT(:region, '.')", compact('region'))) {
-      r\acct($uid)->update(compact(ray('zips flags' . ($withEIN ? ' federalId' : ''))));
+      $serverA = r\acct($uid);
+      $serverA->update(compact(ray('zips' . ($withEIN ? ' federalId' : ''))) + ['flags' => $serverA->flags | $flags]); // keep the bits it has, such as up
     } else {
       $fullName = $fullName ?: db\get('name', 'r_states', 'abbreviation=:st', compact('st'));
       $email = u\shortName($fullName) . '@' . CG_DOMAIN;

@@ -44,3 +44,13 @@ Scenario: Deleted table fields are always the same as the source table fields
 # The menu loads only the file it names for a page, so a function in another file is "not found" unless that file happens to be loaded already.
 Scenario: Every page's function is in the file the menu loads for it
   Then each page's function is in its menu file
+
+# Setting up the basic accounts again (as a DEV server does when it finds no admin account, or "remove test data" elsewhere) must not take a community down
+Scenario: Setting up the basic accounts again leaves the community running
+  Given members have:
+  | uid  | flags    |*
+  | ctty | ok,up,co |
+  When the basic accounts are set up again
+  Then members have:
+  | uid  | flags    |*
+  | ctty | ok,up,co |
