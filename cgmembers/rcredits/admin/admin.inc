@@ -16,8 +16,6 @@ use CG\Web as w;
 use CG\Testing as t;
 use CG\QR as qr;
 
-const ADMIN_PASS_EMAIL = 'wspademan@commongood.earth'; // gets the random password of a new server's admin and of the demo admin (Abe One)
-
 /**
  * Return whether existing accounts may be wiped: only on a developer's own machine (see localDb).
  */
