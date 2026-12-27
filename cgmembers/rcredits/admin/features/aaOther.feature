@@ -44,13 +44,3 @@ Scenario: Deleted table fields are always the same as the source table fields
 # The menu loads only the file it names for a page, so a function in another file is "not found" unless that file happens to be loaded already.
 Scenario: Every page's function is in the file the menu loads for it
   Then each page's function is in its menu file
-
-# With its community down, no account can pay or invoice Common Good. The tests and a new server start with the same basic accounts.
-Scenario: The basic accounts are made from scratch, with the community running
-  Given members have:
-  | uid  | flags |*
-  | ctty | ok,co |
-  When the basic accounts are set up again
-  Then members have:
-  | uid  | flags    |*
-  | ctty | ok,up,co |

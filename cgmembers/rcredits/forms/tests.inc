@@ -14,7 +14,7 @@ include_once R_ROOT . '/cg-testing.inc';
  * Run acceptance tests.
  */
 function formTests($form, &$sta) {
-  if (!isDEV) return;
+  if (!LOCAL_DB) return softErr(t('The tests wipe the database, so they run only on a developer\'s own machine.'));
 
 //  ini_set('memory_limit', '48MB'); // setting this to 48MB or more results in a 500 error or White Screen of Death
   \drupal_get_messages(); // clear messages

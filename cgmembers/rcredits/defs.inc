@@ -40,6 +40,7 @@ define('isPRODUCTION', $stage == 'main'); // this includes beta, which symlinks 
 define('REAL_CARDS', !isDEMO); // every server but demo shows real (RC2.ME) cards, so the store app takes a test card as "switch to demo"
 define('isLOCAL', in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1']) and in_array($_SERVER['HTTP_HOST'] ?? '', ['localhost', '127.0.0.1']) and empty($_SERVER['HTTP_X_FORWARDED_FOR'])); // a developer's own machine, never an online server
 define('SERVER_ENV', preg_match('#^/home/(test|dev|staging|demo|main|beta)/cg/#', R_ROOT, $m) ? $m[1] : ''); // which online env this code is installed as, by its folder ('' on a developer's machine)
+define('LOCAL_DB', localDb(STAGE, SERVER_ENV, $_SERVER)); // only a developer's own database may be wiped
 define('KEEPS_EMAIL', keepsEmail(STAGE, SERVER_ENV)); // test and dev keep their email for Show email instead of sending it
 
 define('SOCKET_PORT', (int) config('appSocketPort', 8081)); // switchboard's public TLS port, which installed legacy apps reach directly; 0 = none (envs that share a server need different ones)
@@ -889,6 +890,18 @@ if (basename('http://localhost/cg/cgmembers/tests') == 'tests') {
   }
   $specialSubs["%can_none"] = $GLOBALS['share permissions'][0];
   $specialSubs['%chk'] = '&#10004;';
+}
+
+/**
+ * Return whether the database is a developer's own, so the tests and "REMOVE test data" may wipe it.
+ * A developer's machine has the same stage as test or dev, so the stage alone cannot tell. All of these must agree: the stage
+ * is test or dev, the code is not in a folder an online server is installed in (SERVER_ENV), and the request comes from the
+ * machine itself, for localhost (on any port) and not through a proxy. So never from the command line (cron).
+ */
+function localDb($stage, $env, $server) {
+  $host = preg_replace('/:\d+$/', '', $server['HTTP_HOST'] ?? '');
+  return (in_array($stage, ['test', 'dev']) and $env === '' and in_array($server['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'])
+    and in_array($host, ['localhost', '127.0.0.1']) and empty($server['HTTP_X_FORWARDED_FOR']));
 }
 
 /**

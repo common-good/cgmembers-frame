@@ -49,6 +49,7 @@ function extraSetup() {
  *     TEST activate AdminActivatesAnAccountThatStillHasThePlaceholderLegalName
  *     TEST activate AdminDeactivatesAnAccount
  *     TEST activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
+ *     MAKE newServer Setup
  *     MAKE irsTin Setup
  *     MAKE changeUid Setup
  *     TEST changeUid AdminMergesTwoPersonalAccounts
@@ -73,6 +74,7 @@ function members($list) {return t\members($list);}
  *
  * in: MAKE aaOther AdminDeletesAnAccount
  *     MAKE aaOther AdminDeletesACompanyAccountFoundedLongAgo
+ *     MAKE newServer AnAdminTriesToRemoveTestDataOnAnOnlineServer
  *     MAKE irsTin AnAdminSeesHowManyMembersAreNotYetChecked
  *     MAKE rules AdminVisitsTheRulesPage
  *     MAKE rules AdminChoosesARuleToEdit
@@ -177,6 +179,7 @@ function with($content) {return t\weShow($content);}
  *     BOTH aaOther AdminDeletesACompanyAccountFoundedLongAgo
  *     MAKE activate Setup
  *     MAKE activate AdminActivatesAnAccountThatManagesACompanySetUpWhileItWaited
+ *     MAKE newServer Setup
  *     MAKE irsTin Setup
  *     MAKE changeUid Setup
  *     TEST changeUid AdminMergesTwoPersonalAccounts
@@ -229,12 +232,14 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
 /**
  * members have: (ARG)
  *
- * in: BOTH aaOther TheBasicAccountsAreMadeFromScratchWithTheCommunityRunning
- *     MAKE activate AdminActivatesAnAccountThatManagesACompanySetUpWhileItWaited
+ * in: MAKE activate AdminActivatesAnAccountThatManagesACompanySetUpWhileItWaited
  *     MAKE activate AdminActivatesAnAccountUnconfirmed
  *     MAKE activate AdminActivatesAnAccountThatStillHasThePlaceholderLegalName
  *     MAKE activate AdminDeactivatesAnAccount
  *     MAKE activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
+ *     MAKE newServer Setup
+ *     TEST newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
+ *     TEST newServer ANewOnlineServerGetsTheSameAccountsAndItsAdminPasswordByEmail
  *     MAKE changes AMemberChangesSomeSettings
  */
 function membersHave($list) {return t\membersHave($list);}
@@ -398,6 +403,7 @@ function memberSubmitsWith($id, $page, $values) {return t\completeForm($id, $pag
  * we say (ARG): (ARG)
  *
  * in: TEST activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
+ *     TEST newServer AnAdminTriesToRemoveTestDataOnAnOnlineServer
  *     TEST irsTin AnAdminQueuesTheMembersNotYetCheckedForTheIRSAPI
  *     TEST changeUid VotingDuplicationPreventsMergingAccounts
  *     TEST cats AdminSetsMostCategoriesAndSendsToQBO
@@ -715,10 +721,104 @@ function theCrashReportShowsOnly($keys) {return t\crashServerShows($keys);}
 /**
  * the basic accounts are set up again
  *
- * in: MAKE aaOther TheBasicAccountsAreMadeFromScratchWithTheCommunityRunning
+ * in: MAKE newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
+ *     MAKE newServer ANewOnlineServerGetsTheSameAccountsAndItsAdminPasswordByEmail
+ *     MAKE newServer SettingUpTheBasicAccountsChangesNothingOnAnOnlineServerWithAccounts
  */
 function theBasicAccountsAreSetUpAgain() {
   require_once R_ROOT . '/admin/admin.inc';
   a\setupBasicAccounts();
+  return TRUE;
+}
+
+/**
+ * this server is online
+ *
+ * in: MAKE newServer ANewOnlineServerGetsTheSameAccountsAndItsAdminPasswordByEmail
+ *     MAKE newServer SettingUpTheBasicAccountsChangesNothingOnAnOnlineServerWithAccounts
+ *     MAKE newServer AnAdminTriesToRemoveTestDataOnAnOnlineServer
+ */
+function thisServerIsOnline() {
+  global $testOnly, $testOnline, $accts0; if ($testOnly) return FALSE;
+  $accts0 = allAccts();
+  return $testOnline = TRUE;
+}
+
+function allAccts() { // but for lastip, which visiting a page changes
+  return array_map(function ($row) {return array_diff_key($row, ['lastip' => 0]);}, db\q('SELECT * FROM users ORDER BY uid')->fetchAll(\PDO::FETCH_ASSOC));
+}
+
+/**
+ * no account has changed
+ *
+ * in: TEST newServer SettingUpTheBasicAccountsChangesNothingOnAnOnlineServerWithAccounts
+ *     TEST newServer AnAdminTriesToRemoveTestDataOnAnOnlineServer
+ */
+function noAccountHasChanged() {global $accts0; return ($accts0 === allAccts());}
+
+/**
+ * the basic accounts are the only ones
+ *
+ * in: TEST newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
+ *     TEST newServer ANewOnlineServerGetsTheSameAccountsAndItsAdminPasswordByEmail
+ */
+function theBasicAccountsAreTheOnlyOnes() {
+  $want = [r\serverUid(), 0, 1, 2, 3, UID_REGULARS, UID_ROUNDUPS, UID_CRUMBS, UID_STEPUPS, UID_OUTER, UID_BANK, CGID];
+  $got = array_column(allAccts(), 'uid');
+  sort($want); sort($got);
+  return t\eq('accounts', join(' ', $want), join(' ', $got));
+}
+
+/**
+ * this server has no accounts
+ *
+ * in: MAKE newServer ANewOnlineServerGetsTheSameAccountsAndItsAdminPasswordByEmail
+ */
+function thisServerHasNoAccounts() {
+  global $testOnly; if ($testOnly) return FALSE;
+  db\q('DELETE FROM users WHERE uid<>0');
+  return TRUE;
+}
+
+/**
+ * the system administrator's password is (ARG)
+ *
+ * in: TEST newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
+ */
+function theSystemAdministratorsPasswordIs($pass) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return r\passOk($pass, db\get('pass', 'users', ['uid' => UID_SUPER]));
+}
+
+/**
+ * the system administrator's new password is emailed to (ARG)
+ *
+ * in: TEST newServer ANewOnlineServerGetsTheSameAccountsAndItsAdminPasswordByEmail
+ */
+function theSystemAdministratorsNewPasswordIsEmailedTo($email) {
+  global $testEmails;
+  foreach ($testEmails ?: [] as $m) {
+    if (is_array($m['toEmail']) and key($m['toEmail']) == $email and preg_match('/: (\S{10})$/', nni($m['subs'], 'body'), $match)) return theSystemAdministratorsPasswordIs($match[1]);
+  }
+  return FALSE;
+}
+
+/**
+ * we do not email anyone
+ *
+ * in: TEST newServer SettingUpTheBasicAccountsChangesNothingOnAnOnlineServerWithAccounts
+ */
+function weDoNotEmailAnyone() {global $testEmails; return t\eq('emails', 0, count($testEmails ?: []));}
+
+/**
+ * the database may be wiped as follows: (ARG)
+ *
+ * in: TEST newServer OnlyADevelopersOwnDatabaseMayBeWiped
+ */
+function theDatabaseMayBeWipedAsFollows($rows) {
+  foreach ($rows as $row) {
+    $server = ['REMOTE_ADDR' => $row['ip'], 'HTTP_HOST' => $row['host'], 'HTTP_X_FORWARDED_FOR' => $row['proxied']];
+    if (!t\eq('wipe with ' . json_encode($row), $row['wipe'], \localDb($row['stage'], (string) $row['folder'], $server) ? 'yes' : 'no')) return FALSE;
+  }
   return TRUE;
 }
