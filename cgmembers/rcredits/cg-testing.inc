@@ -1932,9 +1932,6 @@ function clear($ch = 0) {
 
   db\q('UPDATE users SET floor=0,balance=0,minimum=NULL,rewards=0,committed=0');
 
-  a('aab')->cttyA->setBit(B_OK);
-  a('aab')->cttyA->setBit(B_UP);
-  
   db\q('TRUNCATE changes'); // this is required for some tests, including txDetails
 }
 

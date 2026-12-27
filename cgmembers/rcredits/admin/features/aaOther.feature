@@ -45,11 +45,11 @@ Scenario: Deleted table fields are always the same as the source table fields
 Scenario: Every page's function is in the file the menu loads for it
   Then each page's function is in its menu file
 
-# Setting up the basic accounts again (as a DEV server does when it finds no admin account, or "remove test data" elsewhere) must not take a community down
-Scenario: Setting up the basic accounts again leaves the community running
+# With its community down, no account can pay or invoice Common Good. The tests and a new server start with the same basic accounts.
+Scenario: The basic accounts are made from scratch, with the community running
   Given members have:
-  | uid  | flags    |*
-  | ctty | ok,up,co |
+  | uid  | flags |*
+  | ctty | ok,co |
   When the basic accounts are set up again
   Then members have:
   | uid  | flags    |*

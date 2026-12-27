@@ -228,7 +228,7 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
 /**
  * members have: (ARG)
  *
- * in: BOTH aaOther SettingUpTheBasicAccountsAgainLeavesTheCommunityRunning
+ * in: BOTH aaOther TheBasicAccountsAreMadeFromScratchWithTheCommunityRunning
  *     MAKE activate AdminActivatesAnAccountThatManagesACompanySetUpWhileItWaited
  *     MAKE activate AdminActivatesAnAccountUnconfirmed
  *     MAKE activate AdminActivatesAnAccountThatStillHasThePlaceholderLegalName
@@ -714,7 +714,7 @@ function theCrashReportShowsOnly($keys) {return t\crashServerShows($keys);}
 /**
  * the basic accounts are set up again
  *
- * in: MAKE aaOther SettingUpTheBasicAccountsAgainLeavesTheCommunityRunning
+ * in: MAKE aaOther TheBasicAccountsAreMadeFromScratchWithTheCommunityRunning
  */
 function theBasicAccountsAreSetUpAgain() {
   require_once R_ROOT . '/admin/admin.inc';
