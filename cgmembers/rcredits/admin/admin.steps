@@ -20,6 +20,7 @@ use CG\DB as db;
 use CG\Testing as t;
 use CG\Util as u;
 use CG\Backend as be;
+use CG\Admin as a;
 
 require_once __DIR__ . '/../defs.inc';
 
@@ -718,6 +719,6 @@ function theCrashReportShowsOnly($keys) {return t\crashServerShows($keys);}
  */
 function theBasicAccountsAreSetUpAgain() {
   require_once R_ROOT . '/admin/admin.inc';
-  \CG\Admin\setupBasicAccounts();
+  a\setupBasicAccounts();
   return TRUE;
 }
