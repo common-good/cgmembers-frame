@@ -2460,7 +2460,7 @@ function memberStepsUpWith($id, $rows) {
   foreach ($rows as $row) {
     list ($org, $amt, $when, $max) = $row;
     if (u\starts($org, '~')) continue; // ignore header row
-    if (u\starts($org, '.')) {
+    if (u\starts($org, '.') or $org == 'cgf') {
       $uid = t\uid($org);
       $org = '';
     } else {$uid = $i; $i++;} // not a prepopulated choice

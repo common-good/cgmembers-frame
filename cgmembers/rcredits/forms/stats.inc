@@ -54,7 +54,7 @@ X;
     SUM(IF($amt BETWEEN 0 AND 49.99, 1, 0)) AS cgAnnualDonorsSmall
 X;
 
-  $res += db\get($flds, 'tx_timed tm', 'action=:ACT_PAY AND tm.to=:CGID AND IFNULL(end, NOW()+1)>NOW()');
+  $res += db\get($flds, 'tx_timed tm', 'action=:ACT_PAY AND tm.to=:CGID AND tm.purpose<>\':STATEMENT_GIFT\' AND IFNULL(end, NOW()+1)>NOW()');
   
   $flds = <<<X
     COUNT(DISTINCT uid1) AS numBuyers,

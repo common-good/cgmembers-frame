@@ -800,6 +800,10 @@ function doit(what, vs) {
   case 'advanced-prefs':
     toggleFields(vs['advancedFields'], false);
     $('#edit-showAdvancet').click(function () { $(this).hide(); toggleFields(vs['advancedFields'], true); });
+    const statements = $('input[name="statements"]');
+    const showPaperWay = () => toggleFields('paperWay', statements.filter(':checked').val() == 1);
+    statements.change(showPaperWay);
+    showPaperWay();
     break;
 
   case 'bank-prefs':
