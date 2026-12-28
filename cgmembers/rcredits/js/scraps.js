@@ -801,7 +801,11 @@ function doit(what, vs) {
     toggleFields(vs['advancedFields'], false);
     $('#edit-showAdvancet').click(function () { $(this).hide(); toggleFields(vs['advancedFields'], true); });
     const statements = $('input[name="statements"]');
-    const showPaperWay = () => toggleFields('paperWay', statements.filter(':checked').val() == 1);
+    const showPaperWay = () => {
+      const printed = statements.filter(':checked').val() == 1;
+      toggleFields('paperWay', printed);
+      $('input[name="paperWay"]').prop('required', printed);
+    };
     statements.change(showPaperWay);
     showPaperWay();
     break;
