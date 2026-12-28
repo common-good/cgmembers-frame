@@ -4,7 +4,8 @@ I WANT to participate in a multiple-choice vote
 SO I have a say in decisions that impact me
 
 Setup:
-  Given members:
+  Given the node app is off
+  And members:
   | uid  | fullName   | email | flags   |*
   | .ZZA | Abe One    | a@    | ok      |
   | .ZZB | Bea Two    | b@    | ok      |
