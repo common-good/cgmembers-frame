@@ -735,6 +735,7 @@ function theBasicAccountsAreSetUpAgain() {
  * someone first visits this server
  *
  * in: MAKE newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
+ *     MAKE newServer ANewOnlineServerThatSendsNoEmailKeepsTheAdminPasswordInAPrivateFile
  *     MAKE newServer ADevelopersNewDatabaseGetsTheTestAccountsToo
  */
 function someoneFirstVisitsThisServer() {
@@ -747,6 +748,7 @@ function someoneFirstVisitsThisServer() {
  * this server is online
  *
  * in: MAKE newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
+ *     MAKE newServer ANewOnlineServerThatSendsNoEmailKeepsTheAdminPasswordInAPrivateFile
  *     MAKE newServer SettingUpTheBasicAccountsChangesNothingOnAnOnlineServerWithAccounts
  *     MAKE newServer AnAdminTriesToRemoveTestDataOnAnOnlineServer
  */
@@ -773,6 +775,7 @@ function noAccountHasChanged() {global $accts0; return ($accts0 === allAccts());
  *
  * in: TEST newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
  *     TEST newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
+ *     TEST newServer ANewOnlineServerThatSendsNoEmailKeepsTheAdminPasswordInAPrivateFile
  */
 function theBasicAccountsAreTheOnlyOnes() {
   $want = [r\serverUid(), 0, 1, 2, 3, UID_REGULARS, UID_ROUNDUPS, UID_CRUMBS, UID_STEPUPS, UID_OUTER, UID_BANK, CGID];
@@ -782,9 +785,32 @@ function theBasicAccountsAreTheOnlyOnes() {
 }
 
 /**
+ * this server sends no email
+ *
+ * in: MAKE newServer ANewOnlineServerThatSendsNoEmailKeepsTheAdminPasswordInAPrivateFile
+ */
+function thisServerSendsNoEmail() {
+  global $testOnly, $testNoMail; if ($testOnly) return FALSE;
+  return $testNoMail = TRUE;
+}
+
+/**
+ * the system administrator's new password is in a private file
+ *
+ * in: TEST newServer ANewOnlineServerThatSendsNoEmailKeepsTheAdminPasswordInAPrivateFile
+ */
+function theSystemAdministratorsNewPasswordIsInAPrivateFile() {
+  if (!$s = @file_get_contents(ADMIN_PASS_FLNM)) return FALSE;
+  $mode = fileperms(ADMIN_PASS_FLNM) & 0777;
+  unlink(ADMIN_PASS_FLNM);
+  return ($mode == 0600 and preg_match('/: (\S{10})$/', trim($s), $match) and theSystemAdministratorsPasswordIs($match[1]));
+}
+
+/**
  * this server has no accounts
  *
  * in: MAKE newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
+ *     MAKE newServer ANewOnlineServerThatSendsNoEmailKeepsTheAdminPasswordInAPrivateFile
  *     MAKE newServer ADevelopersNewDatabaseGetsTheTestAccountsToo
  */
 function thisServerHasNoAccounts() {
@@ -820,7 +846,8 @@ function theSystemAdministratorsNewPasswordIsEmailedTo($email) {
 /**
  * we do not email anyone
  *
- * in: TEST newServer SettingUpTheBasicAccountsChangesNothingOnAnOnlineServerWithAccounts
+ * in: TEST newServer ANewOnlineServerThatSendsNoEmailKeepsTheAdminPasswordInAPrivateFile
+ *     TEST newServer SettingUpTheBasicAccountsChangesNothingOnAnOnlineServerWithAccounts
  */
 function weDoNotEmailAnyone() {global $testEmails; return t\eq('emails', 0, count($testEmails ?: []));}
 

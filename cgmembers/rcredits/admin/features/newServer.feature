@@ -34,6 +34,15 @@ Scenario: A new online server gets the same accounts, but no test accounts, and 
   And the basic accounts are the only ones
   And the system administrator's new password is emailed to "wspademan@commongood.earth"
 
+Scenario: A new online server that sends no email keeps the admin password in a private file
+  Given this server is online
+  And this server sends no email
+  And this server has no accounts
+  When someone first visits this server
+  Then the basic accounts are the only ones
+  And the system administrator's new password is in a private file
+  And we do not email anyone
+
 Scenario: A developer's new database gets the test accounts too
   Given this server has no accounts
   When someone first visits this server

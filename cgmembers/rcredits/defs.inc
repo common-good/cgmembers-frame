@@ -473,6 +473,7 @@ const R_EMAIL_FRAME = 'email-frame';
 
 const MSG_DIR = SHARED_DIR . '/msgs';
 const LOG_DIR = SHARED_DIR . '/cgLogs/'; // where to store log files
+const ADMIN_PASS_FLNM = LOG_DIR . 'admin-password.txt'; // a new server's admin password, where the server sends no email
 define('SQL_LOG', LOG_DIR . date('Ym') . '.logsql');
 //const R_PROOF_DIR = '/proofs/'; UNUSED
 const R_PICTURE_DIR = SHARED_DIR . '/cgPhotoTemp/';

@@ -29,7 +29,7 @@ function setupNewServer() {if (a\setupBasicAccounts() and mayReset()) a\makeTest
 /**
  * Set up the basic user accounts and relations, always from scratch, so the tests and a new server start with the same ones.
  * Called for a server with no accounts (see setupNewServer) and from test setup. On an online server that has any account, change nothing.
- * The admin's password is random, and emailed, except on a developer's own machine.
+ * The admin's password is random (see tellNewPass), except on a developer's own machine.
  * To prepare for export for developers, f('t.clear');
  * @return whether the accounts were set up
  */
@@ -65,7 +65,7 @@ function setupBasicAccounts($withEIN = TRUE) {
   $values = array(1, 0, 'admin', t('System Administrator'), r\regionField('email'), 0, 0, u\bit([B_OK, B_ADMIN, B_CO]));
   $info = array_combine($keys, $values);
   $a1 = new r\Acct($info); // set up system admin record (uid=1)
-  if (mayReset()) $a1->update('pass', 'k'); else emailNewPass($a1); // on a developer's machine, any non-empty password lets admin sign in with any other (see formSignin)
+  if (mayReset()) $a1->update('pass', 'k'); else tellNewPass($a1); // on a developer's machine, any non-empty password lets admin sign in with any other (see formSignin)
 
   foreach (ray(t('2:PlaceHolder One,3:PlaceHolder Two')) as $k => $v) {
     $name = str_replace(' ', '', mb_strtolower($v));
@@ -113,8 +113,19 @@ function randomAdminPass($a) {
   return $pass;
 }
 
-function emailNewPass($a) {
+/**
+ * Give the account a random password and email it. Test, dev and staging send no email, and test and dev show theirs to anyone
+ * (Show email), so there the password goes in a file only the site's own user can read.
+ */
+function tellNewPass($a) {
+  global $testNoMail;
   $body = t('%name has a new password on %site: %pass', ['name' => $a->fullName, 'site' => BASE_URL, 'pass' => randomAdminPass($a)]);
+  if (test() ? nn($testNoMail) : !(isPRODUCTION or isDEMO)) {
+    $mask = umask(077);
+    file_put_contents(ADMIN_PASS_FLNM, "$body\n");
+    umask($mask);
+    return chmod(ADMIN_PASS_FLNM, 0600);
+  }
   return r\rMail('', [ADMIN_PASS_EMAIL => t('Admin')], ray('noFrame subject body', TRUE, t('New admin password'), $body));
 }
 
@@ -208,7 +219,7 @@ function makeTestAccounts($print = FALSE) {
     if ($id == 'a') { // Abe is the test administrator, with every permission except the very secure ones
       $a->setBit('admin');
       $a->setAdminBits(array_diff(ray(A_LIST), ray(A_VLIST)));
-      if (isDEMO or (test() and nn($GLOBALS['testDemo']))) emailNewPass($a);
+      if (isDEMO or (test() and nn($GLOBALS['testDemo']))) tellNewPass($a);
     }
   }
   

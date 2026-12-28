@@ -362,13 +362,13 @@ function rMail($index, $to0, $subs = [], $reply0 = NULL, $attachment = NULL) {
   $erInfo .= ':<br>' . strtr($body, $testSubs);
 
   if (!isPRODUCTION and !isDEMO) { // make sure we never send rogue emails from test server with real data
-    if ((!KEEPS_EMAIL and $toEmailSimple != ADMIN_PASS_EMAIL) or test()) t\output('Actual (in rMail) ' . pr($erInfo), 'email');
+    if (!KEEPS_EMAIL or test()) t\output('Actual (in rMail) ' . pr($erInfo), 'email');
     if (KEEPS_EMAIL) {
       require_once R_ROOT . '/cg-kept-email.inc';
       $also = (nn($jA) and $index != 'tell-staff' and $jA->email) ? eAddr([$jA->email => $jA->fullName]) : ''; // the joint partner's copy
       r\keepEmail(['to' => eAddr($to), 'cc' => eAddr(nn($cc)), 'also' => $also, 'reply' => eAddr($reply), 'subject' => $subject, 'body' => $body, 'files' => array_map('basename', array_filter((array) $attachment))]);
     }
-    if (isDEV or !in($toEmailSimple, [R_ADMIN_EMAIL, TECH_EMAIL, SUPPORT_EMAIL, ADMIN_PASS_EMAIL])) return TRUE; // allow staff emails from non-production servers
+    if (isDEV or !in($toEmailSimple, [R_ADMIN_EMAIL, TECH_EMAIL, SUPPORT_EMAIL])) return TRUE; // allow staff emails from non-production servers
   }
 
   try { // catch Mailer errors
