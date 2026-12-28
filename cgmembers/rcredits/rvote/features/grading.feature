@@ -4,7 +4,8 @@ I WANT to grade funding proposals
 SO as to improve life for everyone
 
 Setup:
-  Given members:
+  Given the node app is off
+  And members:
   | uid   | fullName | flags  |*
   | .ZZA | Abe One  | ok     |
   | .ZZB | Bea Two  | ok     |
