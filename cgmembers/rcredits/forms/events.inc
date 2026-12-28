@@ -50,7 +50,7 @@ function formEvents($form, &$sta, $args = '') {
   global $base_url, $mya;
   
   extract(just('question do results eid noProxies qid', $args, NULL));
-  if (r\acct() and !$args and $url = w\nodeUrl()) return w\go("$url/community/democracy"); // voting, results and emailed links stay here
+  if (r\acct() and !$args and $url = w\nodeUrl()) return w\go("$url/community/democracy");
   if ($mya and !$qid) $args = str_replace('qid=&ecode=', "qid=$mya->mainQid&ecode=$mya->emailCode", $args);
   $mya = w\eLinkAcct($sta, $args, $mya ? 'acct' : 'individual'); // allow any signed in account, so user can switch to personal account, below
   if (!$mya->vote) return softErr(t('You have some steps left to become a %PROJECT voting member. <%a>Click here to continue</a>.', '_a', atag('/scraps/vote')));
@@ -67,6 +67,8 @@ function formEvents($form, &$sta, $args = '') {
   : v\getCurrentEvent($cttyA->id);
   if ($event0) {
     extract($event0); // $event0 contains $event, so must not have that name (as of PHP7)
+    if ($type == 'V' and $do == 'results' and $url = v\nodeResults($event0['eid'])) return w\go($url);
+    if ($type == 'V' and $do != 'results' and $url = w\nodeUrl()) return w\go("$url/community/democracy/vote"); // grading stays here
 
     $end = fmtDt($end0 = $end);
     $begun = ($start <= now()); // event has begun

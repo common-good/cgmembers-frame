@@ -42,6 +42,7 @@ function formEvent($form, &$sta, $args='') {
   if ($do == 'report') {
     include_once R_ROOT . '/rvote/rvote-results.inc';
     $title = item($typeDescs[$type] . t(' Results'));
+    if ($vote and $url = v\nodeResults($eid)) return w\go($url);
     if ($vote or $grading) {
       $results = v\showResults($eid);
     } else {

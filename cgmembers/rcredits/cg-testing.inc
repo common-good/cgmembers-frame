@@ -1863,6 +1863,7 @@ function clear($ch = 0) {
     'queue',              // -
     'r_bad',              // -
     'r_votes',            // r_ballots, r_options
+    'r_sealed_ballots',   // r_questions
     'r_ballots',          // r_questions, users
     'r_ratings',          // r_investments, users
     'r_shares',           // r_investments

@@ -127,6 +127,7 @@ X;
 }
 
 function everyHour() { // stuff to do every hour
+  r\nodePost('/api/democracy/close'); // the node app counts the votes that have ended
 //  queueEach('acctHourly', "SELECT uid FROM users WHERE uid<>0");
   $hourNum = fmtDt(now(), 'H') + 0;
   if ($hourNum == (R_DAILY_HOUR + 10) % 24) { // if not successfully completed after 10 hours, report to admin
