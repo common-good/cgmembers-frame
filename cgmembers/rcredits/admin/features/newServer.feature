@@ -24,15 +24,25 @@ Scenario: On a developer's machine the basic accounts are made from scratch
   And the basic accounts are the only ones
   And the system administrator's password is "k"
 
-Scenario: A new online server gets the same accounts, and its admin password by email
+Scenario: A new online server gets the same accounts, but no test accounts, and its admin password by email
   Given this server is online
   And this server has no accounts
-  When the basic accounts are set up again
+  When someone first visits this server
   Then members have:
   | uid  | flags    |*
   | ctty | ok,up,co |
   And the basic accounts are the only ones
   And the system administrator's new password is emailed to "wspademan@commongood.earth"
+
+Scenario: A developer's new database gets the test accounts too
+  Given this server has no accounts
+  When someone first visits this server
+  Then members have:
+  | uid  | fullName |*
+  | .ZPA | Abe One  |
+  | .ZPC | Citre    |
+  | .ZPI | Ida Nine |
+  And the system administrator's password is "k"
 
 # Rule: an online server that has accounts keeps them all, unchanged
 

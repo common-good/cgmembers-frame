@@ -239,7 +239,8 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *     MAKE activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
  *     MAKE newServer Setup
  *     TEST newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
- *     TEST newServer ANewOnlineServerGetsTheSameAccountsAndItsAdminPasswordByEmail
+ *     TEST newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
+ *     TEST newServer ADevelopersNewDatabaseGetsTheTestAccountsToo
  *     MAKE changes AMemberChangesSomeSettings
  */
 function membersHave($list) {return t\membersHave($list);}
@@ -722,7 +723,6 @@ function theCrashReportShowsOnly($keys) {return t\crashServerShows($keys);}
  * the basic accounts are set up again
  *
  * in: MAKE newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
- *     MAKE newServer ANewOnlineServerGetsTheSameAccountsAndItsAdminPasswordByEmail
  *     MAKE newServer SettingUpTheBasicAccountsChangesNothingOnAnOnlineServerWithAccounts
  */
 function theBasicAccountsAreSetUpAgain() {
@@ -732,9 +732,21 @@ function theBasicAccountsAreSetUpAgain() {
 }
 
 /**
+ * someone first visits this server
+ *
+ * in: MAKE newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
+ *     MAKE newServer ADevelopersNewDatabaseGetsTheTestAccountsToo
+ */
+function someoneFirstVisitsThisServer() {
+  global $testOnly; if ($testOnly) return FALSE;
+  a\setupNewServer();
+  return TRUE;
+}
+
+/**
  * this server is online
  *
- * in: MAKE newServer ANewOnlineServerGetsTheSameAccountsAndItsAdminPasswordByEmail
+ * in: MAKE newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
  *     MAKE newServer SettingUpTheBasicAccountsChangesNothingOnAnOnlineServerWithAccounts
  *     MAKE newServer AnAdminTriesToRemoveTestDataOnAnOnlineServer
  */
@@ -760,7 +772,7 @@ function noAccountHasChanged() {global $accts0; return ($accts0 === allAccts());
  * the basic accounts are the only ones
  *
  * in: TEST newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
- *     TEST newServer ANewOnlineServerGetsTheSameAccountsAndItsAdminPasswordByEmail
+ *     TEST newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
  */
 function theBasicAccountsAreTheOnlyOnes() {
   $want = [r\serverUid(), 0, 1, 2, 3, UID_REGULARS, UID_ROUNDUPS, UID_CRUMBS, UID_STEPUPS, UID_OUTER, UID_BANK, CGID];
@@ -772,7 +784,8 @@ function theBasicAccountsAreTheOnlyOnes() {
 /**
  * this server has no accounts
  *
- * in: MAKE newServer ANewOnlineServerGetsTheSameAccountsAndItsAdminPasswordByEmail
+ * in: MAKE newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
+ *     MAKE newServer ADevelopersNewDatabaseGetsTheTestAccountsToo
  */
 function thisServerHasNoAccounts() {
   global $testOnly; if ($testOnly) return FALSE;
@@ -784,6 +797,7 @@ function thisServerHasNoAccounts() {
  * the system administrator's password is (ARG)
  *
  * in: TEST newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
+ *     TEST newServer ADevelopersNewDatabaseGetsTheTestAccountsToo
  */
 function theSystemAdministratorsPasswordIs($pass) {
   global $testOnly; if (!$testOnly) return FALSE;
@@ -793,7 +807,7 @@ function theSystemAdministratorsPasswordIs($pass) {
 /**
  * the system administrator's new password is emailed to (ARG)
  *
- * in: TEST newServer ANewOnlineServerGetsTheSameAccountsAndItsAdminPasswordByEmail
+ * in: TEST newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
  */
 function theSystemAdministratorsNewPasswordIsEmailedTo($email) {
   global $testEmails;

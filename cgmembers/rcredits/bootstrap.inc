@@ -2110,7 +2110,7 @@ function drupal_bootstrap() {
 
   _drupal_bootstrap_full();
   if (isDEV and !db\exists('menu_links')) \menu_rebuild();
-  if (!db\exists('users', ray('uid', UID_SUPER)) and f('a.setupBasicAccounts') and isDEV) f('a.makeTestAccounts'); // new server
+  if (!db\exists('users', ray('uid', UID_SUPER))) f('a.setupNewServer');
 
   if ($jsCode and $qid = nni($_GET, 'qid')) {
     r\setAcct(r\acct($qid));

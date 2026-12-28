@@ -22,8 +22,13 @@ use CG\QR as qr;
 function mayReset() {global $testOnline; return (LOCAL_DB and !(test() and nn($testOnline)));}
 
 /**
+ * Set up the accounts of a server that has none: just the basic ones, and on a developer's own machine also the test accounts (Abe One etc).
+ */
+function setupNewServer() {if (a\setupBasicAccounts() and mayReset()) a\makeTestAccounts();}
+
+/**
  * Set up the basic user accounts and relations, always from scratch, so the tests and a new server start with the same ones.
- * Called for a server with no accounts (see bootstrap.inc) and from test setup. On an online server that has any account, change nothing.
+ * Called for a server with no accounts (see setupNewServer) and from test setup. On an online server that has any account, change nothing.
  * The admin's password is random, and emailed, except on a developer's own machine.
  * To prepare for export for developers, f('t.clear');
  * @return whether the accounts were set up
