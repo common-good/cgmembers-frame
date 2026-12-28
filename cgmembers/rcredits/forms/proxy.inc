@@ -13,6 +13,7 @@ use CG\Db as db;
  * uid is not passed, for security.
  */
 function formProxy($form, &$sta, $args = '') {
+  if ($url = w\nodeUrl()) return w\go("$url/settings/proxies"); // both choices are on one page there
   extract(just('priority', $args));
   if ($priority != 1 and $priority != 2) w\hack('bad proxy priority');
   $mya = w\eLinkAcct($sta, $args);
