@@ -188,7 +188,7 @@ function memberGift($mya, $oftens) {
     unset($oftens[PER_1]); // no one-time donation unless the account is activated and has a recurring donation
     unset($oftens[0]);
     $recurOnly = t(': monthly, quarterly, or yearly -- think of it as an optional membership fee while we are scaling up');
-    $noOneTime = t('<p><small><%aWhy>Why no option for a one-time donation?</a></small></p>', '_aWhy', atag('/help/why-no-one-time-option'));
+    $noOneTime = t('<p><small><%aWhy>Why no option for a one-time donation?</a></small></p>', '_aWhy', atag('/help/why-no-one-time-option', w\away()));
   } else $recurOnly = $noOneTime = '';
 
   $amountTip = $mya->co ? '' : t('The most common amounts chosen are $50 and $25.');

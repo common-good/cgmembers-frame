@@ -250,10 +250,12 @@ EOF
   'voter tentative' => t('<h3>Your Account Setup Is Complete!</h3>A staff member will approve your account shortly.'),
   'co tentative' => t('<p>Expect to receive a register sign, and some handout cards in the mail soon. A staff member will approve your account shortly.</p><p>Visit <%a>%APP_URL</a> on your phone or tablet to begin accepting in-person payments.</p><p>Of course you can also make payments or send payment requests online. See the Company menu to create a payment button for your website or emails.</p>', '_a', $appATag),
 
-  'member ok' => t('<h3>You Completed the Minimum Signup</h3><p>You can now pay and receive payments using the <%a>CGPay mobile app</a> or website (or click "Print Your Card" below to print yourself a %PROJECT card).</p><p>But you have a few more steps before you can participate in %PROJECT decisions. Click "Get a Vote" below to continue, or sign in again later to finish.</p>', '_a', $appATag),
+  'member ok' => t('Your signup is complete, and your account is ready to use. You can now pay and receive payments.'),
+  'member waits' => t('Your signup is complete. Your account will be ready to use as soon as a staff member approves it. You will get an email then.'),
 //  'card ok' => t('<h3>Your %PROJECT card will arrive in the mail within about a week.</h3><p>Meanwhile, you can send and receive payments online or use our web app (<%a>%APP_URL</a>) on your phone for in-person transactions! There are just a few more steps to become a voting member of your %PROJECT community.</p><p>Click "Get a Vote" below to continue, or sign in again later to finish.</p>', '_a', $appATag),
   'voter ok' => t('<h3>Your Account Setup Is Complete!</h3>'),
-  'co ok' => t('<p>Expect to receive a register sign, and some handout cards in the mail soon.</p><p>Visit <%a>%APP_URL</a> on your phone or tablet to begin accepting in-person payments. Of course you can also make payments or send payment requests online. See the Company menu to create a payment button for your website or emails.</p>', '_a', $appATag),
+  'co ok' => t('<p>The company\'s signup is complete, and its account is ready to use.</p><p>Expect to receive a register sign, and some handout cards in the mail soon.</p><p>Visit <%a>%APP_URL</a> on your phone or tablet to begin accepting in-person payments. Of course you can also make payments or send payment requests online. See the Company menu to create a payment button for your website or emails.</p>', '_a', $appATag),
+  'co waits' => t('The company\'s signup is complete. Its account will be ready to use as soon as it is approved. The company will get an email then.'),
 
   'join thanks' => t('Thank you for joining us!'),
   'pioneer thanks' => t('Thank you for helping pioneer the %PROJECT economy!'),
