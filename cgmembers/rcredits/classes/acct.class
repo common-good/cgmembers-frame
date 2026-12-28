@@ -1242,13 +1242,10 @@ EOF;
       $signup = ($a->co or $task0 == 'person');
       $msg = u\joi('|', [$msg, $signup ? $a->signupDone() : 'success']);
       if ($a->ok) { // account needs no approval
-        $msg2 = $a->co ? 'pioneer thanks'
-        : ($signup ? 'join thanks'
-        : ($task0 == 'card' ? 'card ok'
-        : ($task0 == 'vote' ? 'voter ok|pioneer thanks' : '') ));
-        u\EXPECT($msg2, 'bad task');
+        $msg2 = $task0 == 'card' ? 'card ok' : ($task0 == 'vote' ? 'voter ok|pioneer thanks' : '');
+        u\EXPECT($signup or $msg2, 'bad task');
 
-        $msg = u\joi('|', [$msg, $msg2]); // show on display, not on done
+        if (!$signup) $msg = u\joi('|', [$msg, $msg2]); // show on display, not on done
         $a->update('stepsLeft task', '', ''); // mark task complete
       }
     }
@@ -1270,7 +1267,7 @@ EOF;
     }
   }
 
-  public function signupDone() {return ($this->co ? 'co ' : 'member ') . ($this->ok ? 'ok' : 'waits');} // which message to show at the end of signup
+  public function signupDone() {return $this->co ? ($this->ok ? 'co ok|pioneer thanks' : 'co waits') : ($this->ok ? 'member ok|join thanks' : 'member waits');} // what to say at the end of signup
   public function setTask($task) {$this->update('task stepsLeft', $task, $this->stepsLeft($task));}
   public function stepIsDone($step) {return (bool) u\getBit($this->steps, nni(r\allSteps(), $step));}
   public function stepsDone($task) {

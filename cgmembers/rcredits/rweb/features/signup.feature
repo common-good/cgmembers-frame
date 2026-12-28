@@ -199,7 +199,7 @@ Scenario: A member with a verified identity verifies email as the last step
   And member ".ZZB" one-time password is "WHATEVER"
   When member "?" completes form "settings/verifyemail/qid=NEWZZB&code=WHATEVER&verify=1" with values:
   | zot | whatever |**
-  Then we say "status": "member ok"
+  Then we say "status": "member ok|join thanks"
   And members:
   | uid  | flags     | task |*
   | .ZZB | ok,member |      |
