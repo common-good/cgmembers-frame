@@ -130,11 +130,23 @@ function tellNewPass($a) {
 }
 
 /**
+ * Return the password and card code for Abe One, the standard test administrator. The server's own config may give either.
+ * Otherwise a developer's machine uses the published ones. An online server must not, since anyone can read them: there the
+ * card code is random and the password is left out, for tellNewPass() to set.
+ */
+function adminLogin($cardCode) {
+  global $testAdminLogin; // (tests only) as the config would give them
+  [$pass, $code] = test() ? ($testAdminLogin ?: ['', '']) : [TEST_ADMIN_PASS, TEST_ADMIN_CARD_CODE];
+  $local = (mayReset() and !(test() and nn($GLOBALS['testDemo'])));
+  return ['cardCode' => $code ?: ($local ? $cardCode : r\cardCode())] + (($pass or $local) ? ['pass' => $pass ?: 'k'] : []);
+}
+
+/**
  * Re-setup the test cards on the DEMO server (or other dev server).
  * @param bool $print: if true show corresponding objects for mocking in the app
  * Abe is the administrator. Bea manages Citre. Flo manages Gisette, which is fiscally sponsored. Each company has just that one relation.
  * Individuals: Abe, Bea, Dee, Eli, Flo, Hal, Ida (password k). Companies: Citre, Gisette.
- * On demo, Abe gets a random password instead, emailed to ADMIN_PASS_EMAIL.
+ * Except on a developer's own machine, Abe gets a password and card code nobody can read here (see adminLogin).
  */
 function makeTestAccounts($print = FALSE) {
   global $mya, $channel;
@@ -177,6 +189,10 @@ function makeTestAccounts($print = FALSE) {
     $state = r\stateNum($state);
     $info = $info0 + compact(ray('uid fullName name flags cardCode emailCode email phone federalId postalAddr address city state zip'));
     if (!$co) $info['pass'] = 'k';
+    if ($id == 'a') {
+      unset($info['pass']);
+      $info = ($login = adminLogin($cardCode)) + $info;
+    }
 
     if ($a = a($uid)) $a->update($info); else $a = new r\Acct($info);
     if (!$a->co) a\photoFromFile($a);
@@ -219,7 +235,7 @@ function makeTestAccounts($print = FALSE) {
     if ($id == 'a') { // Abe is the test administrator, with every permission except the very secure ones
       $a->setBit('admin');
       $a->setAdminBits(array_diff(ray(A_LIST), ray(A_VLIST)));
-      if (isDEMO or (test() and nn($GLOBALS['testDemo']))) tellNewPass($a);
+      if (!isset($login['pass'])) tellNewPass($a);
     }
   }
   

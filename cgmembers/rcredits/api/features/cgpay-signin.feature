@@ -210,3 +210,16 @@ Scenario: The node app looks up something that is not a card
   Then we reply "unauth" with JSON values:
   | error    |*1
   | bad-card |
+
+Scenario: The node app looks up an administrator's card
+  Given this server is online
+  And members have:
+  | uid  | flags    |*
+  | .ZPB | ok,admin |
+  And var "card" is the "real" card of ".ZPB"
+  When cgpay posts "card-lookup" with:
+  | qr    |*
+  | %card |
+  Then we reply "forbidden" with JSON values:
+  | error      |*1
+  | admin-card |
