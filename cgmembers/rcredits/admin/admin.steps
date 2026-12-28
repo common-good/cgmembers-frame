@@ -20,6 +20,7 @@ use CG\DB as db;
 use CG\Testing as t;
 use CG\Util as u;
 use CG\Backend as be;
+use CG\Admin as a;
 
 require_once __DIR__ . '/../defs.inc';
 
@@ -45,8 +46,11 @@ function extraSetup() {
  *     TEST activate AdminActivatesAnAccount
  *     BOTH activate AdminActivatesAnAccountThatManagesACompanySetUpWhileItWaited
  *     TEST activate AdminActivatesAnAccountUnconfirmed
+ *     TEST activate AdminActivatesAnAccountThatStillHasThePlaceholderLegalName
  *     TEST activate AdminDeactivatesAnAccount
  *     TEST activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
+ *     MAKE newServer Setup
+ *     MAKE irsTin Setup
  *     MAKE changeUid Setup
  *     TEST changeUid AdminMergesTwoPersonalAccounts
  *     TEST changeUid AdminMergesTwoCompanyAccounts
@@ -70,6 +74,8 @@ function members($list) {return t\members($list);}
  *
  * in: MAKE aaOther AdminDeletesAnAccount
  *     MAKE aaOther AdminDeletesACompanyAccountFoundedLongAgo
+ *     MAKE newServer AnAdminTriesToRemoveTestDataOnAnOnlineServer
+ *     MAKE irsTin AnAdminSeesHowManyMembersAreNotYetChecked
  *     MAKE rules AdminVisitsTheRulesPage
  *     MAKE rules AdminChoosesARuleToEdit
  *     MAKE rules AdminVisitsTheTimedPage
@@ -90,7 +96,8 @@ function memberVisitsPage($id, $page) {return t\memberVisitsPage($id, $page);}
 /**
  * we show (ARG) with: (ARG)
  *
- * in: TEST changeUid AdminViewsTheMergePage
+ * in: TEST irsTin AnAdminSeesHowManyMembersAreNotYetChecked
+ *     TEST changeUid AdminViewsTheMergePage
  *     TEST rules AdminVisitsTheRulesPage
  *     TEST rules AdminChoosesARuleToEdit
  *     TEST rules AdminVisitsTheTimedPage
@@ -113,8 +120,10 @@ function weShowWith($title, $content = FALSE, $showDebugs = TRUE) {
  * in: MAKE activate AdminActivatesAnAccount
  *     MAKE activate AdminActivatesAnAccountThatManagesACompanySetUpWhileItWaited
  *     MAKE activate AdminActivatesAnAccountUnconfirmed
+ *     MAKE activate AdminActivatesAnAccountThatStillHasThePlaceholderLegalName
  *     MAKE activate AdminDeactivatesAnAccount
  *     MAKE activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
+ *     MAKE irsTin AnAdminQueuesTheMembersNotYetCheckedForTheIRSAPI
  *     MAKE rules AdminSeesAndClearsAPausedCardDonation
  *     MAKE staffalerts StaffDismissAnAlert
  */
@@ -149,6 +158,7 @@ function weNoticeToMemberWithSubs($notice, $id, $subs) {return t\notice($notice,
  * in: MAKE activate AdminActivatesAnAccount
  *     MAKE activate AdminActivatesAnAccountThatManagesACompanySetUpWhileItWaited
  *     MAKE activate AdminActivatesAnAccountUnconfirmed
+ *     MAKE activate AdminActivatesAnAccountThatStillHasThePlaceholderLegalName
  */
 function memberHasNoPhotoIDRecorded($id) {return t\noPhotoId($id);}
 
@@ -169,6 +179,8 @@ function with($content) {return t\weShow($content);}
  *     BOTH aaOther AdminDeletesACompanyAccountFoundedLongAgo
  *     MAKE activate Setup
  *     MAKE activate AdminActivatesAnAccountThatManagesACompanySetUpWhileItWaited
+ *     MAKE newServer Setup
+ *     MAKE irsTin Setup
  *     MAKE changeUid Setup
  *     TEST changeUid AdminMergesTwoPersonalAccounts
  *     TEST changeUid AdminMergesTwoCompanyAccounts
@@ -222,8 +234,13 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *
  * in: MAKE activate AdminActivatesAnAccountThatManagesACompanySetUpWhileItWaited
  *     MAKE activate AdminActivatesAnAccountUnconfirmed
+ *     MAKE activate AdminActivatesAnAccountThatStillHasThePlaceholderLegalName
  *     MAKE activate AdminDeactivatesAnAccount
  *     MAKE activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
+ *     MAKE newServer Setup
+ *     TEST newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
+ *     TEST newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
+ *     TEST newServer ADevelopersNewDatabaseGetsTheTestAccountsToo
  *     MAKE changes AMemberChangesSomeSettings
  */
 function membersHave($list) {return t\membersHave($list);}
@@ -340,6 +357,9 @@ function weShow($what, $show = TRUE) {return t\weShow($what, $show);}
  *     MAKE activate AdminActivatesAnAccount
  *     MAKE activate AdminActivatesAnAccountThatManagesACompanySetUpWhileItWaited
  *     MAKE activate AdminActivatesAnAccountUnconfirmed
+ *     MAKE activate AdminActivatesAnAccountThatStillHasThePlaceholderLegalName
+ *     MAKE irsTin AnAdminSeesHowManyMembersAreNotYetChecked
+ *     MAKE irsTin AnAdminQueuesTheMembersNotYetCheckedForTheIRSAPI
  *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
  *     MAKE staffalerts Setup
  *     MAKE super AnAdminPrintsChecks
@@ -384,6 +404,8 @@ function memberSubmitsWith($id, $page, $values) {return t\completeForm($id, $pag
  * we say (ARG): (ARG)
  *
  * in: TEST activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
+ *     TEST newServer AnAdminTriesToRemoveTestDataOnAnOnlineServer
+ *     TEST irsTin AnAdminQueuesTheMembersNotYetCheckedForTheIRSAPI
  *     TEST changeUid VotingDuplicationPreventsMergingAccounts
  *     TEST cats AdminSetsMostCategoriesAndSendsToQBO
  *     TEST staffalerts StaffDismissAnAlert
@@ -696,3 +718,148 @@ function aCrashReportDescribesARequestWith($list) {return t\crashServer($list);}
  * in: TEST crashreports ACrashReportLeavesOutTheRequestsCredentials
  */
 function theCrashReportShowsOnly($keys) {return t\crashServerShows($keys);}
+
+/**
+ * the basic accounts are set up again
+ *
+ * in: MAKE newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
+ *     MAKE newServer SettingUpTheBasicAccountsChangesNothingOnAnOnlineServerWithAccounts
+ */
+function theBasicAccountsAreSetUpAgain() {
+  require_once R_ROOT . '/admin/admin.inc';
+  a\setupBasicAccounts();
+  return TRUE;
+}
+
+/**
+ * someone first visits this server
+ *
+ * in: MAKE newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
+ *     MAKE newServer ANewOnlineServerThatSendsNoEmailKeepsTheAdminPasswordInAPrivateFile
+ *     MAKE newServer ADevelopersNewDatabaseGetsTheTestAccountsToo
+ */
+function someoneFirstVisitsThisServer() {
+  global $testOnly; if ($testOnly) return FALSE;
+  a\setupNewServer();
+  return TRUE;
+}
+
+/**
+ * this server is online
+ *
+ * in: MAKE newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
+ *     MAKE newServer ANewOnlineServerThatSendsNoEmailKeepsTheAdminPasswordInAPrivateFile
+ *     MAKE newServer SettingUpTheBasicAccountsChangesNothingOnAnOnlineServerWithAccounts
+ *     MAKE newServer AnAdminTriesToRemoveTestDataOnAnOnlineServer
+ */
+function thisServerIsOnline() {
+  global $testOnly, $testOnline, $accts0; if ($testOnly) return FALSE;
+  $accts0 = allAccts();
+  return $testOnline = TRUE;
+}
+
+function allAccts() { // but for lastip, which visiting a page changes
+  return array_map(function ($row) {return array_diff_key($row, ['lastip' => 0]);}, db\q('SELECT * FROM users ORDER BY uid')->fetchAll(\PDO::FETCH_ASSOC));
+}
+
+/**
+ * no account has changed
+ *
+ * in: TEST newServer SettingUpTheBasicAccountsChangesNothingOnAnOnlineServerWithAccounts
+ *     TEST newServer AnAdminTriesToRemoveTestDataOnAnOnlineServer
+ */
+function noAccountHasChanged() {global $accts0; return ($accts0 === allAccts());}
+
+/**
+ * the basic accounts are the only ones
+ *
+ * in: TEST newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
+ *     TEST newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
+ *     TEST newServer ANewOnlineServerThatSendsNoEmailKeepsTheAdminPasswordInAPrivateFile
+ */
+function theBasicAccountsAreTheOnlyOnes() {
+  $want = [r\serverUid(), 0, 1, 2, 3, UID_REGULARS, UID_ROUNDUPS, UID_CRUMBS, UID_STEPUPS, UID_OUTER, UID_BANK, CGID];
+  $got = array_column(allAccts(), 'uid');
+  sort($want); sort($got);
+  return t\eq('accounts', join(' ', $want), join(' ', $got));
+}
+
+/**
+ * this server sends no email
+ *
+ * in: MAKE newServer ANewOnlineServerThatSendsNoEmailKeepsTheAdminPasswordInAPrivateFile
+ */
+function thisServerSendsNoEmail() {
+  global $testOnly, $testNoMail; if ($testOnly) return FALSE;
+  return $testNoMail = TRUE;
+}
+
+/**
+ * the system administrator's new password is in a private file
+ *
+ * in: TEST newServer ANewOnlineServerThatSendsNoEmailKeepsTheAdminPasswordInAPrivateFile
+ */
+function theSystemAdministratorsNewPasswordIsInAPrivateFile() {
+  if (!$s = @file_get_contents(ADMIN_PASS_FLNM)) return FALSE;
+  $mode = fileperms(ADMIN_PASS_FLNM) & 0777;
+  unlink(ADMIN_PASS_FLNM);
+  return ($mode == 0600 and preg_match('/: (\S{10})$/', trim($s), $match) and theSystemAdministratorsPasswordIs($match[1]));
+}
+
+/**
+ * this server has no accounts
+ *
+ * in: MAKE newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
+ *     MAKE newServer ANewOnlineServerThatSendsNoEmailKeepsTheAdminPasswordInAPrivateFile
+ *     MAKE newServer ADevelopersNewDatabaseGetsTheTestAccountsToo
+ */
+function thisServerHasNoAccounts() {
+  global $testOnly; if ($testOnly) return FALSE;
+  db\q('DELETE FROM users WHERE uid<>0');
+  return TRUE;
+}
+
+/**
+ * the system administrator's password is (ARG)
+ *
+ * in: TEST newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
+ *     TEST newServer ADevelopersNewDatabaseGetsTheTestAccountsToo
+ */
+function theSystemAdministratorsPasswordIs($pass) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return r\passOk($pass, db\get('pass', 'users', ['uid' => UID_SUPER]));
+}
+
+/**
+ * the system administrator's new password is emailed to (ARG)
+ *
+ * in: TEST newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
+ */
+function theSystemAdministratorsNewPasswordIsEmailedTo($email) {
+  global $testEmails;
+  foreach ($testEmails ?: [] as $m) {
+    if (is_array($m['toEmail']) and key($m['toEmail']) == $email and preg_match('/: (\S{10})$/', nni($m['subs'], 'body'), $match)) return theSystemAdministratorsPasswordIs($match[1]);
+  }
+  return FALSE;
+}
+
+/**
+ * we do not email anyone
+ *
+ * in: TEST newServer ANewOnlineServerThatSendsNoEmailKeepsTheAdminPasswordInAPrivateFile
+ *     TEST newServer SettingUpTheBasicAccountsChangesNothingOnAnOnlineServerWithAccounts
+ */
+function weDoNotEmailAnyone() {global $testEmails; return t\eq('emails', 0, count($testEmails ?: []));}
+
+/**
+ * the database may be wiped as follows: (ARG)
+ *
+ * in: TEST newServer OnlyADevelopersOwnDatabaseMayBeWiped
+ */
+function theDatabaseMayBeWipedAsFollows($rows) {
+  foreach ($rows as $row) {
+    $server = ['REMOTE_ADDR' => $row['ip'], 'HTTP_HOST' => $row['host'], 'HTTP_X_FORWARDED_FOR' => $row['proxied']];
+    if (!t\eq('wipe with ' . json_encode($row), $row['wipe'], \localDb($row['stage'], (string) $row['folder'], $server) ? 'yes' : 'no')) return FALSE;
+  }
+  return TRUE;
+}

@@ -1239,15 +1239,13 @@ EOF;
         include_once R_ROOT . '/cg-activate.inc';
         r\activate($a, $a->helper ?: 0);
       }
-      $msg = u\joi('|', [$msg, 'success']);
-      if ($a->ok) { // account needs no approval (accounts needing approval get a persistent message on the dashboard)
-        $msg2 = $a->co ? 'co ok|pioneer thanks'
-        : ($task0 == 'person' ? 'member ok|join thanks'
-        : ($task0 == 'card' ? 'card ok'
-        : ($task0 == 'vote' ? 'voter ok|pioneer thanks' : '') ));
-        u\EXPECT($msg2, 'bad task');
+      $signup = ($a->co or $task0 == 'person');
+      $msg = u\joi('|', [$msg, $signup ? $a->signupDone() : 'success']);
+      if ($a->ok) { // account needs no approval
+        $msg2 = $task0 == 'card' ? 'card ok' : ($task0 == 'vote' ? 'voter ok|pioneer thanks' : '');
+        u\EXPECT($signup or $msg2, 'bad task');
 
-        $msg = u\joi('|', [$msg, $msg2]); // show on display, not on done
+        if (!$signup) $msg = u\joi('|', [$msg, $msg2]); // show on display, not on done
         $a->update('stepsLeft task', '', ''); // mark task complete
       }
     }
@@ -1269,6 +1267,7 @@ EOF;
     }
   }
 
+  public function signupDone() {return $this->co ? ($this->ok ? 'co ok|pioneer thanks' : 'co waits') : ($this->ok ? 'member ok|join thanks' : 'member waits');}
   public function setTask($task) {$this->update('task stepsLeft', $task, $this->stepsLeft($task));}
   public function stepIsDone($step) {return (bool) u\getBit($this->steps, nni(r\allSteps(), $step));}
   public function stepsDone($task) {

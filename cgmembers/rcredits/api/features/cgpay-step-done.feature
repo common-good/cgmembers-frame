@@ -22,11 +22,40 @@ Scenario: The node app saved a new member's last step
   | .ZPD | fund |
   Then we reply "ok" with JSON values:
   | url | message |*1
-  |     | ?       |
+  |     | Your information has been saved. Your signup is complete, and your account is ready to use. You can now pay and receive payments. Thank you for joining us! |
   And members have:
   | uid  | flags            | task |*
   | .ZPD | ok,ided,member   |      |
   And member ".ZPD" steps left ""
+
+Scenario: The node app saved the last step of a new member whom staff must approve
+  Given members have:
+  | uid  | federalId |*
+  | .ZPD |           |
+  And member ".ZPD" has "person" steps done: "signup agree verifyid photo contact preferences donate verifyemail"
+  And members have:
+  | uid  | steps |*
+  | .ZPD | 5367  |
+  When cgpay posts "step-done" with:
+  | uid  | step |*
+  | .ZPD | fund |
+  Then we reply "ok" with JSON values:
+  | url | message |*1
+  |     | Your information has been saved. Your signup is complete. Your account will be ready to use as soon as a staff member approves it. You will get an email then. |
+  And members have:
+  | uid  | flags       | task |*
+  | .ZPD | ided,member |      |
+
+# Rule: The end of signup is said once; a setting changed later is only saved
+
+Scenario: The node app saved a step again after signup
+  Given member ".ZPD" has "person" steps done: "all"
+  When cgpay posts "step-done" with:
+  | uid  | step |*
+  | .ZPD | fund |
+  Then we reply "ok" with JSON values:
+  | url | message                         |*1
+  |     | Your information has been saved. |
 
 Scenario: The node app saved the last step of a new member with a bank account and refills
   Given members have:

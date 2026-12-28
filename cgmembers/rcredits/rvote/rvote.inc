@@ -302,6 +302,15 @@ EOF;
 }
 
 /**
+ * Return the node app's page for the results of a vote, or '' if there is no node app or the votes were cast here and not yet counted.
+ */
+function nodeResults($eid) {
+  $here = 'r_questions q JOIN r_ballots b ON b.question=q.id JOIN r_votes v ON v.ballot=b.id';
+  if (!$url = w\nodeUrl() or db\exists($here, "q.event=:eid AND IFNULL(q.result, '')=''", compact('eid'))) return '';
+  return "$url/community/democracy/results/$eid";
+}
+
+/**
  * Return the first open event row for the given community.
  */
 function getCurrentEvent($ctty) {return db\get('id AS eid, type, event, details, start, end', 'r_events', 'ctty=:ctty AND end>:NOW ORDER BY end LIMIT 1', ray('ctty', $ctty));}

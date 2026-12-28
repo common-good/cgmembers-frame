@@ -1820,7 +1820,7 @@ function POST($values = NULL) {
  * @param int $ch: the channel (web, sms, etc.)
  */
 function clear($ch = 0) {
-  /**/  if (!isDEV or isPRODUCTION) die('clear ' . DEV_ONLY_MSG);
+  /**/  if (!LOCAL_DB) die('clear ' . DEV_ONLY_MSG);
   include_once __DIR__ . '/admin/admin.inc';
   global $mya; $mya = NULL;
   global $sms_devel; $sms_devel = TRUE;
@@ -1829,7 +1829,7 @@ function clear($ch = 0) {
   global $T_POST; $T_POST = $_POST = []; // setting $_GET=[] makes things go kaflooey
   global $configRay; static $config0; $configRay = $config0 ??= $configRay; // undo a scenario's config changes (see configIs)
 
-  $vars = 'lastGo formOut formArray formSta testOp testConfirmation testLink tChecked tRadios testEmails rAPIResult testWho nextCode testSeq testFirst testThen testQr testVars testRecs boxId testShowAux testDemo';
+  $vars = 'lastGo formOut formArray formSta testOp testConfirmation testLink tChecked tRadios testEmails rAPIResult testWho nextCode testSeq testFirst testThen testQr testVars testRecs boxId testShowAux testDemo testOnline testNoMail';
   foreach (ray($vars) as $k) { global $$k; $$k = NULL; }
 
   $formOut['text'] = '';
@@ -1863,6 +1863,7 @@ function clear($ch = 0) {
     'queue',              // -
     'r_bad',              // -
     'r_votes',            // r_ballots, r_options
+    'r_sealed_ballots',   // r_questions
     'r_ballots',          // r_questions, users
     'r_ratings',          // r_investments, users
     'r_shares',           // r_investments
@@ -1932,9 +1933,6 @@ function clear($ch = 0) {
 
   db\q('UPDATE users SET floor=0,balance=0,minimum=NULL,rewards=0,committed=0');
 
-  a('aab')->cttyA->setBit(B_OK);
-  a('aab')->cttyA->setBit(B_UP);
-  
   db\q('TRUNCATE changes'); // this is required for some tests, including txDetails
 }
 

@@ -542,6 +542,13 @@ function weSayWithSubs($type, $index, $subs) {return t\weSayWithSubs($type, $ind
 function weSay($type, $index) {return weSayWithSubs($type, $index, array());}
 
 /**
+ * we do not say (ARG): (ARG)
+ *
+ * in: TEST signupco ACompanyWhoseManagerIsNotApprovedVerifiesEmailAsItsLastStepWhileSignedOut
+ */
+function weDoNotSay($type, $index) {return !weSay($type, $index);}
+
+/**
  * we email (ARG) to member (ARG) with subs: (ARG)
  *
  * in: TEST posts SomeoneEntersPersonalDataAfterPostingAnOffer

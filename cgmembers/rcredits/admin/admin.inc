@@ -16,51 +16,56 @@ use CG\Web as w;
 use CG\Testing as t;
 use CG\QR as qr;
 
-const DEMO_ADMIN_EMAIL = 'wspademan@commongood.earth'; // gets the demo admin's (Abe One's) random password
+/**
+ * Return whether existing accounts may be wiped: only on a developer's own machine (see localDb).
+ */
+function mayReset() {global $testOnline; return (LOCAL_DB and !(test() and nn($testOnline)));}
 
 /**
- * Set up the basic user accounts and relations on the server.
- * called from installation and test setup
+ * Set up the accounts of a server that has none: just the basic ones, and on a developer's own machine also the test accounts (Abe One etc).
+ */
+function setupNewServer() {if (a\setupBasicAccounts() and mayReset()) a\makeTestAccounts();}
+
+/**
+ * Set up the basic user accounts and relations, always from scratch, so the tests and a new server start with the same ones.
+ * Called for a server with no accounts (see setupNewServer) and from test setup. On an online server that has any account, change nothing.
+ * The admin's password is random (see tellNewPass), except on a developer's own machine.
  * To prepare for export for developers, f('t.clear');
+ * @return whether the accounts were set up
  */
 function setupBasicAccounts($withEIN = TRUE) {
   $keys = ray('uid community name fullName email country minimum flags');
-  $flags = u\bit(B_CO) | u\bit(B_OK);
+  $flags = u\bit([B_CO, B_OK, B_UP]); // for each community
   
-  if (isDEV and !isPRODUCTION) db\q('TRUNCATE users'); // !isPRODUCTION is a safety measure
+  if (mayReset()) db\q('TRUNCATE users'); elseif (db\exists('users', 'uid<>0')) return FALSE;
   if (!db\exists('users', 'uid=0')) db\insert('users', ['uid' => 0], 'uid'); // required for signed-out messages (w\say())
   
   $q = db\q('SELECT region,fullName,st,zips,postalAddr,federalId,hasServer FROM r_regions');
-  while ($row = $q->fetchAssoc()) { // create or update all regions
+  while ($row = $q->fetchAssoc()) { // create all regions
     extract($row);
     if (!$hasServer) continue;
     //    if (isDEV and !in_array($region, [R_SERVER_ID])) continue; // don't slow the tests down
-    if ($uid = db\get('uid', 'users', "name=CONCAT(:region, '.')", compact('region'))) {
-      r\acct($uid)->update(compact(ray('zips flags' . ($withEIN ? ' federalId' : ''))));
-    } else {
-      $fullName = $fullName ?: db\get('name', 'r_states', 'abbreviation=:st', compact('st'));
-      $email = u\shortName($fullName) . '@' . CG_DOMAIN;
-      $fullName = PROJECT . ' ' . $fullName;
-      $uid = r\serverUid($region);
-      $activated = R_LAUNCH;
-      $state = r\stateNum($st);
-      $values = array($uid, $uid, $region . '.', $fullName, $email, R_COUNTRY_ID, 0, $flags);
-      $info = array_combine($keys, $values);
-      list ($address, $city, $zot1, $zot2) = u\parseAddr($postalAddr); // don't overwrite state or zip
-      $info += compact(ray('postalAddr address city state activated' . ($withEIN ? ' federalId' : '')));
-      $serverA = new r\Acct($info);
-      $serverA->update(compact('zips'));
-      $serverA->update('created', R_LAUNCH); // a date in the past makes tests work better
-      $serverA->setCoBit(CO_OUROWN);
-    }
+    $fullName = $fullName ?: db\get('name', 'r_states', 'abbreviation=:st', compact('st'));
+    $email = u\shortName($fullName) . '@' . CG_DOMAIN;
+    $fullName = PROJECT . ' ' . $fullName;
+    $uid = r\serverUid($region);
+    $activated = R_LAUNCH;
+    $state = r\stateNum($st);
+    $values = array($uid, $uid, $region . '.', $fullName, $email, R_COUNTRY_ID, 0, $flags);
+    $info = array_combine($keys, $values);
+    list ($address, $city, $zot1, $zot2) = u\parseAddr($postalAddr); // don't overwrite state or zip
+    $info += compact(ray('postalAddr address city state activated' . ($withEIN ? ' federalId' : '')));
+    $serverA = new r\Acct($info);
+    $serverA->update(compact('zips'));
+    $serverA->update('created', R_LAUNCH); // a date in the past makes tests work better
+    $serverA->setCoBit(CO_OUROWN);
   }
   //$region = db\get("CONCAT(iso_code, 'A')", 'r_countries', 'id=:country', compact('country'));
-  if (!isDEV) return; // don't mess with existing members on stage or production server
   
   $values = array(1, 0, 'admin', t('System Administrator'), r\regionField('email'), 0, 0, u\bit([B_OK, B_ADMIN, B_CO]));
   $info = array_combine($keys, $values);
   $a1 = new r\Acct($info); // set up system admin record (uid=1)
-  $a1->update('pass', 'k'); // any non-empty password on DEV allows admin to sign in with any non-empty password (temporary)
+  if (mayReset()) $a1->update('pass', 'k'); else tellNewPass($a1); // on a developer's machine, any non-empty password lets admin sign in with any other (see formSignin)
 
   foreach (ray(t('2:PlaceHolder One,3:PlaceHolder Two')) as $k => $v) {
     $name = str_replace(' ', '', mb_strtolower($v));
@@ -70,8 +75,6 @@ function setupBasicAccounts($withEIN = TRUE) {
   }  
 
   $flagsCo = u\bit([B_MEMBER, B_CONFIRMED, B_OK, B_CO]); // flags for an active company account
-
-  if ($cgId = getV('cgf_uid') and db\exists('users', 'uid=' . $cgId)) return; // already done (don't use CGID here)
 
   $values = array(r\qo('NEWAAB')->id, $serverA->id, u\shortName(PROJECT), PROJECT, CGF_EMAIL, US_COUNTRY_ID, 0, $flagsCo);
   $info = array_combine($keys, $values);
@@ -83,7 +86,6 @@ function setupBasicAccounts($withEIN = TRUE) {
   $cgf->update('emailCode website activated created', '1495kJHm0h145PHh2345h', 'cg4.us', R_LAUNCH, R_LAUNCH);
   if ($withEIN) $cgf->update('federalId', CGF_EIN);
   $cgf->reread(); // keeps tests from dying when using CGF as a funder for doBalance immediately after recreating the db
-//    if (!$cgId) w\say(t('CGID had not yet been set up. It is now.'), 'err');
 
   $canKeys = 'uid name fullName community flags';
   new r\Acct(ray($canKeys, UID_REGULARS, t('regulars'), PROJECT, $cgf->community, $flagsCo));
@@ -94,6 +96,7 @@ function setupBasicAccounts($withEIN = TRUE) {
   new r\Acct(ray($canKeys, UID_OUTER, t('txs-outer'), t('Txs Outer'), r\serverUid(), $flagsCo));
   
   db\q('TRUNCATE changes');
+  return TRUE;
 }
 
 /**
@@ -111,11 +114,27 @@ function randomAdminPass($a) {
 }
 
 /**
+ * Give the account a random password and email it. Test, dev and staging send no email, and test and dev show theirs to anyone
+ * (Show email), so there the password goes in a file only the site's own user can read.
+ */
+function tellNewPass($a) {
+  global $testNoMail;
+  $body = t('%name has a new password on %site: %pass', ['name' => $a->fullName, 'site' => BASE_URL, 'pass' => randomAdminPass($a)]);
+  if (test() ? nn($testNoMail) : !(isPRODUCTION or isDEMO)) {
+    $mask = umask(077);
+    file_put_contents(ADMIN_PASS_FLNM, "$body\n");
+    umask($mask);
+    return chmod(ADMIN_PASS_FLNM, 0600);
+  }
+  return r\rMail('', [ADMIN_PASS_EMAIL => t('Admin')], ray('noFrame subject body', TRUE, t('New admin password'), $body));
+}
+
+/**
  * Re-setup the test cards on the DEMO server (or other dev server).
  * @param bool $print: if true show corresponding objects for mocking in the app
  * Abe is the administrator. Bea manages Citre. Flo manages Gisette, which is fiscally sponsored. Each company has just that one relation.
  * Individuals: Abe, Bea, Dee, Eli, Flo, Hal, Ida (password k). Companies: Citre, Gisette.
- * On demo, Abe gets a random password instead, emailed to DEMO_ADMIN_EMAIL.
+ * On demo, Abe gets a random password instead, emailed to ADMIN_PASS_EMAIL.
  */
 function makeTestAccounts($print = FALSE) {
   global $mya, $channel;
@@ -200,10 +219,7 @@ function makeTestAccounts($print = FALSE) {
     if ($id == 'a') { // Abe is the test administrator, with every permission except the very secure ones
       $a->setBit('admin');
       $a->setAdminBits(array_diff(ray(A_LIST), ray(A_VLIST)));
-      if (isDEMO or (test() and nn($GLOBALS['testDemo']))) {
-        $body = t('Abe One (the demo admin) has a new password on %site: %pass', ['site' => BASE_URL, 'pass' => randomAdminPass($a)]);
-        r\rMail('', [DEMO_ADMIN_EMAIL => t('Demo admin')], ray('noFrame subject body', TRUE, t('Demo admin password'), $body));
-      }
+      if (isDEMO or (test() and nn($GLOBALS['testDemo']))) tellNewPass($a);
     }
   }
   
