@@ -284,4 +284,5 @@ Scenario: A company whose manager is not approved verifies email as its last ste
   When member "?" visits page "settings/verifyemail/qid=NEWZZC-A&verify=1&code=WHATEVER"
   Then we say "status": "verified email"
   And we say "status": "info saved|co waits"
+  And we do not say "status": "continue co setup"
   And member ".ZZC" steps left ""

@@ -200,6 +200,7 @@ Scenario: A member with a verified identity verifies email as the last step
   When member "?" completes form "settings/verifyemail/qid=NEWZZB&code=WHATEVER&verify=1" with values:
   | zot | whatever |**
   Then we say "status": "member ok|join thanks"
+  And we say "status": "info saved"
   And members:
   | uid  | flags     | task |*
   | .ZZB | ok,member |      |

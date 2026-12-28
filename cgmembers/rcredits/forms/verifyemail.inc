@@ -33,13 +33,13 @@ function formVerifyEmail($form, &$sta, $args = '') {
     if (!$a->passwordOkay(nn($code), 'pass', $err)) return w\softErr($err); // check oneTimePass
     noFlood($sta);
     if ($a->co) {
-      $a->nextStepUrl('verifyemail', $msg); // step done: activate if that was the last one, and get completion message, if any
+      $url = $a->nextStepUrl('verifyemail', $msg); // step done: activate if that was the last one, and get completion message, if any
       say('verified email');
       say($msg);
       if ($a->ok) {
         return go('empty'); // just say the message if done with signup (no need to sign back in)
       } else {
-        say(tr('continue co setup'));
+        if ($url) say(tr('continue co setup')); // otherwise only the agent's own account is holding up approval
         return go('signin?name=' . $a->agentA->mainQid); // showing agent account ID is okay (secure) because the code matched
       }
     }
