@@ -236,7 +236,7 @@ Scenario: A member invites
   | .ZZB | cuz   | MeCo | Boss  | me.co   |
   And we say "status": "info saved|step completed"
   And member ".ZZB" steps left "proxies"
-  And we show "Proxies"
+  And we redirect offsite to "/settings/proxies"
 
 #Scenario: A member chooses crumbs
 #  Given member ".ZZB" has "card" steps done: "photo contact donate"
@@ -250,7 +250,8 @@ Scenario: A member invites
 #  And member ".ZZB" steps left "proxies work backing stepup invite"
 
 Scenario: A member chooses proxies
-  Given member ".ZZB" has "vote" steps done: "backing work invite donate"
+  Given the node app is off
+  And member ".ZZB" has "vote" steps done: "backing work invite donate"
   And these "r_proxies":
   | person | proxy | priority |*
   | .ZZB   | .ZZA  |        1 |

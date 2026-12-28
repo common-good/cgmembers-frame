@@ -11,6 +11,8 @@ use CG\Db as db;
  */
 function formProxies($form, &$sta, $args = '') {
   global $base_url;
+  extract(just('qid', $args, ''));
+  if (r\acct() and !$qid and $url = w\nodeUrl()) return w\go("$url/settings/proxies"); // someone following an emailed link stays here
   $mya = w\eLinkAcct($sta, $args);
 
   foreach ([1, 2] as $i) {
