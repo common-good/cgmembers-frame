@@ -1267,7 +1267,7 @@ EOF;
     }
   }
 
-  public function signupDone() {return $this->co ? ($this->ok ? 'co ok|pioneer thanks' : 'co waits') : ($this->ok ? 'member ok|join thanks' : 'member waits');} // what to say at the end of signup
+  public function signupDone() {return $this->co ? ($this->ok ? 'co ok|pioneer thanks' : 'co waits') : ($this->ok ? 'member ok|join thanks' : 'member waits');}
   public function setTask($task) {$this->update('task stepsLeft', $task, $this->stepsLeft($task));}
   public function stepIsDone($step) {return (bool) u\getBit($this->steps, nni(r\allSteps(), $step));}
   public function stepsDone($task) {

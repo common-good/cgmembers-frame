@@ -33,7 +33,7 @@ function formVerifyEmail($form, &$sta, $args = '') {
     if (!$a->passwordOkay(nn($code), 'pass', $err)) return w\softErr($err); // check oneTimePass
     noFlood($sta);
     if ($a->co) {
-      $url = $a->nextStepUrl('verifyemail', $msg); // step done: activate if that was the last one, and get completion message, if any
+      $url = $a->nextStepUrl('verifyemail', $msg); // not stepDone() first: nextStepUrl would no longer see that this was the last step, so would not activate
       say('verified email');
       say($msg);
       if ($a->ok) {
