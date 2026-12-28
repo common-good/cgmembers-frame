@@ -18,6 +18,11 @@ function formOption($form, &$sta, $args = '') {
   global $base_url, $mya;
 
   extract(just('qid oid', $args));
+  if ($url = w\nodeUrl()) { // options are part of their question's page there
+    if (nn($oid)) $qid = db\get('question', 'r_options', 'id=:oid', compact('oid'));
+    $eid = db\get('event', 'r_questions', 'id=:qid', compact('qid'));
+    return w\go("$url/community/democracy/event/$eid/question/$qid");
+  }
   
   if (!$add = empty($oid)) {
     $fields = 'e.id AS eid, e.ctty, q.id AS qid, q.type, o.text, o.detail, o.minimum as min, o.maximum as max';

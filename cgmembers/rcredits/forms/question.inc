@@ -18,6 +18,10 @@ function formQuestion($form, &$sta, $args = '') {
   global $base_url, $mya;
   
   extract(just('eid qid', $args));
+  if ($url = w\nodeUrl()) {
+    if (nn($qid)) $eid = db\get('event', 'r_questions', 'id=:qid', compact('qid'));
+    return w\go("$url/community/democracy/event/" . nn($eid) . "/question" . (nn($qid) ? "/$qid" : ''));
+  }
   
   if (!$add = empty($qid)) {
     $fields = 'e.id AS eid, e.ctty, q.text, q.detail, q.linkDiscussion, q.type, q.units, q.budget, q.optOrder';

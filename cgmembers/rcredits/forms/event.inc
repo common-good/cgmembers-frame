@@ -25,6 +25,7 @@ function formEvent($form, &$sta, $args='') {
 
   $typeDescs = ray(t('I:Meeting,V:Vote,G:Grading,P:RFP'));
   if (strpos($eid, '=')) extract(just('eid do', $eid)); // passed from rdo()
+  if (r\acct() and in($do, 'add edit') and $url = w\nodeUrl()) return w\go("$url/community/democracy/event" . ($do == 'edit' ? "/$eid" : ''));
   
   if (isset($eid)) {
     $fields = 'type,event,details,start,end';
