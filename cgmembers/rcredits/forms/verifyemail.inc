@@ -33,14 +33,13 @@ function formVerifyEmail($form, &$sta, $args = '') {
     if (!$a->passwordOkay(nn($code), 'pass', $err)) return w\softErr($err); // check oneTimePass
     noFlood($sta);
     if ($a->co) {
-      $a->stepDone('verifyemail');
-      $a->nextStepUrl('verifyemail', $msg); // get completion message, if any
+      $url = $a->nextStepUrl('verifyemail', $msg); // not stepDone() first: nextStepUrl would no longer see that this was the last step, so would not activate
       say('verified email');
       say($msg);
       if ($a->ok) {
         return go('empty'); // just say the message if done with signup (no need to sign back in)
       } else {
-        say(tr('continue co setup'));
+        if ($url) say(tr('continue co setup')); // otherwise only the agent's own account is holding up approval
         return go('signin?name=' . $a->agentA->mainQid); // showing agent account ID is okay (secure) because the code matched
       }
     }
@@ -49,7 +48,7 @@ function formVerifyEmail($form, &$sta, $args = '') {
     return goNextStep('verifyemail'); 
   } // Nothing useful on verify page for companies
 
-  $a->stepDone('verifyemail'); // this step is unique in that it is completed simply by visiting the page
+  $a->nextStepUrl('verifyemail'); // this step is unique in that it is completed simply by visiting the page
   
   $title = t('Verified!');
   $subtext = tr('verified email') . tr('pass advice');
@@ -76,6 +75,6 @@ function formVerifyEmail_submit($form, &$sta) {
     $mya->update('pass', $pw);
   }
 
-  if (!$mya->stepCount()) say('success'); // special case because step was completed just by visiting this page
+  if (!$mya->stepCount()) say($mya->signupDone()); // special case because step was completed just by visiting this page
   return w\goNextStep('verifyemail');
 }

@@ -20,7 +20,7 @@ include_once R_ROOT . '/admin/admin-web.inc';
  */
 function formTestResults($form, &$sta, $args = '') {
   global $channel; $channel = TX_WEB;
-  if (!isDEV) return;
+  if (!LOCAL_DB) return;
   extract(just('top', $args, NULL));
   
   r\setAcct(UID_SUPER, $sta);
@@ -81,10 +81,12 @@ function util($arg) {
     \menu_rebuild();
     break;
   case 'remove-test-data':
-    if (isDEV) {
-      f('t.clear'); 
-      say(t('All test data has been deleted.'));
-    } else { a\setupBasicAccounts(); }
+    if (!a\mayReset()) {
+      say(t('Test data can be removed only on a developer\'s own machine. Nothing was changed.'), 'err');
+      return w\go('sadmin');
+    }
+    f('t.clear');
+    say(t('All test data has been deleted.'));
     break;
   case 'clear':
     a\clearCache();
