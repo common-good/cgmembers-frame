@@ -1239,10 +1239,11 @@ EOF;
         include_once R_ROOT . '/cg-activate.inc';
         r\activate($a, $a->helper ?: 0);
       }
-      $msg = u\joi('|', [$msg, 'success']);
-      if ($a->ok) { // account needs no approval (accounts needing approval get a persistent message on the dashboard)
-        $msg2 = $a->co ? 'co ok|pioneer thanks'
-        : ($task0 == 'person' ? 'member ok|join thanks'
+      $signup = ($a->co or $task0 == 'person');
+      $msg = u\joi('|', [$msg, $signup ? $a->signupDone() : 'success']);
+      if ($a->ok) { // account needs no approval
+        $msg2 = $a->co ? 'pioneer thanks'
+        : ($signup ? 'join thanks'
         : ($task0 == 'card' ? 'card ok'
         : ($task0 == 'vote' ? 'voter ok|pioneer thanks' : '') ));
         u\EXPECT($msg2, 'bad task');
@@ -1269,6 +1270,7 @@ EOF;
     }
   }
 
+  public function signupDone() {return ($this->co ? 'co ' : 'member ') . ($this->ok ? 'ok' : 'waits');} // which message to show at the end of signup
   public function setTask($task) {$this->update('task stepsLeft', $task, $this->stepsLeft($task));}
   public function stepIsDone($step) {return (bool) u\getBit($this->steps, nni(r\allSteps(), $step));}
   public function stepsDone($task) {

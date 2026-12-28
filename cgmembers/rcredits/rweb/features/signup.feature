@@ -180,7 +180,7 @@ Scenario: A member verifies email
   | uid  | flags  | task |*
   | .ZZB | member |      |
 #  And we say "status": "info saved|success"
-  And we say "status": "success"
+  And we say "status": "member waits"
   And we say "status": "info saved"
   And we redirect to "%CGPAY_URL"
 #  And we say "status": "member tentative"
@@ -189,6 +189,20 @@ Scenario: A member verifies email
  # | uid  | task |*
  # | .ZZB |      |
 
+
+Scenario: A member with a verified identity verifies email as the last step
+  Given member ".ZZB" has "person" steps done: "signup agree verifyid photo contact preferences donate fund"
+  And members have:
+  | uid  | federalId |*
+  | .ZZB | 123456789 |
+  And member is logged out
+  And member ".ZZB" one-time password is "WHATEVER"
+  When member "?" completes form "settings/verifyemail/qid=NEWZZB&code=WHATEVER&verify=1" with values:
+  | zot | whatever |**
+  Then we say "status": "member ok"
+  And members:
+  | uid  | flags     | task |*
+  | .ZZB | ok,member |      |
 
 # Scenario: A member clicks Get a Card
 #   Given member ".ZZB" has "person" steps done: "signup agree verifyid fund preferences verifyemail"

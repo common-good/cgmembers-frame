@@ -124,7 +124,7 @@ Scenario: A company verifies email while signed in
   Then we redirect to "%CGPAY_URL"
 #  Then we show "You: Our Pub"
   And we say "status": "verified email"
-  And we say "status": "info saved|success|co ok|pioneer thanks"
+  And we say "status": "info saved|co ok|pioneer thanks"
   And member ".ZZC" steps left ""
   And members have:
   | uid  | flags             |*
@@ -139,6 +139,7 @@ Scenario: A company set up first goes on to its manager's own steps after its la
   And member ".ZZC" one-time password is "WHATEVER"
   When member "C:A" visits page "settings/verifyemail/qid=NEWZZC-A&verify=1&code=WHATEVER"
   Then we redirect offsite to "/settings/verifyid"
+  And we say "status": "info saved|co waits"
   And member ".ZZC" steps left ""
   And members have:
   | uid  | flags         |*
@@ -253,7 +254,34 @@ Scenario: An unverified company agent completes a company account
   | .ZZA |        |
   And member ".ZZC" one-time password is "WHATEVER"
   When member "C:A" visits page "settings/verifyemail/qid=NEWZZC-A&verify=1&code=WHATEVER"
-  Then we say "status": "info saved|success"
+  Then we say "status": "info saved|co waits"
   And we redirect to "%CGPAY_URL"
 #  And we say "status": "co tentative|pioneer thanks"
+  And member ".ZZC" steps left ""
+
+Scenario: A company verifies email as its last step while signed out
+  Given member ".ZZC" has "co" steps done: "signup fund contact donate company"
+  And members have:
+  | uid  | flags  |*
+  | .ZZA | ok     |
+  And member is logged out
+  And member ".ZZC" one-time password is "WHATEVER"
+  When member "?" visits page "settings/verifyemail/qid=NEWZZC-A&verify=1&code=WHATEVER"
+  Then we say "status": "verified email"
+  And we say "status": "info saved|co ok|pioneer thanks"
+  And member ".ZZC" steps left ""
+  And members have:
+  | uid  | flags             |*
+  | .ZZC | co,ok,member,ided |
+
+Scenario: A company whose manager is not approved verifies email as its last step while signed out
+  Given member ".ZZC" has "co" steps done: "signup fund contact donate company"
+  And members have:
+  | uid  | flags  |*
+  | .ZZA |        |
+  And member is logged out
+  And member ".ZZC" one-time password is "WHATEVER"
+  When member "?" visits page "settings/verifyemail/qid=NEWZZC-A&verify=1&code=WHATEVER"
+  Then we say "status": "verified email"
+  And we say "status": "info saved|co waits"
   And member ".ZZC" steps left ""
