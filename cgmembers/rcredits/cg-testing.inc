@@ -1801,7 +1801,8 @@ function configFlnm($name) {return sys_get_temp_dir() . "/cg-test-config-$name.j
  */
 function configIs($k, $v) {
   global $testOnly, $testLocalConfig; if ($testOnly) return FALSE;
-  return file_put_contents($testLocalConfig = configFlnm('setting'), json_encode([$k => $v])) !== FALSE;
+  $ray = $testLocalConfig ? json_decode(file_get_contents($testLocalConfig), TRUE) : [];
+  return file_put_contents($testLocalConfig = configFlnm('setting'), json_encode([$k => $v] + $ray)) !== FALSE;
 }
 
 /**
