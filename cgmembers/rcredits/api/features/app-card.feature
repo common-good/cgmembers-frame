@@ -127,6 +127,76 @@ Scenario: Skipping MFA is ignored anywhere but demo
   | ?   |
   And count "app_tokens" is 0
 
+# Rule: Except on a developer's own machine, no card signs in an administrator, who needs the password.
+
+Scenario: An administrator's test card is refused on demo
+  Given this server is demo
+  And this server is online
+  And members have:
+  | uid  | flags    |*
+  | .ZPA | ok,admin |
+  And var "card" is the "test" card of ".ZPA"
+  When cgpay posts "card" with:
+  | qr    | skipMfa | label |*
+  | %card | 1       | Pixel |
+  Then we reply "forbidden" with JSON values:
+  | error      |*1
+  | admin-card |
+  And count "app_tokens" is 0
+
+Scenario: A company card of an administrator is refused
+  Given this server is demo
+  And this server is online
+  And members have:
+  | uid  | flags    |*
+  | .ZPA | ok,admin |
+  And var "card" is the "test" card of ".ZPC:.ZPA"
+  When cgpay posts "card" with:
+  | qr    | label |*
+  | %card | Pixel |
+  Then we reply "forbidden" with JSON values:
+  | error      |*1
+  | admin-card |
+  And count "app_tokens" is 0
+
+Scenario: An administrator's real card is refused even with the password
+  Given this server is online
+  And members have:
+  | uid  | flags    |*
+  | .ZPA | ok,admin |
+  And var "card" is the "real" card of ".ZPA"
+  When cgpay posts "card" with:
+  | qr    | password | label |*
+  | %card | Aa1      | Pixel |
+  Then we reply "forbidden" with JSON values:
+  | error      |*1
+  | admin-card |
+  And count "app_tokens" is 0
+
+Scenario: A member who is no administrator still signs in by card on demo
+  Given this server is demo
+  And this server is online
+  And var "card" is the "test" card of ".ZPA"
+  When cgpay posts "card" with:
+  | qr    | label |*
+  | %card | Pixel |
+  Then we reply "ok" with JSON values:
+  | token | uid  |*1
+  | ?     | .ZPA |
+
+Scenario: On a developer's own machine an administrator's card works
+  Given this server is demo
+  And members have:
+  | uid  | flags    |*
+  | .ZPA | ok,admin |
+  And var "card" is the "test" card of ".ZPA"
+  When cgpay posts "card" with:
+  | qr    | label |*
+  | %card | Pixel |
+  Then we reply "ok" with JSON values:
+  | token | uid  |*1
+  | ?     | .ZPA |
+
 # Rule: A card of the wrong kind for the server, or a wrong card code, gets no token.
 
 Scenario: A test card is refused anywhere but demo

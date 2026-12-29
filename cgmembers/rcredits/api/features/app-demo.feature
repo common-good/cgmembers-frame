@@ -134,13 +134,36 @@ Scenario: Nothing is purged anywhere but demo
   | uid  |*
   | .ZZA |
 
-# Rule: On demo, setting up the standard accounts gives Abe One (the admin) a random password, emailed to William; elsewhere Abe keeps the test password.
+# Rule: Abe One, the standard accounts' administrator, keeps the published password and card code on a developer's own machine only. Elsewhere they come from the server's config, or are random (the password goes to William).
 
 Scenario: Setting up the standard accounts on demo emails Abe a new password
   Given this server is demo
   When the standard accounts are set up
   Then Abe's new password is emailed to "wspademan@commongood.earth"
+  And Abe's card code is not "12345a"
 
-Scenario: Elsewhere Abe keeps the test password
+Scenario: The config gives Abe's password and card code
+  Given this server is demo
+  And the config gives Abe password "Qx7!mmRt2#" and card code "Jk4Tw9ZpQ2"
+  When the standard accounts are set up
+  Then Abe's password is "Qx7!mmRt2#"
+  And Abe's card code is "Jk4Tw9ZpQ2"
+  And we do not email anyone
+
+Scenario: The config gives only Abe's card code
+  Given this server is demo
+  And the config gives Abe password "" and card code "Jk4Tw9ZpQ2"
+  When the standard accounts are set up
+  Then Abe's new password is emailed to "wspademan@commongood.earth"
+  And Abe's card code is "Jk4Tw9ZpQ2"
+
+Scenario: Setting them up on an online test server does not give Abe the published values
+  Given this server is online
+  When the standard accounts are set up
+  Then Abe's password is not "k"
+  And Abe's card code is not "12345a"
+
+Scenario: On a developer's own machine Abe keeps the published values
   When the standard accounts are set up
   Then Abe's password is "k"
+  And Abe's card code is "12345a"
