@@ -95,6 +95,9 @@ define('CGPAY_URL', rtrim(config('cgpayUrl', ''), '/')); // SvelteKit POC dashbo
 define('TURNSTILE_SECRET', config('turnstileSecret', '')); // Cloudflare Turnstile server-side secret used by /cgpay-signup to verify the captcha token; empty disables verification (fail-open for dev)
 define('TURNSTILE_SITEKEY', config('turnstileSitekey', '')); // Cloudflare Turnstile client-side sitekey; informational on PHP since the widget runs on node, but kept with the secret so both live in one place
 
+define('TEST_ADMIN_PASS', config('testAdminPass', '')); // the standard test administrator's own password and card code on this server (see a\makeTestAccounts)
+define('TEST_ADMIN_CARD_CODE', config('testAdminCardCode', ''));
+
 $configRay = (array) config('db'); // now look at just the database config array
 foreach (explode(' ', 'name driver host port user pass salt word encryption') as $k) ${"db_$k"} = config($k);
 
