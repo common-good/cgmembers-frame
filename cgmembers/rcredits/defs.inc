@@ -96,6 +96,9 @@ define('CGPAY_URL', rtrim(config('cgpayUrl', ''), '/')); // SvelteKit POC dashbo
 define('TURNSTILE_SECRET', config('turnstileSecret', '')); // Cloudflare Turnstile server-side secret used by /cgpay-signup to verify the captcha token; empty disables verification (fail-open for dev)
 define('TURNSTILE_SITEKEY', config('turnstileSitekey', '')); // Cloudflare Turnstile client-side sitekey; informational on PHP since the widget runs on node, but kept with the secret so both live in one place
 
+define('TEST_ADMIN_PASS', config('testAdminPass', '')); // the standard test administrator's own password and card code on this server (see a\makeTestAccounts)
+define('TEST_ADMIN_CARD_CODE', config('testAdminCardCode', ''));
+
 $configRay = (array) config('db'); // now look at just the database config array
 foreach (explode(' ', 'name driver host port user pass salt word encryption') as $k) ${"db_$k"} = config($k);
 
@@ -280,6 +283,10 @@ const EXTERNAL_UIDS = [UID_OUTER, UID_BANK]; // omit these when totaling balance
 const PARTNER_PROJECT = "name IN ('cooperativeenergyfutures')"; // for Project Totals By Category query
 const CANONIC = 'BETWEEN 0 AND ' . UID_CANON9; // see definition of BUCKET_UIDS in bootstrap.inc
 define('STEPUP_PURPOSE', t('donation'));
+const STATEMENT_GIFT = 'donation for printed statements'; // purpose of the monthly gift that covers an account's paper statements: tells it from the member's other gifts to CG, so not translated
+const PAPER_NOT = 1; // choices for an account that asks for printed statements: electronic after all,
+const PAPER_DONATE = 2; // printed, with a monthly donation for the cost,
+const PAPER_FREE = 3; // or printed at no charge
 define('STORE_CREDIT', t('store credit'));
 
 const R_TEMP_NAME_PREFIX = 'unknown ';

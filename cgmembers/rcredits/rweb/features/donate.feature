@@ -137,3 +137,15 @@ Scenario: A member donates with insufficient funds
   And these "r_honors":
   | created | uid  | honor  | honored |*
   | %today  | .ZZA | memory | Jane Do |
+
+Scenario: A member who donates for printed statements makes a recurring donation too
+  Given these "tx_timed":
+  | id | start     | from | to  | amount | period | purpose         | flags |*
+  | 1  | %today-1d | .ZZA | cgf |     10 | month  | %STATEMENT_GIFT | gift  |
+  When member ".ZZA" completes form "pay" with values:
+  | amtChoice | amount | period |*
+  |        -1 |     20 | month  |
+  Then these "tx_timed":
+  | id | amount | period | purpose         | end  |*
+  |  1 |     10 | month  | %STATEMENT_GIFT | %NUL |
+  |  2 |     20 | month  | donation        | %NUL |

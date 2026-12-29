@@ -29,9 +29,14 @@ function formPrefs($form, &$sta) {
   
   $mediumRadios = array(
     t('I will accept electronic statements**.'), 
-    t('I choose to receive printed statements by mail. <div>I agree to pay $%R_STATEMENT_COST per month to cover the postage and handling costs for this service.</div>')
+    t('I choose to receive printed statements by mail.')
   );
   $statements = radiosFld(t('Statements:'), '', dft((int) $mya->paper), $mediumRadios);
+  $paperWay = radiosFld(t('Printed Statements:'), '', dft($mya->paper ? ($mya->statementRule() ? PAPER_DONATE : PAPER_FREE) : NULL), [
+    PAPER_NOT => t('I agree to accept electronic statements**.'),
+    PAPER_DONATE => t('I will donate $%R_STATEMENT_COST per month to cover the postage and handling costs for this service and agree to have this amount be drawn from my bank account.'),
+    PAPER_FREE => t('I choose to receive printed statements by mail, despite the financial and labor cost that must then be covered by donations from my friends and neighbors.')
+  ]);
 
   $showAdvancet = item(t('<a>Show advanced options</a>'), NBSP); // different name from showAdvanced (for CSS)
 
@@ -64,20 +69,24 @@ EOF
   
 
   jsx('advanced-prefs', compact('advancedFields'));
-  $info = []; foreach (ray("title roundup snap debtOk statements showAdvancet $advancedFields") as $k) if (isset($$k)) $info[$k] = $$k;
+  $info = []; foreach (ray("title roundup snap debtOk statements paperWay showAdvancet $advancedFields") as $k) if (isset($$k)) $info[$k] = $$k;
   return cgform($info + w\setupFoot() + compact('posttext'));
 }
 
 function formPrefs_validate($form, &$sta) {
-
+  extract(just('statements paperWay', $sta['input'], ''));
+  if ($statements and !in($paperWay, [PAPER_NOT, PAPER_DONATE, PAPER_FREE])) err('choose paper way', [], 'paperWay');
 }
 
 function formPrefs_submit($form, $sta) {
   include_once __DIR__ . '/../admin/admin.inc';
   global $mya;
 
-  extract(just('snap roundup statements nosearch debtOk balFirst secretBal', $sta['input'], NULL));
+  extract(just('snap roundup statements paperWay nosearch debtOk balFirst secretBal', $sta['input'], NULL));
   $fields = 'snap';
+  if ($paperWay == PAPER_NOT) $statements = 0;
+  [$ok, $msg] = $mya->statementGift($statements and $paperWay == PAPER_DONATE);
+  if (!$ok) return softErr($msg);
 
   foreach (ray($fields) as $k) $old["_old $k"] = $mya->$k;
   $old += ['_old flags' => u\bits($mya->flags)];

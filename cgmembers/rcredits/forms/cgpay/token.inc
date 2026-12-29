@@ -76,6 +76,12 @@ function appVerify($uid, $password, $label, $deviceKey, $skipMfa = FALSE, $actFo
 }
 
 /**
+ * Return whether a scanned card may sign the account in to the store app: not an administrator's, since a card is easily copied (on demo
+ * it is enough by itself). Except on a developer's own machine, where the app's tests switch to demo by the test administrator's card.
+ */
+function appCardOk($a) {global $testOnline; return (!$a->admin or (isLOCAL and !(test() and $testOnline)));}
+
+/**
  * Return whether this server is demo. A developer's own machine can pretend to be (testops 'demo', and the feature tests), so the store app's env switching can be tested against one server; an online server never can.
  */
 function appDemo() {global $testDemo; return (bool) (isDEMO or (test() and $testDemo) or (isLOCAL and !test() and getv('testDemo', 0)));}
