@@ -282,6 +282,7 @@ function menu($submenu = '', $server = '') {
     'cgpay/tell' => ['call', 'CGPay Tell', '', ANY, 'cgpayTell'], // server-to-server: SvelteKit cgpay tells the staff something (a notice to the admin)
     'cgpay/verify-email' => ['call', 'CGPay Verify Email', '', ANY, 'cgpayVerifyEmail'], // server-to-server: node's email check step sends the link again (to a corrected address)
     'cgpay/step-done' => ['call', 'CGPay Step Done', '', ANY, 'cgpayStepDone'], // server-to-server: SvelteKit cgpay saved the last step left; finish the task (and activate)
+    'cgpay/statement-gift' => ['call', 'CGPay Statement Gift', '', ANY, 'cgpayStatementGift'], // server-to-server: start or end the monthly donation for printed statements
     'cgpay/gift' => ['call', 'CGPay Gift', '', ANY, 'cgpayGift'], // server-to-server: the payment part of a gift to Common Good from the node donate page
     'cgpay/tx' => ['call', 'CGPay Tx', '', ANY, 'cgpayTx'], // server-to-server: store app token -> a transaction (or its undo), as /api/transactions
     'cgpay/undo' => ['call', 'CGPay Undo', '', ANY, 'cgpayUndo'], // server-to-server: store app token or website session -> undo a transaction by its id

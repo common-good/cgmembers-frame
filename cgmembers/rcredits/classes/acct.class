@@ -1615,6 +1615,7 @@ o;
       LEFT JOIN r_honors h ON h.uid=tm.from
       WHERE tm.action=:ACT_PAY AND tm.from=:id AND tm.to=:CGID
       AND tm.end IS NULL
+      ORDER BY tm.purpose=':STATEMENT_GIFT'
 X;
     if ($res = db\q($sql, $subs)->fetchAssoc()) {
       extract($res);
@@ -1984,6 +1985,50 @@ X;
     unset($DBTX);
     
     return $z2->ok ? be\txRet(TRUE, "$z->msg|when resolved", $z2->subs) : $z; // use error message from payer's point of view
+  }
+
+  /**
+   * Pay a gift to Common Good, with its notices and thanks. For an account not active yet, make an approved invoice instead (paid when it has funds).
+   * @param string $was: description of the recurring gift this one replaces, if any (for the admin)
+   * @return [ok, message for the member]
+   */
+  public function payGift($amount, $period, $item, $recursId = NULL, $was = '', $honor = '', $honored = '') {
+    $a = $this;
+    $z = $a->payApproved(CGID, $amount, $item, FOR_NONGOODS, ray('for button gift', 'donate', FALSE, TRUE), $recursId);
+    if (!$z->ok) return [FALSE, tr($z->index, $z->subs)];
+    if (!$a->ok or !$xid = nni($z->subs, 'xid')) {w\say($k = 'gift transfer later'); return [TRUE, tr($k)];}
+
+    $a->tellOut('gift sent', ray('amount who', u\fmtAmt($amount), r\acct(CGID)->fullName));
+    $info = ray('payer payee amount period created lastTx invoiced', $a->id, CGID, $amount, $period, now(), 0, 0);
+    $honored = $honored ? ray('uid honor honored', $a->id, $honor, $honored) : '';
+    r\tellCAdmin('gift', $info + ray('nm was honored', $a->fullName, $was ?: t('no previous recurring donation'), $honored));
+    return [TRUE, be\thanks($xid, $item)];
+  }
+
+  /**
+   * Return the ID of the running monthly donation (tx_timed) that covers this account's printed statements, if any.
+   */
+  public function statementRule() {
+    return db\get('id', 'tx_timed', 'action=:ACT_PAY AND `from`=:id AND `to`=:CGID AND purpose=\':STATEMENT_GIFT\' AND end IS NULL', ['id' => $this->id]);
+  }
+
+  /**
+   * Start (and pay the first of) or end the account's monthly donation for its printed statements, unless that is already so.
+   * @return [ok, message for the member ('' if nothing changed)]
+   */
+  public function statementGift($on) {
+    $id = $this->statementRule();
+    if ($on == (bool) $id) return [TRUE, ''];
+    if (!$on) {
+      r\endRule('tm', $id);
+      w\say($k = 'statement gift ended');
+      return [TRUE, tr($k)];
+    }
+    [$amount, $period, $purpose] = [R_STATEMENT_COST, 'month', STATEMENT_GIFT];
+    $id = db\insert('tx_timed', ray('action from to amount period purpose duration flags start', ACT_PAY, $this->id, CGID, $amount, $period, $purpose, DUR_1, u\bit(B_GIFT), now()), 'id');
+    $res = $this->payGift($amount, $period, $purpose, $id);
+    if (!$res[0]) r\endRule('tm', $id);
+    return $res;
   }
 
   /**
