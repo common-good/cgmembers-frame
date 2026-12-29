@@ -1187,6 +1187,7 @@ EOF;
     }
 
     if (!strlen($a->$passFieldName??'')) return !$err = 'password required';
+    if (substr($a->$passFieldName, 0, 10) == '$argon2id$') return password_verify((string) $password, $a->$passFieldName) ?: (!$err = t('bad login', '_a', w\atag('/settings/password'))); // made by the newer release, if this one has to come back
     require_once DRUPAL_ROOT . '/includes/password.inc';
     $hash = \_password_crypt('sha512', $password, $a->$passFieldName);
     return ($hash and $a->$passFieldName == $hash) ?: (!$err = t('bad login', '_a', w\atag('/settings/password')));
