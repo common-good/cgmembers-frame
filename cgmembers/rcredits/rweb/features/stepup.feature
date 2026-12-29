@@ -187,3 +187,14 @@ Scenario: Common Good gets a stepup donation
   |   1 |   1 | %today  | 100    | .ZZB  | .ZZC    | labor           |      | %E_PRIME |
   |   3 |   1 | %today  | 5      | .ZZB  | stepups | %STEPUP_PURPOSE | 1    | %E_AUX   |
   
+
+Scenario: Step ups leave the donation for printed statements alone
+  Given these "tx_timed":
+  | id | action | start     | from | to  | amount | period | purpose         | flags |*
+  | 1  | pay    | %today-1d | .ZZB | cgf |     10 | month  | %STATEMENT_GIFT | gift  |
+  When member ".ZZB" steps up with:
+  | cgf | 5 | month |   |
+  Then these "tx_timed":
+  | id | from | to  | amount | period | purpose         | end  |*
+  |  1 | .ZZB | cgf |     10 | month  | %STATEMENT_GIFT | %NUL |
+  |  2 | .ZZB | cgf |      5 | month  | donation        | %NUL |

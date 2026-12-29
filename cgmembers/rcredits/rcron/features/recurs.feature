@@ -305,3 +305,22 @@ Scenario: A recurring payment invoice cannot be completed because member is unca
   Then count "txs" is 1
   And count "tx_requests" is 1
 Resume
+
+Scenario: The monthly donation for printed statements is drawn from the bank account of a member with no balance
+  Given these "tx_timed":
+  | id | action | start   | from | to  | amount            | period | purpose         | flags |*
+  |  8 | pay    | %now-1m | .ZZA | cgf | %R_STATEMENT_COST | month  | %STATEMENT_GIFT | gift  |
+  And these "txs":
+  | xid | created | amount            | payer | payee    | purpose         | flags | recursId |*
+  |   2 | %now-1m | %R_STATEMENT_COST | .ZZA  | regulars | %STATEMENT_GIFT | gift  |        8 |
+  |   3 | %now-1d |                90 | .ZZA  | .ZZB     | loan            |       |          |
+  Then balances:
+  | uid  | balance |*
+  | .ZZA |       0 |
+  When cron runs "recurs"
+  Then these "txs2":
+  | created | amount            | payee | completed |*
+  | %now    | %R_STATEMENT_COST | .ZZA  | %now      |
+  And these "txs":
+  | created | amount            | payer | payee    | purpose         | flags         | recursId |*
+  | %now    | %R_STATEMENT_COST | .ZZA  | regulars | %STATEMENT_GIFT | thx,self,gift |        8 |

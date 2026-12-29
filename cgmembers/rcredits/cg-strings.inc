@@ -30,6 +30,8 @@ global $tStrings; $tStrings = array(
   'balance unchanged' => t('Your balance is unchanged, pending payment.'),
   'denial done' => t('The payment request has been marked "denied".'),
   'invoice done' => t('The payment request has been %done.'),
+  'choose paper way' => t('Choose one of the three options for printed statements.'),
+  'statement gift ended' => t('Your monthly donation for printed statements has ended.'),
   'prev gift canned' => t('Your previous recurring gift has been canceled.'),
 
   'paid employees' => t('You distributed %total to %successes of %employeeCount employees. See your transactions page for details.'),

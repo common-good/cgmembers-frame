@@ -459,6 +459,11 @@ function memberHasPhoto($id, $photo) {return t\hasPic($id, $photo);}
  *     TEST cgpaysignupverify TheNodeAppCompletesSignupAfterTooManyWrongCodes
  *     MAKE appsignin ANewPasswordSignsTheAppOutOnEveryDeviceAndEndsItsTrust
  *     MAKE appsignin SigningInSaysWhichCompaniesOfferTips
+ *     MAKE appcard AnAdministratorsTestCardIsRefusedOnDemo
+ *     MAKE appcard ACompanyCardOfAnAdministratorIsRefused
+ *     MAKE appcard AnAdministratorsRealCardIsRefusedEvenWithThePassword
+ *     MAKE appcard OnADevelopersOwnMachineAnAdministratorsCardWorks
+ *     MAKE cgpaysignin TheNodeAppLooksUpAnAdministratorsCard
  */
 function membersHave($list) {return t\membersHave($list);}
 
@@ -705,6 +710,12 @@ function testOpWith($op, $args) {
  *     TEST appdemo ARealServerRefuses
  *     TEST appdemo AnAddressThatMadeDemoAccountsThisHourGetsNoMore
  *     TEST appdemo AfterDemoAccountsInADayNobodyGetsAnother
+ *     TEST appcard AnAdministratorsTestCardIsRefusedOnDemo
+ *     TEST appcard ACompanyCardOfAnAdministratorIsRefused
+ *     TEST appcard AnAdministratorsRealCardIsRefusedEvenWithThePassword
+ *     TEST appcard AMemberWhoIsNoAdministratorStillSignsInByCardOnDemo
+ *     TEST appcard OnADevelopersOwnMachineAnAdministratorsCardWorks
+ *     TEST cgpaysignin TheNodeAppLooksUpAnAdministratorsCard
  */
 function weReplyWithJSONValues($wantStatus, $want) {
   global $testOnly, $testVars; if (!$testOnly) return FALSE; // maybe combine this with weExitShowing?
@@ -778,6 +789,9 @@ function weReplyWithJSONValues($wantStatus, $want) {
  *     TEST appdemo AnAddressThatMadeDemoAccountsThisHourGetsNoMore
  *     TEST appdemo UnusedDemoAccountsArePurged
  *     TEST appdemo APurgedDemoAccountsTransactionsGoToo
+ *     TEST appcard AnAdministratorsTestCardIsRefusedOnDemo
+ *     TEST appcard ACompanyCardOfAnAdministratorIsRefused
+ *     TEST appcard AnAdministratorsRealCardIsRefusedEvenWithThePassword
  */
 function countIs($what, $count) {return t\count($what, $count);}
 
@@ -1155,6 +1169,12 @@ function sessionBelongsToMember($sid, $id) {
  *     MAKE appdemo ADemoAccountIsMarkedForThePurge
  *     MAKE appdemo AnAddressThatMadeDemoAccountsThisHourGetsNoMore
  *     MAKE appdemo AfterDemoAccountsInADayNobodyGetsAnother
+ *     MAKE appcard AnAdministratorsTestCardIsRefusedOnDemo
+ *     MAKE appcard ACompanyCardOfAnAdministratorIsRefused
+ *     MAKE appcard AnAdministratorsRealCardIsRefusedEvenWithThePassword
+ *     MAKE appcard AMemberWhoIsNoAdministratorStillSignsInByCardOnDemo
+ *     MAKE appcard OnADevelopersOwnMachineAnAdministratorsCardWorks
+ *     MAKE cgpaysignin TheNodeAppLooksUpAnAdministratorsCard
  */
 function cgpayPostsWith($op, $args) {
   global $testOnly; if ($testOnly) return FALSE;
@@ -1302,6 +1322,12 @@ function weReplyWithFieldError($wantStatus, $field, $index) {return weReplyWith(
  *     MAKE appdemo UnusedDemoAccountsArePurged
  *     MAKE appdemo APurgedDemoAccountsTransactionsGoToo
  *     MAKE appdemo SettingUpTheStandardAccountsOnDemoEmailsAbeANewPassword
+ *     MAKE appcard AnAdministratorsTestCardIsRefusedOnDemo
+ *     MAKE appcard ACompanyCardOfAnAdministratorIsRefused
+ *     MAKE appcard AMemberWhoIsNoAdministratorStillSignsInByCardOnDemo
+ *     MAKE appcard OnADevelopersOwnMachineAnAdministratorsCardWorks
+ *     MAKE appdemo TheConfigGivesAbesPasswordAndCardCode
+ *     MAKE appdemo TheConfigGivesOnlyAbesCardCode
  */
 function thisServerIsDemo() {
   global $testOnly, $testDemo; if ($testOnly) return FALSE;
@@ -1335,6 +1361,12 @@ function thisServerIsDemo() {
  *     MAKE appcard SkippingMFAIsIgnoredAnywhereButDemo
  *     MAKE appcard ATestCardIsRefusedAnywhereButDemo
  *     MAKE appcard ARealCardIsRefusedOnDemo
+ *     MAKE appcard AnAdministratorsTestCardIsRefusedOnDemo
+ *     MAKE appcard ACompanyCardOfAnAdministratorIsRefused
+ *     MAKE appcard AnAdministratorsRealCardIsRefusedEvenWithThePassword
+ *     MAKE appcard AMemberWhoIsNoAdministratorStillSignsInByCardOnDemo
+ *     MAKE appcard OnADevelopersOwnMachineAnAdministratorsCardWorks
+ *     MAKE cgpaysignin TheNodeAppLooksUpAnAdministratorsCard
  */
 function varIsTheCardOf($var, $kind, $who) {
   global $testOnly, $testVars; if ($testOnly) return FALSE;
@@ -1548,7 +1580,10 @@ function theTokenInVarIsSignedOutEverywhere($var) {
  * the standard accounts are set up
  *
  * in: MAKE appdemo SettingUpTheStandardAccountsOnDemoEmailsAbeANewPassword
- *     MAKE appdemo ElsewhereAbeKeepsTheTestPassword
+ *     MAKE appdemo TheConfigGivesAbesPasswordAndCardCode
+ *     MAKE appdemo TheConfigGivesOnlyAbesCardCode
+ *     MAKE appdemo SettingThemUpOnAnOnlineTestServerDoesNotGiveAbeThePublishedValues
+ *     MAKE appdemo OnADevelopersOwnMachineAbeKeepsThePublishedValues
  */
 function theStandardAccountsAreSetUp() {
   global $testOnly; if ($testOnly) return FALSE;
@@ -1561,6 +1596,7 @@ function theStandardAccountsAreSetUp() {
  * Abe's new password is emailed to (ARG)
  *
  * in: TEST appdemo SettingUpTheStandardAccountsOnDemoEmailsAbeANewPassword
+ *     TEST appdemo TheConfigGivesOnlyAbesCardCode
  */
 function abesNewPasswordIsEmailedTo($email) {
   global $testOnly, $testEmails; if (!$testOnly) return FALSE;
@@ -1574,7 +1610,8 @@ function abesNewPasswordIsEmailedTo($email) {
 /**
  * Abe's password is (ARG)
  *
- * in: TEST appdemo ElsewhereAbeKeepsTheTestPassword
+ * in: TEST appdemo TheConfigGivesAbesPasswordAndCardCode
+ *     TEST appdemo OnADevelopersOwnMachineAbeKeepsThePublishedValues
  */
 function abesPasswordIs($pass) {
   global $testOnly; if (!$testOnly) return FALSE;
@@ -1911,4 +1948,71 @@ function emailsRemain($n) {return t\eq('emails kept', (int) $n, count(r\keptEmai
 function emailIsKeptAsFollows($rows) {
   foreach ($rows as $row) if (!t\eq("email kept at stage $row[stage] in folder $row[folder]", $row['kept'], \keepsEmail($row['stage'], $row['folder']) ? 'yes' : 'no')) return FALSE;
   return TRUE;
+}
+
+/**
+ * this server is online
+ *
+ * in: MAKE appcard AnAdministratorsTestCardIsRefusedOnDemo
+ *     MAKE appcard ACompanyCardOfAnAdministratorIsRefused
+ *     MAKE appcard AnAdministratorsRealCardIsRefusedEvenWithThePassword
+ *     MAKE appcard AMemberWhoIsNoAdministratorStillSignsInByCardOnDemo
+ *     MAKE appdemo SettingThemUpOnAnOnlineTestServerDoesNotGiveAbeThePublishedValues
+ *     MAKE cgpaysignin TheNodeAppLooksUpAnAdministratorsCard
+ */
+function thisServerIsOnline() {
+  global $testOnly, $testOnline; if ($testOnly) return FALSE;
+  return $testOnline = TRUE;
+}
+
+/**
+ * Abe's card code is not (ARG)
+ *
+ * in: TEST appdemo SettingUpTheStandardAccountsOnDemoEmailsAbeANewPassword
+ *     TEST appdemo SettingThemUpOnAnOnlineTestServerDoesNotGiveAbeThePublishedValues
+ */
+function abesCardCodeIsNot($code) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return !r\acct(t\uid('.ZPA'))->cardCodeIs($code);
+}
+
+/**
+ * the config gives Abe password (ARG) and card code (ARG)
+ *
+ * in: MAKE appdemo TheConfigGivesAbesPasswordAndCardCode
+ *     MAKE appdemo TheConfigGivesOnlyAbesCardCode
+ */
+function theConfigGivesAbePasswordAndCardCode($pass, $code) {
+  global $testOnly, $testAdminLogin; if ($testOnly) return FALSE;
+  $testAdminLogin = [$pass, $code];
+  return TRUE;
+}
+
+/**
+ * Abe's card code is (ARG)
+ *
+ * in: TEST appdemo TheConfigGivesAbesPasswordAndCardCode
+ *     TEST appdemo TheConfigGivesOnlyAbesCardCode
+ *     TEST appdemo OnADevelopersOwnMachineAbeKeepsThePublishedValues
+ */
+function abesCardCodeIs($code) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return r\acct(t\uid('.ZPA'))->cardCodeIs($code);
+}
+
+/**
+ * we do not email anyone
+ *
+ * in: TEST appdemo TheConfigGivesAbesPasswordAndCardCode
+ */
+function weDoNotEmailAnyone() {global $testEmails; return t\eq('emails', 0, count($testEmails ?: []));}
+
+/**
+ * Abe's password is not (ARG)
+ *
+ * in: TEST appdemo SettingThemUpOnAnOnlineTestServerDoesNotGiveAbeThePublishedValues
+ */
+function abesPasswordIsNot($pass) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return !abesPasswordIs($pass);
 }
