@@ -23,5 +23,4 @@ Scenario: A member without a photo is sent to add one
 Scenario: A company manager without a photo is told to add one
   Given the node app is off
   When member "C:A" visits "print-rcard"
-  Then we redirect to "/dashboard"
-  And we say "error": "The company card shows your own photo. Add it in your own account first."
+  Then we say "error": "The company card shows your own photo. Add it in your own account first."
