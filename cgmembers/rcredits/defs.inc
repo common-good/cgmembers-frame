@@ -10,6 +10,7 @@ define('SHARED_DIR', R_ROOT . '/../..'); // for logs and other protected info, p
 
 global $db_name, $cryHows;
 global $configRay; // the configuration array currently being examined -- used only in this file
+global $configFlnm; // the main configuration file (see setting())
 
 const PW_MIN_SCORE = 5.14; // minimum password score for a member (u\pwScore): 8 characters with capital, lower case, digit and punctuation
 const PW_COMMON = 'password passw0rd p4ssword passwd pass1234 letmein welcome admin administrator login root toor guest '
@@ -927,6 +928,15 @@ function configRead($flnm, $localFlnm = '') {
   if (!is_object($local = $read($localFlnm))) return 'The local config file is not valid JSON: ' . $localFlnm;
   if (property_exists($local, 'stage')) return 'The local config file may not change the stage: ' . $localFlnm;
   return array_replace($res, (array) $local);
+}
+
+/**
+ * Return a top-level config setting at any time, read afresh from the config files (config() works only while this file loads).
+ */
+function setting($k, $default = NULL) {
+  global $configFlnm, $testLocalConfig;
+  $ray = configRead($configFlnm, $testLocalConfig ?: SHARED_DIR . '/config-local.json');
+  return is_array($ray) ? ($ray[$k] ?? $default) : $default;
 }
 
 /**
