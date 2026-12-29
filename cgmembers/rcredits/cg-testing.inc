@@ -345,7 +345,7 @@ function doThing($info, $thing, $key = 'id') {
 
   $table = $thing = strtolower($thing);
 //  if (!in($thing, 'people txs2') and !strhas($thing, '_') and substr($thing, -1, 1) != 's') $table .= 's';
-  foreach (ray('u_photo:uid, u_company:uid, u_shout:uid, tx_hdrs:xid, sessions:sid') as $tnm => $k) if ($table == $tnm) $key = $k;
+  foreach (ray('u_photo:uid, u_company:uid, u_shout:uid, x_company:uid, x_shout:uid, x_relations:reid, tx_hdrs:xid, sessions:sid') as $tnm => $k) if ($table == $tnm) $key = $k;
   if ($table == 'ofac') $key = 'nm';
 
   // NO!  if (@$info['id']) {$info['uid'] = $info['id']; unset($info['id']);}

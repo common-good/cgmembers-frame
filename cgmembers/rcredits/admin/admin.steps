@@ -56,6 +56,7 @@ function extraSetup() {
  *     TEST changeUid AdminMergesTwoCompanyAccounts
  *     TEST changeUid VotingDuplicationPreventsMergingAccounts
  *     MAKE deletion Setup
+ *     MAKE deletion ACompanyIsDeletedRecoveredAndDeletedAgain
  *     MAKE rules Setup
  *     MAKE cats Setup
  *     MAKE staffalerts Setup
@@ -189,6 +190,7 @@ function with($content) {return t\weShow($content);}
  *     TEST deletion ADeletedbyviewRecordIsDeleted
  *     TEST deletion ATrackdeletedRecordIsDeleted
  *     TEST deletion AMemberRecordIsDeleted
+ *     BOTH deletion ACompanyIsDeletedRecoveredAndDeletedAgain
  *     MAKE deletion ARecordIsDeletedFromAnUntrackedTable
  *     MAKE rules Setup
  *     BOTH rules AdminSeesAndClearsAPausedCardDonation
@@ -296,6 +298,7 @@ function weDownloadWithRecords($flnm, $fileType, $rows) {
  *     TEST deletion ADeletedbyviewRecordIsDeleted
  *     TEST deletion ATrackdeletedRecordIsDeleted
  *     TEST deletion AMemberRecordIsDeleted
+ *     TEST deletion ACompanyIsDeletedRecoveredAndDeletedAgain
  *     TEST deletion ARecordIsDeletedFromAnUntrackedTable
  *     TEST staffalerts StaffDismissAnAlert
  */
@@ -307,6 +310,7 @@ function countIs($what, $count) {return t\count($what, $count);}
  * in: MAKE deletion ADeletedbyviewRecordIsDeleted
  *     MAKE deletion ATrackdeletedRecordIsDeleted
  *     MAKE deletion AMemberRecordIsDeleted
+ *     MAKE deletion ACompanyIsDeletedRecoveredAndDeletedAgain
  *     MAKE deletion ARecordIsDeletedFromAnUntrackedTable
  */
 function weDeleteTableRecord($tnm, $record) {
@@ -862,4 +866,15 @@ function theDatabaseMayBeWipedAsFollows($rows) {
     if (!t\eq('wipe with ' . json_encode($row), $row['wipe'], \localDb($row['stage'], (string) $row['folder'], $server) ? 'yes' : 'no')) return FALSE;
   }
   return TRUE;
+}
+
+/**
+ * we recover account (ARG)
+ *
+ * in: MAKE deletion ACompanyIsDeletedRecoveredAndDeletedAgain
+ */
+function weRecoverAccount($id) {
+  global $testOnly; if ($testOnly) return FALSE;
+  f('a.unDeleteUid', $uid = t\uid($id));
+  return db\exists('users', compact('uid'));
 }
