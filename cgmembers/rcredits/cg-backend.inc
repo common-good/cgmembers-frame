@@ -876,12 +876,12 @@ function txEntryPair(&$txes, $tx, $amount0, $a0, $description0, $entryType0, $ot
  * $i is assumed to be the payee, if even.
  */
 function setCat(&$txes, $tx, $i) { 
-  if (!r\hasCats($txes[$i]->uid)) return $txes[$i]->cat = NULL;
+  $j = be\i2j($i); // point to the other entry in the pair
+  if (!r\hasCats($txes[$i]->uid)) return $txes[$i]->cat = $txes[$j]->cat == CAT_CG2CG ? CAT_CG2CG : NULL; // CG2CG always goes on both entries
 
   extract(just('uid amount entryType description rule relType relatedId', $txes[$i]), EXTR_PREFIX_ALL, 'i');
   list ($for, $type) = [$i_description, $i_entryType]; // shorthand
   $iA = r\acct($i_uid);
-  $j = be\i2j($i); // point to the other entry in the pair
   $j_uid = $txes[$j]->uid;
   $jA = r\acct($j_uid);
   $in = ($i < $j); $out = !$in;
@@ -891,7 +891,7 @@ function setCat(&$txes, $tx, $i) {
   $recurs = $tx->recursId;
   $refund = (($in xor $i_amount < 0) and !in($type, [E_BANK, E_OUTER]));
   
-  $nick = NULL; // in the if/else chain below, either return with $txes[$i]->cat set OR try to set $nick
+  $nick = $cat = NULL; // in the if/else chain below, either return with $txes[$i]->cat set OR try to set $nick OR $cat
 
   if ($type == E_AUX and strhas($for, FS_NOTE)) {
     $nick = $in ? 'FS-FEE' : 'D-FBO';
@@ -903,6 +903,7 @@ function setCat(&$txes, $tx, $i) {
     $nick = r\bankNick('OPERATIONS', $tx->created);
   } elseif ($in and $iA->mainQid == 'NEWAIN') { // 457 retirement (!!!Must come before $iA->sponsored test)
     $nick = 'NEWAAA457'; // liability to William -- will require additional code and accounts for other 457 participants
+  } elseif ($recurs and in($type, E_PRIMES) and $cat = seriesCat($recurs, $i_uid, $in)) { // must come before the general rules for sponsored and ourOwn accounts, so corrections stick
   } elseif ($in and $iA->sponsored) {
       $nick = $type == E_AUX ? 'D-FBO-STEPUP' : 'D-FBO';
   } elseif ($in and $iA->ourOwn) {
@@ -930,12 +931,46 @@ function setCat(&$txes, $tx, $i) {
     : ($jA->co ? 'GRANT-ORG' : 'GRANT-PERSON'); // grant from a sponsee
   } elseif ($out and !$i_relType and u\starts($for, t('labor'))) {
     $nick = $iA->sponsored ? 'FBO-LABOR' : 'LABOR';
+  } elseif ($out and $type == E_PRIME and $cat = purposeCat($i_uid, $j_uid, $for)) { // same payer, payee, and purpose
   } elseif ($out and $inv and $type != E_OUTER) { // pretty safe to assume a recent repeat invoice from the same account is for the same purpose as all others
     $cats = db\col('DISTINCT cat1', 'txs', "relType='I' AND type<>:E_OUTER AND uid2=:j_uid AND cat1 IS NOT NULL AND created>:NOW-2*:MONTH_SECS", compact('j_uid'));
     if (count($cats) == 1) return $txes[$i]->cat = $cats[0];
   }
 
-  $txes[$i]->cat = $nick ? (r\nick2cat($nick) ?: NULL) : NULL; // inner ?: is for dev machine where sponsored account has no QBO account
+  if ($nick) $cat = r\nick2cat($nick);
+  $txes[$i]->cat = $cat ?: NULL; // ?: is for dev machine where sponsored account has no QBO account
+  if ($cat == CAT_CG2CG and !r\hasCats($j_uid)) $txes[$j]->cat = $cat;
+}
+
+/**
+ * Return the category of the account's last categorized payment in a recurring series, or NULL if there is none.
+ * @param int $recursId: the series (record ID in tx_timed)
+ * @param bool $in: <the account is the payee>
+ */
+function seriesCat($recursId, $uid, $in) {
+  $where = 'recursId=:recursId AND uid=:uid AND cat IS NOT NULL AND entryType IN (:types) AND id' . ($in ? '>0' : '<0');
+  return db\get('cat', 'tx_entries JOIN tx_hdrs USING(xid)', "$where ORDER BY created DESC, xid DESC LIMIT 1", compact(ray('recursId uid')) + ['types' => E_PRIMES]);
+}
+
+/**
+ * Return the category of the last year's payments from one account to another for the same purpose (apart from dates and
+ * amounts), or NULL if there are none or their categories differ.
+ */
+function purposeCat($payer, $payee, $for) {
+  if (!$for = barePurpose($for)) return NULL;
+  $where = 'e.uid=:payer AND e2.uid=:payee AND e.id<0 AND e.entryType=:E_PRIME AND e.cat IS NOT NULL AND created>:NOW-:YEAR_SECS';
+  $rows = db\rows('DISTINCT e.description, e.cat', 'tx_entries e JOIN tx_entries e2 ON e2.id=-e.id JOIN tx_hdrs h ON h.xid=e.xid', $where, compact(ray('payer payee')));
+  $cats = [];
+  foreach ($rows as $row) if (barePurpose($row->description) == $for) $cats[$row->cat] = 1;
+  return count($cats) == 1 ? key($cats) : NULL;
+}
+
+/**
+ * Return just the words of a payment's purpose, without month names, for comparing it with others.
+ */
+function barePurpose($s) {
+  $months = 'jan(uary)?|feb\w*|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?'; // February is often misspelled
+  return trim(preg_replace(["/\\b($months)\\b/", '/\d+(st|nd|rd|th)\b/', '/[^a-z]+/'], ' ', strtolower($s)));
 }
 
 function i2j($i) {return $i + (($i & 1) ? -1 : 1);} // pointer to paired entry index in an array of tx entries
@@ -1117,7 +1152,7 @@ EOF;
     $from = ($from == MATCH_PAYER) ? $buyer->id : (($from == MATCH_PAYEE) ? $seller->id : $from);
     $to = ($to == MATCH_PAYER) ? $buyer->id : (($to == MATCH_PAYEE) ? $seller->id : $to);
 
-    if ($to == $buyer->id) { // rebate
+    if ($to == $buyer->id and !strhas($purpose, FS_NOTE)) { // rebate (but a sponsorship fee is a fee, even when CG is the buyer)
       list ($type, $desc) = [E_REBATE, REBATE_DESC];
       $absValue = min($price - $rebates, $absValue); // don't refund more than is being spent (food fund especially)
       if ($absValue <= 0) continue;
