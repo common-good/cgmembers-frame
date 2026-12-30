@@ -30,7 +30,7 @@ if (!$log("RUN:\n$code")) quit('Cannot write the log, so the code was not run.')
 
 register_shutdown_function(function () use ($log) { // even if the code exits or dies
   $res = '';
-  while (ob_get_level()) $res = ob_get_clean() . $res;
+  while (ob_get_level() and ($out = ob_get_clean()) !== FALSE) $res = $out . $res; // FALSE if the code made a buffer that can't be closed
   foreach (drupal_get_messages() as $type => $msgs) foreach ($msgs as $msg) {
     $res .= "\n[$type] " . htmlspecialchars_decode(strip_tags($msg), ENT_QUOTES);
   }
