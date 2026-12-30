@@ -40,23 +40,8 @@ function extraSetup() {
 /**
  * members: (ARG)
  *
- * in: MAKE newServer Setup
- *     MAKE super Setup
- *     MAKE super ThePHPWindowIsOnlyForLocalMachinesAndOneAccountOnBeta
- *     MAKE super TheAccountWithThePHPWindowOnBetaLosesItWithItsCodePermission
- *     MAKE staffalerts Setup
- *     MAKE changes Setup
- *     MAKE deletion Setup
- *     MAKE deletion ACompanyIsDeletedRecoveredAndDeletedAgain
- *     MAKE cats Setup
- *     MAKE 1099s Setup
- *     MAKE rules Setup
- *     MAKE ach Setup
- *     MAKE changeUid Setup
- *     TEST changeUid AdminMergesTwoPersonalAccounts
- *     TEST changeUid AdminMergesTwoCompanyAccounts
- *     TEST changeUid VotingDuplicationPreventsMergingAccounts
- *     MAKE checks Setup
+ * in: MAKE aaOther Setup
+ *     MAKE aaOther AdminDeletesACompanyAccountFoundedLongAgo
  *     MAKE activate Setup
  *     TEST activate AdminActivatesAnAccount
  *     BOTH activate AdminActivatesAnAccountThatManagesACompanySetUpWhileItWaited
@@ -64,56 +49,67 @@ function extraSetup() {
  *     TEST activate AdminActivatesAnAccountThatStillHasThePlaceholderLegalName
  *     TEST activate AdminDeactivatesAnAccount
  *     TEST activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
+ *     MAKE newServer Setup
  *     MAKE irsTin Setup
- *     MAKE aaOther Setup
- *     MAKE aaOther AdminDeletesACompanyAccountFoundedLongAgo
- *     MAKE adminpages Setup
+ *     MAKE changeUid Setup
+ *     TEST changeUid AdminMergesTwoPersonalAccounts
+ *     TEST changeUid AdminMergesTwoCompanyAccounts
+ *     TEST changeUid VotingDuplicationPreventsMergingAccounts
+ *     MAKE deletion Setup
+ *     MAKE deletion ACompanyIsDeletedRecoveredAndDeletedAgain
+ *     MAKE rules Setup
+ *     MAKE cats Setup
+ *     MAKE staffalerts Setup
+ *     MAKE super Setup
+ *     MAKE super ThePHPWindowIsOnlyForLocalMachinesAndOneAccountOnBeta
+ *     MAKE super TheAccountWithThePHPWindowOnBetaLosesItWithItsCodePermission
+ *     MAKE changes Setup
+ *     MAKE 1099s Setup
+ *     MAKE checks Setup
+ *     MAKE ach Setup
  */
 function members($list) {return t\members($list);}
 
 /**
  * member (ARG) visits page (ARG)
  *
- * in: MAKE newServer AnAdminTriesToRemoveTestDataOnAnOnlineServer
- *     MAKE staffalerts StaffSeeTheOpenAlerts
- *     MAKE changes AMemberChangesSomeSettings
- *     MAKE cats AdminVisitsTheSetCategoriesPage
- *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
+ * in: MAKE aaOther AdminDeletesAnAccount
+ *     MAKE aaOther AdminDeletesACompanyAccountFoundedLongAgo
+ *     MAKE newServer AnAdminTriesToRemoveTestDataOnAnOnlineServer
+ *     MAKE irsTin AnAdminSeesHowManyMembersAreNotYetChecked
  *     MAKE rules AdminVisitsTheRulesPage
  *     MAKE rules AdminChoosesARuleToEdit
  *     MAKE rules AdminVisitsTheTimedPage
  *     MAKE rules AdminChoosesATimedRecordToEdit
  *     MAKE rules AdminSeesAndClearsAPausedCardDonation
+ *     MAKE cats AdminVisitsTheSetCategoriesPage
+ *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
+ *     MAKE staffalerts StaffSeeTheOpenAlerts
+ *     MAKE changes AMemberChangesSomeSettings
+ *     MAKE checks AdminPrintsChecks
  *     MAKE ach AdminVisitsTheBankTransfersPage
  *     MAKE ach AdminDownloadsBalancedACHRequests
  *     MAKE ach AdminDownloadsUnbalancedACHRequests
  *     MAKE ach AdminDownloadsUnbalancedACHRequestsAgain
- *     MAKE checks AdminPrintsChecks
- *     MAKE irsTin AnAdminSeesHowManyMembersAreNotYetChecked
- *     MAKE aaOther AdminDeletesAnAccount
- *     MAKE aaOther AdminDeletesACompanyAccountFoundedLongAgo
  */
 function memberVisitsPage($id, $page) {return t\memberVisitsPage($id, $page);}
 
 /**
  * we show (ARG) with: (ARG)
  *
- * in: TEST staffalerts StaffSeeTheOpenAlerts
- *     TEST changes AMemberChangesSomeSettings
- *     TEST cats AdminVisitsTheSetCategoriesPage
- *     TEST cats AdminSetsMostCategoriesAndSendsToQBO
+ * in: TEST irsTin AnAdminSeesHowManyMembersAreNotYetChecked
+ *     TEST changeUid AdminViewsTheMergePage
  *     TEST rules AdminVisitsTheRulesPage
  *     TEST rules AdminChoosesARuleToEdit
  *     TEST rules AdminVisitsTheTimedPage
  *     TEST rules AdminChoosesATimedRecordToEdit
  *     TEST rules AdminSeesAndClearsAPausedCardDonation
- *     TEST ach AdminVisitsTheBankTransfersPage
- *     TEST changeUid AdminViewsTheMergePage
+ *     TEST cats AdminVisitsTheSetCategoriesPage
+ *     TEST cats AdminSetsMostCategoriesAndSendsToQBO
+ *     TEST staffalerts StaffSeeTheOpenAlerts
+ *     TEST changes AMemberChangesSomeSettings
  *     TEST checks AdminPrintsChecks
- *     TEST irsTin AnAdminSeesHowManyMembersAreNotYetChecked
- *     TEST adminpages AnAdminLooksAtTheHandyMenuOnADevelopersMachine
- *     TEST adminpages AnAdminLooksAtTheHandyMenuOnAnOnlineServer
- *     TEST adminpages AnAdminLooksAtTheAdminActionPage
+ *     TEST ach AdminVisitsTheBankTransfersPage
  */
 function weShowWith($title, $content = FALSE, $showDebugs = TRUE) {
   return t\weShowWith($title, $content, $showDebugs);
@@ -122,15 +118,15 @@ function weShowWith($title, $content = FALSE, $showDebugs = TRUE) {
 /**
  * member (ARG) completes form (ARG) with values: (ARG)
  *
- * in: MAKE staffalerts StaffDismissAnAlert
- *     MAKE rules AdminSeesAndClearsAPausedCardDonation
- *     MAKE activate AdminActivatesAnAccount
+ * in: MAKE activate AdminActivatesAnAccount
  *     MAKE activate AdminActivatesAnAccountThatManagesACompanySetUpWhileItWaited
  *     MAKE activate AdminActivatesAnAccountUnconfirmed
  *     MAKE activate AdminActivatesAnAccountThatStillHasThePlaceholderLegalName
  *     MAKE activate AdminDeactivatesAnAccount
  *     MAKE activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
  *     MAKE irsTin AnAdminQueuesTheMembersNotYetCheckedForTheIRSAPI
+ *     MAKE rules AdminSeesAndClearsAPausedCardDonation
+ *     MAKE staffalerts StaffDismissAnAlert
  */
 function memberCompletesFormWithValues($id, $page, $values) {return t\completeForm($id, $page, $values);}
 
@@ -173,25 +169,31 @@ function memberHasNoPhotoIDRecorded($id) {return t\noPhotoId($id);}
  *
  * in: TEST changes AMemberChangesSomeSettings
  *     TEST ach AdminVisitsTheBankTransfersPage
- *     TEST adminpages AnAdminLooksAtTheAdminActionPage
  */
 function with($content) {return t\weShow($content);}
 
 /**
  * these (ARG): (ARG)
  *
- * in: MAKE newServer Setup
- *     MAKE super AnAdminPrintsChecks
- *     MAKE super ThePHPWindowIsOnlyForLocalMachinesAndOneAccountOnBeta
- *     MAKE staffalerts Setup
- *     TEST staffalerts StaffDismissAnAlert
- *     MAKE changes Setup
+ * in: MAKE aaOther Setup
+ *     TEST aaOther AdminDeletesAnAccount
+ *     BOTH aaOther AdminDeletesACompanyAccountFoundedLongAgo
+ *     MAKE activate Setup
+ *     MAKE activate AdminActivatesAnAccountThatManagesACompanySetUpWhileItWaited
+ *     MAKE newServer Setup
+ *     MAKE irsTin Setup
+ *     MAKE changeUid Setup
+ *     TEST changeUid AdminMergesTwoPersonalAccounts
+ *     TEST changeUid AdminMergesTwoCompanyAccounts
+ *     MAKE changeUid VotingDuplicationPreventsMergingAccounts
  *     MAKE deletion Setup
  *     TEST deletion ADeletedbyviewRecordIsDeleted
  *     TEST deletion ATrackdeletedRecordIsDeleted
  *     TEST deletion AMemberRecordIsDeleted
  *     BOTH deletion ACompanyIsDeletedRecoveredAndDeletedAgain
  *     MAKE deletion ARecordIsDeletedFromAnUntrackedTable
+ *     MAKE rules Setup
+ *     BOTH rules AdminSeesAndClearsAPausedCardDonation
  *     MAKE cats Setup
  *     BOTH cats AdminSetsMostCategoriesAndSendsToQBO
  *     BOTH cats RecurringPaymentsFollowTheirSeries
@@ -203,26 +205,18 @@ function with($content) {return t\weShow($content);}
  *     BOTH cats QBORejectsATransaction
  *     BOTH cats QBORejectsATransactionInABankTransfer
  *     BOTH cats QBOAlreadyHasABankTransferFromAnExportThatStoppedPartway
+ *     MAKE staffalerts Setup
+ *     TEST staffalerts StaffDismissAnAlert
+ *     MAKE super AnAdminPrintsChecks
+ *     MAKE super ThePHPWindowIsOnlyForLocalMachinesAndOneAccountOnBeta
+ *     MAKE changes Setup
  *     MAKE 1099s Setup
- *     MAKE rules Setup
- *     BOTH rules AdminSeesAndClearsAPausedCardDonation
+ *     MAKE checks Setup
+ *     BOTH checks AdminPrintsChecks
  *     MAKE ach Setup
  *     TEST ach AdminDownloadsBalancedACHRequests
  *     TEST ach AdminDownloadsUnbalancedACHRequests
  *     BOTH ach AdminDownloadsUnbalancedACHRequestsAgain
- *     MAKE changeUid Setup
- *     TEST changeUid AdminMergesTwoPersonalAccounts
- *     TEST changeUid AdminMergesTwoCompanyAccounts
- *     MAKE changeUid VotingDuplicationPreventsMergingAccounts
- *     MAKE checks Setup
- *     BOTH checks AdminPrintsChecks
- *     MAKE activate Setup
- *     MAKE activate AdminActivatesAnAccountThatManagesACompanySetUpWhileItWaited
- *     MAKE irsTin Setup
- *     MAKE aaOther Setup
- *     TEST aaOther AdminDeletesAnAccount
- *     BOTH aaOther AdminDeletesACompanyAccountFoundedLongAgo
- *     MAKE adminpages Setup
  */
 function these($thing, $list) {return t\these($thing, $list);}
 
@@ -244,17 +238,17 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
 /**
  * members have: (ARG)
  *
- * in: MAKE newServer Setup
- *     TEST newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
- *     TEST newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
- *     TEST newServer ADevelopersNewDatabaseGetsTheTestAccountsToo
- *     MAKE changes AMemberChangesSomeSettings
- *     MAKE cats CommonGoodPaysASponsoredProject
- *     MAKE activate AdminActivatesAnAccountThatManagesACompanySetUpWhileItWaited
+ * in: MAKE activate AdminActivatesAnAccountThatManagesACompanySetUpWhileItWaited
  *     MAKE activate AdminActivatesAnAccountUnconfirmed
  *     MAKE activate AdminActivatesAnAccountThatStillHasThePlaceholderLegalName
  *     MAKE activate AdminDeactivatesAnAccount
  *     MAKE activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
+ *     MAKE newServer Setup
+ *     TEST newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
+ *     TEST newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
+ *     TEST newServer ADevelopersNewDatabaseGetsTheTestAccountsToo
+ *     MAKE cats CommonGoodPaysASponsoredProject
+ *     MAKE changes AMemberChangesSomeSettings
  */
 function membersHave($list) {return t\membersHave($list);}
 
@@ -300,18 +294,18 @@ function weDownloadWithRecords($flnm, $fileType, $rows) {
 /**
  * count (ARG) is (ARG)
  *
- * in: TEST staffalerts StaffDismissAnAlert
+ * in: TEST aaOther AdminDeletesACompanyAccountFoundedLongAgo
+ *     TEST changeUid Setup
+ *     TEST changeUid AdminMergesTwoPersonalAccounts
+ *     TEST changeUid AdminMergesTwoCompanyAccounts
+ *     TEST changeUid VotingDuplicationPreventsMergingAccounts
  *     TEST deletion Setup
  *     TEST deletion ADeletedbyviewRecordIsDeleted
  *     TEST deletion ATrackdeletedRecordIsDeleted
  *     TEST deletion AMemberRecordIsDeleted
  *     TEST deletion ACompanyIsDeletedRecoveredAndDeletedAgain
  *     TEST deletion ARecordIsDeletedFromAnUntrackedTable
- *     TEST changeUid Setup
- *     TEST changeUid AdminMergesTwoPersonalAccounts
- *     TEST changeUid AdminMergesTwoCompanyAccounts
- *     TEST changeUid VotingDuplicationPreventsMergingAccounts
- *     TEST aaOther AdminDeletesACompanyAccountFoundedLongAgo
+ *     TEST staffalerts StaffDismissAnAlert
  */
 function countIs($what, $count) {return t\count($what, $count);}
 
@@ -335,8 +329,8 @@ function weDeleteTableRecord($tnm, $record) {
 /**
  * member (ARG) is signed in
  *
- * in: MAKE super AnAdminPrintsChecks
- *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
+ * in: MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
+ *     MAKE super AnAdminPrintsChecks
  *     MAKE 1099s AdminGeneratesAReportForThePastMonths
  *     MAKE ach Setup
  */
@@ -345,19 +339,16 @@ function memberIsSignedIn($id) {return t\isSignedIn($id);}
 /**
  * member (ARG) visits (ARG)
  *
- * in: MAKE super AnAdminPrintsChecks
- *     MAKE super AMemberTriesToDoAnAdminThing
- *     MAKE super AnAdminTriesToDoAnAdminThingWithInsufficientPermissions
+ * in: MAKE changeUid AdminViewsTheMergePage
  *     MAKE cats AdminSetsMostCategoriesAndSendsToQBO
  *     MAKE cats TheRegionMakesAnInvestment
  *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
  *     MAKE cats QBORejectsATransaction
  *     MAKE cats QBORejectsATransactionInABankTransfer
  *     MAKE cats QBOAlreadyHasABankTransferFromAnExportThatStoppedPartway
- *     MAKE changeUid AdminViewsTheMergePage
- *     MAKE adminpages AnAdminLooksAtTheHandyMenuOnADevelopersMachine
- *     MAKE adminpages AnAdminLooksAtTheHandyMenuOnAnOnlineServer
- *     MAKE adminpages AnAdminLooksAtTheAdminActionPage
+ *     MAKE super AnAdminPrintsChecks
+ *     MAKE super AMemberTriesToDoAnAdminThing
+ *     MAKE super AnAdminTriesToDoAnAdminThingWithInsufficientPermissions
  */
 function memberVisits($id, $page) {return t\memberVisitsPage($id, $page);}
 
@@ -371,19 +362,19 @@ function weShow($what, $show = TRUE) {return t\weShow($what, $show);}
 /**
  * member (ARG) scans admin card (ARG)
  *
- * in: MAKE super AnAdminPrintsChecks
- *     MAKE staffalerts Setup
- *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
- *     MAKE 1099s AdminGeneratesAReportForThePastMonths
- *     MAKE ach Setup
- *     MAKE checks AdminPrintsChecks
+ * in: MAKE aaOther Setup
  *     MAKE activate AdminActivatesAnAccount
  *     MAKE activate AdminActivatesAnAccountThatManagesACompanySetUpWhileItWaited
  *     MAKE activate AdminActivatesAnAccountUnconfirmed
  *     MAKE activate AdminActivatesAnAccountThatStillHasThePlaceholderLegalName
  *     MAKE irsTin AnAdminSeesHowManyMembersAreNotYetChecked
  *     MAKE irsTin AnAdminQueuesTheMembersNotYetCheckedForTheIRSAPI
- *     MAKE aaOther Setup
+ *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
+ *     MAKE staffalerts Setup
+ *     MAKE super AnAdminPrintsChecks
+ *     MAKE 1099s AdminGeneratesAReportForThePastMonths
+ *     MAKE checks AdminPrintsChecks
+ *     MAKE ach Setup
  */
 function memberScansAdminCard($id, $vKeyPw) {return t\memberScansAdminCard($id, $vKeyPw);}
 
@@ -406,7 +397,10 @@ function weSayWith($type, $index, $subs) {return t\weSayWithSubs($type, $index, 
 /**
  * member (ARG) submits (ARG) with: (ARG)
  *
- * in: MAKE cats AdminSetsMostCategoriesAndSendsToQBO
+ * in: MAKE changeUid AdminMergesTwoPersonalAccounts
+ *     MAKE changeUid AdminMergesTwoCompanyAccounts
+ *     MAKE changeUid VotingDuplicationPreventsMergingAccounts
+ *     MAKE cats AdminSetsMostCategoriesAndSendsToQBO
  *     MAKE cats RecurringPaymentsFollowTheirSeries
  *     MAKE cats PaymentsForTheSamePurposeGetTheSameCategory
  *     MAKE cats ACategorySetByHandStays
@@ -415,23 +409,20 @@ function weSayWith($type, $index, $subs) {return t\weSayWithSubs($type, $index, 
  *     MAKE cats QBORejectsATransaction
  *     MAKE cats QBORejectsATransactionInABankTransfer
  *     MAKE cats QBOAlreadyHasABankTransferFromAnExportThatStoppedPartway
- *     MAKE changeUid AdminMergesTwoPersonalAccounts
- *     MAKE changeUid AdminMergesTwoCompanyAccounts
- *     MAKE changeUid VotingDuplicationPreventsMergingAccounts
  */
 function memberSubmitsWith($id, $page, $values) {return t\completeForm($id, $page, $values, TRUE);}
 
 /**
  * we say (ARG): (ARG)
  *
- * in: TEST newServer AnAdminTriesToRemoveTestDataOnAnOnlineServer
- *     TEST staffalerts StaffDismissAnAlert
+ * in: TEST activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
+ *     TEST newServer AnAdminTriesToRemoveTestDataOnAnOnlineServer
+ *     TEST irsTin AnAdminQueuesTheMembersNotYetCheckedForTheIRSAPI
+ *     TEST changeUid VotingDuplicationPreventsMergingAccounts
  *     TEST cats AdminSetsMostCategoriesAndSendsToQBO
  *     TEST cats RecurringPaymentsFollowTheirSeries
  *     TEST cats PaymentsForTheSamePurposeGetTheSameCategory
- *     TEST changeUid VotingDuplicationPreventsMergingAccounts
- *     TEST activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
- *     TEST irsTin AnAdminQueuesTheMembersNotYetCheckedForTheIRSAPI
+ *     TEST staffalerts StaffDismissAnAlert
  */
 function weSay($type, $index) {return t\weSayWithSubs($type, $index, array());}
 
@@ -482,8 +473,8 @@ function qBOGetsTxDatedWithEntries($id, $desc, $dt, $lines) {return qBOGetsTxWit
 /**
  * member (ARG) is sponsored
  *
- * in: MAKE cats Setup
- *     MAKE rules Setup
+ * in: MAKE rules Setup
+ *     MAKE cats Setup
  */
 function memberIsSponsored($id) {
   global $testOnly;
@@ -775,7 +766,6 @@ function someoneFirstVisitsThisServer() {
  *     MAKE newServer ANewOnlineServerThatSendsNoEmailKeepsTheAdminPasswordInAPrivateFile
  *     MAKE newServer SettingUpTheBasicAccountsChangesNothingOnAnOnlineServerWithAccounts
  *     MAKE newServer AnAdminTriesToRemoveTestDataOnAnOnlineServer
- *     MAKE adminpages AnAdminLooksAtTheHandyMenuOnAnOnlineServer
  */
 function thisServerIsOnline() {
   global $testOnly, $testOnline, $accts0; if ($testOnly) return FALSE;
