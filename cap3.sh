@@ -48,9 +48,10 @@ main() {
     for r in $repos; do
       printf '\n==========  %s to %s  ==========\n' "$r" "$s"
       [ "$dry" ] && continue
-      # CAP_MAIN makes config/deploy.rb take main without asking
-      (cd "../$r-deploy" && mkdir -p log && CAP_MAIN=1 bundle exec cap "$s" deploy) ||
-        die "$r $s failed; nothing after it was deployed. Fix it, then rerun from there: cap3 $what $s"
+      # Nothing to type: CAP_MAIN makes config/deploy.rb take main without asking, and with no input an older
+      # deploy.rb takes the default of its branch prompt, which is main
+      (cd "../$r-deploy" && mkdir -p log && CAP_MAIN=1 bundle exec cap "$s" deploy </dev/null) ||
+        die "$r $s failed; nothing after it was deployed. Fix it, then rerun from there with these arguments: $what $s"
     done
   done
   if [ "$dry" ]; then printf '\nDry run: nothing was deployed.\n'
