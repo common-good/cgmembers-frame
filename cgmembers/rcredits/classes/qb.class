@@ -754,7 +754,7 @@ X;
     if ($dry) $this->sayJE($func == 'Update' ? t('AFTER') : t('TO %verb', 'verb', strtoupper($verb)), $tx);
     if (!$mismatch) $this->checkCg($old, $func == 'Delete' ? NULL : $tx);
     if ($dry) {
-      w\say(t('DRY RUN: nothing was sent to QBO. To %verb the entry, add FALSE as the last argument.', compact('verb')));
+      w\say(t('DRY RUN: nothing was sent to QBO. To %verb the entry, make the $dry argument FALSE.', compact('verb')));
       return $tx->Id ?: TRUE;
     }
 
