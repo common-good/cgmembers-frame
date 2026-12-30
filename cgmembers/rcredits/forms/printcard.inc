@@ -25,6 +25,9 @@ function printCard($cancelPrev = FALSE, $id = '', $agent = '', $retroactive = FA
   $adminOk = ($mya and $mya->admPrintCards and ($mya->admRegion or $a->community == $mya->community));
   $a = ($adminOk and $id) ? r\acct($id, $agent) : $mya;
   if (!$a) return $adminOk ? u\FAIL('No such account ID: ' . $id . ':' . $agent) : softErr(t('You must be signed in to print your %PROJECT card.'));
+  if (!$a->agentA->hasPhoto and !($adminOk and $id) and !$retroactive) return $a->proSe
+    ? go('/settings/photo', t('Please add your photo first. Then you can print your card.'), 'err')
+    : go('/dashboard', t('The company card shows your own photo. Add it in your own account first.'), 'err');
 
   if ($cancelPrev) {
     $oldFile = $a->photoFilename(TRUE); // get this before makeCardCode

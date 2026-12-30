@@ -23,14 +23,16 @@ function formSignup($form, &$sta, $args = '') {
   
   if (!$args) $args = nn($_POST) ?: basename($_SERVER['REQUEST_URI']); // because menu_execute_active_handler fails
   if (is_string($args)) $args = urlq2ray($args);
+  if ($url = w\nodeUrl() and !array_intersect(array_keys($args), ray('helper owner employee flow then')) and !strhas(nni($args, 'code'), '(')) { // the node app has this page, except for the rarer kinds of signup above
+    $q = http_build_query(array_filter(just('code joint fullName email phone zip source', $args, ''))); // node fills its fields from these too
+    return w\go("$url/signup" . ($q ? "?$q" : ''));
+  }
 
   $flds = 'fullName email helper phone zip country source';
-  extract(just($flds . ' source2 joint reid inviter code partner partnerCode customer then', $args, NULL));
+  extract(just($flds . ' source2 joint inviter code then', $args, NULL));
 
   u\setDft($source2, nni($_COOKIE, 'ad'));
   $source2 = hidFld($source2);
-
-  if (nn($reid)) return softErr('old partner link');
 
   if (nn($joint) and $mya and $mya->canManage) {
     if (!$mya->co) $myid = w\jointSignup(); else return w\softErr(t('A company cannot have a joint account.'));
@@ -44,7 +46,7 @@ function formSignup($form, &$sta, $args = '') {
   $title = nn($joint) ? t('Create a Partner Account<br><small>(joined to yours)</small>') : t('Open a Personal Account');
 
   if (!nn($helper)) {
-    $helper = nn($partner) ?: 0;
+    $helper = 0;
     $forother = item(t('If you already have a %PROJECT account, <%aSignin>Sign in</a>. Did you want to open a <%aCo>COMPANY account</a> instead?', '_aSignin _aCo', atag('/signin'), atag('/signup-co/' . http_build_query($args))));
   } else $forother = NULL;
 
@@ -53,7 +55,7 @@ function formSignup($form, &$sta, $args = '') {
   $notes = '';
   if ($i = mb_strpos(nn($code), '(')) { // self-invitation with friend's name and zipcode
     $inviterName = substr($code, 0, $i);
-    if (!nn($partner)) $notes = "knows: $code";
+    $notes = "knows: $code";
     $code = r\acct(1)->iCardCode(IBY_SELF); // inviter is admin for now; invitation() will set $iCode=IBY_SELF
   }
   $notes = hidFld($notes);
@@ -123,9 +125,9 @@ function zExtraErr(&$notes, $msg, $field, $value = '') {
 
 function formSignup_submit($form, &$sta) {
   $dbFields = 'fullName email flags phone country zip address city state postalAddr helper iCode notes tenure source';
-  extract(just('then myid confirmed acctType args ats owns partner customer source2 ' . $dbFields, $sta['input']));
+  extract(just('then myid confirmed acctType args ats owns source2 ' . $dbFields, $sta['input']));
   if (test() and !nn($args)) $args = basename($_SERVER['REQUEST_URI']);
-  extract(just('code source2', nn($args) ?: [])); // source2 may come from either partner or an ad (through our promo site)
+  extract(just('code source2', nn($args) ?: [])); // source2 comes from an ad (through our promo site)
   $helper = $helper + 0; // don't let lack of helper stop us (on DEV)
 
   u\setDft($source, '');
@@ -181,24 +183,24 @@ function formSignup_submit($form, &$sta) {
 }
 
 /**
- * Handle simplified signup for second person in a joint account.
- * @param acct $a: the account to join, if it exists (otherwise create it) -- UNUSED
+ * Handle simplified signup for second person in a joint account: create the partner's account, joined to the member's.
+ * @param acct $m: the member whose account it joins (DEFAULT the current account); the node signup passes it
+ * @return the partner account's record id
  */
-function jointSignup($a = NULL) {
+function jointSignup($m = NULL) {
   global $mya;
+  $m = $m ?: $mya;
   
-  if ($mya->jid) return $mya->jid; // in case form gets run twice
-  if (!$a) {
-    $fields = 'fullName phone address city state zip postalAddr source minimum achMin';
-    $args = (array) $mya->account($fields);
-    $args['fullName'] .= t(' PARTNER');
-    $a = new r\Acct($args + ['email' => t('name@') . EMAILX]);
-    u\EXPECT($a, 'cannot create account');
-    $a->update('tenure', round(($mya->tenure ?: 0) + ($a->created - $mya->created) / (30 * DAY_SECS)));
-    if ($mya->risk('rents')) $a->setRisk('rents');
-    $a->newRelation(ray('other permission', $mya->id, r\perm(B_JOINT)));
-  }
-  $mya->newRelation(ray('other permission', $a->id, r\perm(B_JOINT)));
-  $a->join($mya);
+  if ($m->jid) return $m->jid; // in case form gets run twice
+  $fields = 'fullName phone address city state zip postalAddr source minimum achMin';
+  $args = (array) $m->account($fields);
+  $args['fullName'] .= t(' PARTNER');
+  $a = new r\Acct($args + ['email' => t('name@') . EMAILX]);
+  u\EXPECT($a, 'cannot create account');
+  $a->update('tenure', round(($m->tenure ?: 0) + ($a->created - $m->created) / (30 * DAY_SECS)));
+  if ($m->risk('rents')) $a->setRisk('rents');
+  $a->newRelation(ray('other permission', $m->id, r\perm(B_JOINT)));
+  $m->newRelation(ray('other permission', $a->id, r\perm(B_JOINT)));
+  $a->join($m);
   return $a->id;
 }

@@ -44,9 +44,10 @@ function formRecurring($form, &$sta, $args = '') {
     LEFT JOIN txs x ON x.recursId=tm.id
     LEFT JOIN tx_requests i ON i.recursId=tm.id
     WHERE action IN (:ACT_PAY, :ACT_CHARGE) AND :myid IN (tm.from,tm.to) 
-    AND period<>:PER_1
+    AND (period<>:PER_1 OR IFNULL(tm.end, :NOW + 1) > :NOW)
     AND $extraCrit
     GROUP BY tm.id
+    HAVING period<>:PER_1 OR NOT IFNULL(maxStart, 0)
     ORDER BY tm.end IS NOT NULL, tm.to=:myid, tm.start DESC, tm.id DESC
 X;
   $q = db\q($sql, compact('myid'));
@@ -59,7 +60,7 @@ X;
     $finished = ($end and $end < now());
     $fNext = $finished ? '' : ($failed ? t('Paused') : fmtDt(max($start, now(), u\dateIncr($maxStart, $periods, $period))));
     $fEnd = $end ? fmtDt($end) : '';
-    $button = $finished ? '' : t('Stop recurring transaction');
+    $button = $finished ? '' : ($period == PER_1 ? t('Cancel scheduled transaction') : t('Stop recurring transaction'));
     $arrow = $paying ? $to : $from;
     $html .= addLine(compact($fields), $classes, "$url0/recId=$recId", $payerType == REF_PERSON);
   }

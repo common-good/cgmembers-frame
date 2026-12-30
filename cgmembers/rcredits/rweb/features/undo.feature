@@ -99,6 +99,29 @@ Scenario: An administrator reverses a bank transfer in
   | xid | created    | amount | payer | payee | purpose                  |*
   |   4 | %today-13m |  -1000 | bank  | .ZZA  | bank transfer adjustment |
 
+Scenario: An administrator reverses a bank transfer in before it goes to the bank
+  Given these "txs2":
+  | txid | payee | amount | created    | completed | deposit |*
+  |   11 |  .ZZA |   1000 | %today-30d | 0         | 0       |
+  When member "A:1" visits "history/transactions/period=365&undo=3"
+  Then we say "status": "reversed bank tx" with subs:
+  | amount | who     |*
+  | $1,000 | Abe One |
+  And we message "bank tx canceled" to member ".ZZA" with subs:
+  | xid | 4 |**
+  And these "txs2":
+  | txid | payee | amount | completed | deposit | xid |*
+  |   11 |  .ZZA |   1000 | %now      | %now    |   3 |
+  |  -11 |  .ZZA |  -1000 | %now      | %now    |   4 |
+  And these "txs":
+  | xid | amount | payer | payee | purpose                  |*
+  |   3 |      0 | bank  | .ZZA  | from bank                |
+  |   4 |      0 | bank  | .ZZA  | bank transfer adjustment |
+  When cron runs "completeUsdTxs"
+  Then these "txs":
+  | xid | amount | payer | payee | purpose   |*
+  |   3 |      0 | bank  | .ZZA  | from bank |
+
 Scenario: An administrator reverses a bank transfer out
   Given these "txs2":
   | txid | payee | amount | created    | completed  | deposit    |*
@@ -157,3 +180,44 @@ Scenario: An administrator reverses an invoice payment
   Then these "tx_requests":
   | nvid | status      | payer | payee | amount | purpose |*
   | 3    | %TX_PENDING | .ZZB  | .ZZC  | 123    | stuff   |
+
+Scenario: An administrator reverses the draw that closed an account, so the account reopens
+  Given members:
+  | uid  | fullName | floor | acctType | flags  | created    | activated  | risks   | balance | bankAccount |*
+  | .ZZD | Dee Four | 0     | personal | bankOk | %today-15m | %today-15m | hasBank | -30     | USkk9000004 |
+  And these "txs2":
+  | txid | payee | amount | created   | completed | deposit   |*
+  |   12 |  .ZZD |     30 | %today-7d | %today-1d | %today-7d |
+  Then balances:
+  | uid  | balance |*
+  | .ZZD |       0 |
+  And member ".ZZD" is closed
+
+  When member "D:1" visits "history/transactions/period=365&undo=3"
+  Then we say "status": "reversed bank tx" with subs:
+  | amount | who      |*
+  | $30    | Dee Four |
+  And balances:
+  | uid  | balance |*
+  | .ZZD |     -30 |
+  And member ".ZZD" is not closed
+  And we tell ".ZZD" CO "Account reopened: a bank transfer was reversed after it closed, leaving a balance" with subs:
+  | who              | balance | xid |*
+  | Dee Four (NEWZZD) | -30    | 3   |
+
+Scenario: An administrator reverses the draw a closing waits for, so the closing stops
+  Given members:
+  | uid  | fullName | floor | acctType | flags     | created    | activated  | risks   | balance | bankAccount | closing |*
+  | .ZZD | Dee Four | 0     | personal | ok,bankOk | %today-15m | %today-15m | hasBank | -30     | USkk9000004 | %today  |
+  And these "txs2":
+  | txid | payee | amount | created   | completed | deposit   |*
+  |   12 |  .ZZD |     30 | %today-1d | 0         | %today-1d |
+
+  When member "D:1" visits "history/transactions/period=365&undo=3"
+  Then we say "status": "reversed bank tx" with subs:
+  | amount | who      |*
+  | $30    | Dee Four |
+  And member ".ZZD" is not closed
+  And we tell ".ZZD" CO "Closing stopped: the draw to bring the account to zero was reversed" with subs:
+  | who              | balance | xid |*
+  | Dee Four (NEWZZD) | -30    | 3   |

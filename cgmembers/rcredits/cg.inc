@@ -61,6 +61,18 @@ function access($perms = NULL) {
 function adminPerm($perm) {return preg_match('/^adm[A-Z]/', $perm);}
 
 /**
+ * Tell whether the PHP window (which runs any code) exists here for the current account: for anyone on a developer's own machine, and
+ * on beta for PHP_WINDOW_QID alone, who also needs the code permission. The server is known by its install folder and the request's
+ * address, not by a setting, so no admin can open the window from the web.
+ * @param string $server: (tests only) the server to answer for, instead of this one
+ */
+function phpWindowOk($server = '') {
+  global $mya;
+  if (!$server) $server = SERVER_ENV ?: (isLOCAL ? 'local' : '');
+  return $server == 'local' or ($server == 'beta' and $mya and $mya->agentId == r\qo(PHP_WINDOW_QID)->id and $mya->admCode);
+}
+
+/**
  * Save a record in the given table, in the appropriate regional section of the id field's number space.
  * @param string $table: table to save in (users or u_relations)
  * @param string $idField: name of record ID field (uid or reid)
@@ -79,7 +91,7 @@ function regionalInsert($table, $idField, $record, $region = NULL) {
       if (db\insert($table, $record, $idField)) return $id;
     } catch (\Exception $e) { // BIG MYSTERY: why does this happen sometimes with no collision?
       \DatabaseTransaction::$failing = FALSE; // we're carrying on, so an enclosing transaction should too
-      r\tellAdmin(t('cannot save regional: ') . $e->getMessage(), $record + ['topic' => t('cannot save')]);
+      r\tellTech(t('cannot save regional: ') . $e->getMessage(), $record + ['topic' => t('cannot save')]);
     }
   }
   u\EXPECT(FALSE, "failed to save $table record in region $region after $try tries.");
@@ -317,7 +329,7 @@ function rMail($index, $to0, $subs = [], $reply0 = NULL, $attachment = NULL) {
     $zip3 = substr(nn($zip), 0, 2); // temporarily show a wider region than zip3
     $surveyLink = $toA->co ? CO_SURVEY_LINK : SURVEY_LINK;
     u\preray(compact(ray('shortName zip3 surveyLink')), $subs);
-    if ($toA->closed and $index != 'password-reset') return r\tellAdmin(t('attempt to email closed account'), compact(ray('index subs reply0')));
+    if ($toA->closed and $index != 'password-reset') return r\tellTech(t('attempt to email closed account'), compact(ray('index subs reply0')));
     if ($jid = $toA->jid) $jA = r\acct($jid);
     if ($toA->depends and !$toA->co) $jA = r\acct($toA->helper); // sponsored accounts are never joint
     if (nn($jA) and test()) $testEmails[] = ray('index toEmail subs', $index, $jA->email, $subs);
@@ -325,15 +337,13 @@ function rMail($index, $to0, $subs = [], $reply0 = NULL, $attachment = NULL) {
 
   if (!$toEmailSimple = is_array($toEmail) ? key($toEmail) : $toEmail) return FALSE; // no email address, no way to send
   $subs['emailCoded'] = urlencode(u\cry('P', $toEmailSimple));
-  
-  $testEmails[] = compact(ray('index toEmail subs'));
 
   if (!is_array($reply = $reply0) and !is_object($reply0) and !strpos(nn($reply0), '@')) {
-    $reply = (!nn($reply0) or $reply0 == 'region') ? [CGF_EMAIL => PROJECT] // standard
-      : ($reply0 == 'ctty' ? $toA->cttyA : r\acct($reply0)); // get account object
+    $reply = (!nn($reply0) or in($reply0, 'region ctty')) ? [SUPPORT_EMAIL => PROJECT . t(' Support')] + (nn($toA) ? cttyRep($toA) : []) : r\acct($reply0);
   }
 
   if (is_object($replyA = $reply)) $reply = [$replyA->email => $replyA->fullName];
+  $testEmails[] = compact(ray('index toEmail subs')) + ['reply' => eAddr($reply)];
 
   foreach ($subs as $k0 => $v) if (!is_object($v) and !is_array($v)) {
     $k = "%$k0";
@@ -352,8 +362,13 @@ function rMail($index, $to0, $subs = [], $reply0 = NULL, $attachment = NULL) {
   $erInfo .= ':<br>' . strtr($body, $testSubs);
 
   if (!isPRODUCTION and !isDEMO) { // make sure we never send rogue emails from test server with real data
-    t\output('Actual (in rMail) ' . pr($erInfo), 'email'); // output whether or not testing
-    if (isDEV or $toEmailSimple != R_ADMIN_EMAIL) return TRUE; // allow emails to admin from non-production servers
+    if (!KEEPS_EMAIL or test()) t\output('Actual (in rMail) ' . pr($erInfo), 'email');
+    if (KEEPS_EMAIL) {
+      require_once R_ROOT . '/cg-kept-email.inc';
+      $also = (nn($jA) and $index != 'tell-staff' and $jA->email) ? eAddr([$jA->email => $jA->fullName]) : ''; // the joint partner's copy
+      r\keepEmail(['to' => eAddr($to), 'cc' => eAddr(nn($cc)), 'also' => $also, 'reply' => eAddr($reply), 'subject' => $subject, 'body' => $body, 'files' => array_map('basename', array_filter((array) $attachment))]);
+    }
+    if (isDEV or !in($toEmailSimple, [R_ADMIN_EMAIL, TECH_EMAIL, SUPPORT_EMAIL])) return TRUE; // allow staff emails from non-production servers
   }
 
   try { // catch Mailer errors
@@ -393,7 +408,7 @@ function rMail($index, $to0, $subs = [], $reply0 = NULL, $attachment = NULL) {
 /**/  if ($channel == TX_WEB) die($exErr);
     }
 
-    if ($toEmailSimple != R_ADMIN_EMAIL) r\tellAdmin(t('cannot send email'), compact(ray('erInfo exErr')));
+    if ($toEmailSimple != TECH_EMAIL) r\tellTech(t('cannot send email'), compact(ray('erInfo exErr')));
     return FALSE;
   }
   return TRUE;
@@ -406,7 +421,7 @@ function rMail($index, $to0, $subs = [], $reply0 = NULL, $attachment = NULL) {
  * @return FALSE 
  */
 function badCard($acctId, $code) {
-  r\tellAdmin('bad card code', compact(ray('acctId code')));
+  r\tellTech('bad card code', compact(ray('acctId code')));
   return FALSE;
 }
 
@@ -451,7 +466,7 @@ function notifyEntries($a, $index, $entries, $force = FALSE) {
 */
 
 /**
- * Notify CG staff (Community Admin, if uid is specified and in their area)
+ * Notify staff about a member: support, plus the Community Admin if uid is specified and the community has its own.
  * @param string $index: the message or message index
  * @param assoc $subs: optional substitutions for the message and/or data to show (show both)
  * @param bool/int $uid: related account record id (TRUE means current account), defaults to none (NULL), 
@@ -459,11 +474,21 @@ function notifyEntries($a, $index, $entries, $force = FALSE) {
  * @param string $attachment: path to file to attach, if any
  * @return FALSE;
  */
-function tellAdmin($index, $subs = [], $uid = NULL, $attachment = NULL) {
+function tellAdmin($index, $subs = [], $uid = NULL, $attachment = NULL) {return tellStaff(FALSE, $index, $subs, $uid, $attachment);}
+
+/**
+ * Notify the tech team of a technical problem or error (parameters as for tellAdmin; uid only identifies the account).
+ */
+function tellTech($index, $subs = [], $uid = NULL, $attachment = NULL) {return tellStaff(TRUE, $index, $subs, $uid, $attachment);}
+
+/**
+ * Email a staff alert (see tellAdmin and tellTech) to each address it goes to, unless newAlert() says it is a repeat.
+ */
+function tellStaff($tech, $index, $subs, $uid, $attachment) {
   global $mya, $channel, $tellingAdmin;
   
-  $tellingAdmin = nn($tellingAdmin, 0) + 1; if ($tellingAdmin > 2) return; // don't loop (for example because log file is missing)
-/**/  if (isDEV and !test() and $channel == TX_WEB) return debug(['tellingStaff' => $index] + $subs + compact('uid'));
+  if (nn($tellingAdmin, 0) >= 2) return FALSE; // don't loop (for example because log file is missing or email fails)
+  $tellingAdmin = nn($tellingAdmin, 0) + 1;
 
   $message = t($index, $subs);
   foreach (ray(NOLOG_FLDS) as $k) unset($subs[$k]); // secret stuff
@@ -474,19 +499,39 @@ function tellAdmin($index, $subs = [], $uid = NULL, $attachment = NULL) {
   
   $currentAcct = $mya ? $mya->nameAndQid() : NULL;
   $keyAcct = $keyA ? $keyA->nameAndQid() : NULL;
-  $email = $tellCOA ? $tellCOA->cttyA->email : R_ADMIN_EMAIL; // tell cAdmin if appropriate, else superAdmin
+  $emails = $tech ? [TECH_EMAIL] : array_merge([SUPPORT_EMAIL], array_keys($tellCOA ? cttyRep($tellCOA) : []));
   $replyTo = ($keyA or $mya) ? ($keyA ?: $mya)->nameAndEmail() : NULL;
   
   $topic = mb_strlen($index) < 100 ? $index : '';
   $noFrame = TRUE;
   $chan = nni(ray(TX_CHANNELS), $channel);
-  $subs += compact(ray('email message keyAcct currentAcct chan topic noFrame'));
-  ksort($subs); // put the keys in a predictable order, for testing and easy reading
-  $body = u\seeAssoc($subs);
-  $info = $subs + compact('body');
-  r\rMail('tell-staff', $email, $info, $replyTo, $attachment);
-  $tellingAdmin = 0;
+  $subs += compact(ray('message keyAcct currentAcct chan topic noFrame'));
+  foreach ($emails as $email) {
+    $info = $subs + compact('email');
+    ksort($info); // put the keys in a predictable order, for testing and easy reading
+    $body = u\seeAssoc($info);
+    if (newAlert($email, $message, $body)) r\rMail('tell-staff', $email, $info + compact('body'), $replyTo, $attachment);
+  }
+  $tellingAdmin--;
   return FALSE;
+}
+
+/**
+ * Record a staff alert and say whether to email it: only the first time, or again once it has gone unseen
+ * for STAFF_ALERT_GONE. Repeats are counted, and listed once a day by alertDigest().
+ * Uses qTry, so a failure neither aborts the caller's transaction nor hides the alert (it is then emailed).
+ */
+function newAlert($email, $message, $body) {
+  $hash = md5("$email\n$body");
+  $now = now();
+  if (!$q = db\qTry('SELECT id,last FROM staff_alerts WHERE hash=:hash', compact('hash'))) return TRUE;
+  if ($row = $q->fetchAssoc()) {
+    extract($row);
+    if ($last > $now - STAFF_ALERT_GONE) return !db\qTry('UPDATE staff_alerts SET count=count+1, last=:now WHERE id=:id', compact('now', 'id'));
+    db\qTry('DELETE FROM staff_alerts WHERE id=:id', compact('id'));
+  }
+  db\qTry('INSERT INTO staff_alerts (hash,email,message,first,last,count) VALUES (:hash,:email,:message,:first,:last,1)', compact(ray('hash email message')) + ray('first last', $now, $now));
+  return TRUE;
 }
 
 /**
@@ -544,14 +589,15 @@ function iCardAcct($code0, &$iCode = NULL) {
  * @param bool $private: <scripts on the page cannot read it, and it goes only over https when the site uses https>
  * @return: the value
  */
-function setCook($key, $value = '', $expires = NULL, $raw = FALSE, $private = FALSE) {
+function setCook($key, $value = '', $expires = NULL, $raw = FALSE, $private = FALSE, $shared = FALSE) {
   u\EXPECT(($len = mb_strlen(rawurlencode("$key=$value"))) <= 4096, "cookie too long len=$len"); // 4094 not 4096 (browser bug?)
   if (isset($value)) $_COOKIE[$key] = $value; else unset($_COOKIE[$key]); // make it available also before going to a new page
   if (test()) return $value;
 
   u\setDft($expires, COOK_NO_EXPIRE);
   $func = $raw ? 'setrawcookie' : 'setcookie';
-  $res = $func($key, nn($value), ['expires' => (int) $expires, 'path' => '/'] + ($private ? ['httponly' => TRUE, 'secure' => !empty($GLOBALS['is_https']), 'samesite' => 'Lax'] : [])); // make it easy (fails without '/')
+  $dom = $shared ? ini_get('session.cookie_domain') : ''; // the session's domain, which the node app's host is under (none on a local site)
+  $res = $func($key, nn($value), ['expires' => (int) $expires, 'path' => '/'] + ($dom ? ['domain' => $dom] : []) + ($private ? ['httponly' => TRUE, 'secure' => !empty($GLOBALS['is_https']), 'samesite' => 'Lax'] : [])); // make it easy (fails without '/')
   u\EXPECT($res, 'cookie failed');
   return $value;
 }
@@ -593,7 +639,7 @@ function vKey() {
 
   if (!$mya or empty($vKeyE = db\get('vKeyE', 'admins', ray('uid', $mya->agentId))) or empty($vKeyPw = r\cryptCook('vKeyPw'))) {
     $msg = t('missing ') . (empty($vKeyE) ? 'vKeyE!' : 'vKeyPw!') . $ermsg;
-    r\tellAdmin($msg . t(' (User %nm)', 'nm', $mya->fullName));
+    r\tellTech($msg . t(' (User %nm)', 'nm', $mya->fullName));
     return w\softErr($msg);
   }
 
@@ -756,9 +802,12 @@ function loginString($qid) {
     if ($qid = trim(mb_strtoupper($qid)) and $a = r\acct($qid)) return $a->id; // try to interpret as a qid
     if (preg_match('/^[A-Z0-9\\.\\-]{3,12}$/', $qid) and $a = f('qr.acct', $qid, TRUE)) return $a->id; // abbreviated account code
     $name = u\shortName($qid);
+    $old = u\shortName($qid, '', TRUE);
     $email = '!!!';
   }
-  return db\get('uid', 'users', 'name=:name OR email=:email ORDER BY :IS_CO', compact('email', 'name'));
+  $uid = db\get('uid', 'users', 'name=:name OR email=:email ORDER BY :IS_CO', compact('email', 'name'));
+  if ($uid or !nn($old) or $old == $name) return $uid;
+  return db\get('uid', 'users', 'name=:old ORDER BY :IS_CO', compact('old')); // accounts made before short names kept accents
 }
   
 /**
@@ -911,14 +960,16 @@ function noticeArgs($uid, $having = '1', $weekly = FALSE, $monthly = FALSE, $at 
 }
 
 /**
- * Return an account's balance and credit line, formatted.
+ * Return an account's balance and credit line, formatted, and the credit line sentence for emails (empty if the account has none).
  */
 function balAndCred($a) {
   $balance = u\fmtAmt($a->balance);
+  $hasCredit = (!$a->underage and $a->debt);
   $creditLine = $a->underage ? t('disabled')
-  : ($a->debt ? u\fmtAmt(-$a->floor) . t(' (based on your monthly activity)') 
+  : ($hasCredit ? u\fmtAmt(-$a->floor) . t(' (based on your monthly activity)') 
   : t('disabled (sign in and see Settings / Preferences / Advanced)')); // (<%a>click here</a> to enable it)', '_a', 
-  return compact(ray('balance creditLine'));
+  $creditSentence = $hasCredit ? tr('<br><b style="color:darkgreen;">Your credit line</b> is %creditLine.', compact('creditLine')) : '';
+  return compact(ray('balance creditLine creditSentence'));
 }
 
 /**
@@ -1362,11 +1413,33 @@ function shortName($fullName) {
   return $name;
 }
 
+const PASS_ARGON = ['memory_cost' => 19456, 'time_cost' => 2, 'threads' => 1]; // argon2id settings (OWASP's minimum); node makes the same (web/src/lib/server/password.ts)
+
 function passHash($pass) {
   u\EXPECT(is_string($pass) and $pass !== '', 'bad pass to hash');
-  require_once DRUPAL_ROOT . '/includes/password.inc';
-  return \user_hash_password($pass);
+  return password_hash($pass, PASSWORD_ARGON2ID, PASS_ARGON);
 }
+
+/**
+ * Return whether the password matches the stored hash: argon2id, or the older Drupal kind ($S$).
+ */
+function passOk($pass, $hash) {
+  list ($pass, $hash) = [(string) $pass, (string) $hash];
+  if (!u\starts($hash, '$S$')) return $hash !== '' and password_verify($pass, $hash);
+  require_once DRUPAL_ROOT . '/includes/password.inc';
+  return ($h = \_password_crypt('sha512', $pass, $hash)) and hash_equals($hash, $h);
+}
+
+/**
+ * Return whether the stored hash is of an older kind or settings, so it should be made again at the next good sign-in.
+ */
+function passStale($hash) {return u\starts((string) $hash, '$S$') or password_needs_rehash((string) $hash, PASSWORD_ARGON2ID, PASS_ARGON);}
+
+/**
+ * Store a new hash of the same password, only if the stored one is still the old one. Return whether it was stored.
+ * Not through Acct::update(), since the same password must not sign the store app out.
+ */
+function passRehash($uid, $old, $new) {return (bool) db\q('UPDATE users SET pass=:new WHERE uid=:uid AND pass=:old', compact(ray('new uid old')))->rowCount();}
 
 /**
  * Return the median (untested)
@@ -1581,7 +1654,15 @@ function cardCode() {return u\randomString(R_CARDCODE_LEN, 'word');}
 function adminCanBit($k) {$bit = array_search($k, ray(A_LIST)); return $bit === FALSE ? u\FAIL('bad admin permission') : u\bit($bit);}
 function annualAmt() {return "tm.amount * IF(tm.period='day', 365, IF(tm.period='week', 52 / tm.periods, IF(tm.period='month', 12 / tm.periods, IF(period='quarter', 4 / tm.periods, 1))))";}
 //function eAddr($x) {return is_array($x) ? new Address(key($x), reset($x)) : $x;}
-function eAddr($x) {return is_array($x) ? '"' . reset($x) . '" <' . key($x) . '>' : $x;}
+function eAddr($x) {if (!is_array($x)) return $x; foreach ($x as $k => $v) $res[] = "\"$v\" <$k>"; return join(', ', $res);}
+
+/**
+ * Return the account's community rep as [email => name], or [] if its community has none (its address is one of ours).
+ */
+function cttyRep($a) {
+  if (!$cA = $a->cttyA or !$email = $cA->email) return [];
+  return in(strtolower($email), array_map('strtolower', [CGF_EMAIL, R_ADMIN_EMAIL, SUPPORT_EMAIL])) ? [] : [$email => $cA->fullName];
+}
 function nick2cat($nick) {return db\get('id', 'tx_cats', compact('nick'));}
 function qbCat($id) {return db\get('externalId', 'tx_cats', ray(is_numeric($id) ? 'id' : 'nick', $id));}
 function setQbOk($xid, $set = TRUE) {return db\setFlag('tx_hdrs', $xid, B_QBOK, $set);}
@@ -1591,3 +1672,33 @@ function ccGiftType($coId) {return in($coId, BUCKET_UIDS) ? 'cggift' : (r\acct($
 function no1099k($tot) { return ($tot < MIN1099); }
 function isCriminal($nm, $co) { return db\exists('ofac', 'nm LIKE :nm AND co=:co', ray('nm co', str_replace(' ', '%', " $nm "), $co ?: 0)); }
 function shortCat($category) {return ($category and $catRay = explode(': ', $category) and $cat = end($catRay)) ? " ($cat)" : '';}
+
+/**
+ * POST to one of the node app's server-to-server endpoints (path under CGPAY_URL, e.g. /api/tin/daily) with the shared secret.
+ * Return its JSON answer as an array, or FALSE if it fails (the staff are told). In tests the call is only recorded, in $testNode.
+ */
+function nodePost($path, $body = []) {
+  global $testNode;
+  if (test()) {$testNode[] = compact('path', 'body'); return [];}
+  if (!CGPAY_URL or !CGPAY_SSO_SECRET) return FALSE;
+  $ch = curl_init(CGPAY_URL . $path);
+  curl_setopt_array($ch, [
+    CURLOPT_POST => TRUE, CURLOPT_POSTFIELDS => json_encode($body ?: (object) []), CURLOPT_RETURNTRANSFER => TRUE, CURLOPT_TIMEOUT => 120,
+    CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-CG-Internal-Token: ' . CGPAY_SSO_SECRET],
+  ]);
+  $res = curl_exec($ch);
+  $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+  curl_close($ch);
+  if ($res === FALSE or $code != 200) {tellTech(t('node call %path failed (%code)', compact('path', 'code'))); return FALSE;}
+  return json_decode($res, TRUE);
+}
+
+/**
+ * Have the node app check this member's SSN and legal name with the IRS (TIN Matching): at once when the member typed them
+ * ($how = retype), or in its daily run (backfill). Only individual accounts.
+ */
+function tinQueue($a, $ssn, $name, $how = 'retype') {
+  if ($a->co or !$ssn = preg_replace('/\D/', '', $ssn) or strlen($ssn) != 9) return;
+  nodePost('/api/tin/queue', ['how' => $how, 'items' => [['uid' => $a->id, 'ssn' => $ssn, 'name' => $name ?: $a->fullName]]]);
+}
+

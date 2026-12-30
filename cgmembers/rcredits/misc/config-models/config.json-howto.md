@@ -70,6 +70,10 @@ For maximum security, the method list for "V" should include pp.
 *stripeSecret*   secret key for Stripe transaction processing
 *cgpayUrl*       URL of the cgpay web app
 *cgpaySsoSecret* an arbitrary 48-character random string, converted to base64, for our app to communicate with the server
+*appSocketPort*  the legacy app's websocket switchboard: public TLS port that installed legacy apps connect to directly (default 8081; 0 = none). Environments on one server need different ports, and beta (which shares main's config) never runs a switchboard
+*appSocketLocalPort* the switchboard's plain port on 127.0.0.1, which nginx proxies wss://<host>/app-socket to, and which the server's own notices (tellApp) use when set (default 0 = none)
+*testAdminPass*  password for Abe One, the standard test administrator, when the test accounts are set up (default: "k" on a developer's own machine, elsewhere a random one, emailed or put in a private file)
+*testAdminCardCode* card code for Abe One, at most 14 letters and digits (default: a fixed one on a developer's own machine, elsewhere a random one). Put both in the server's own config-local.json, never in a repository
 
 
 =================================================================================

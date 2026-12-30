@@ -4,6 +4,8 @@ use CG as r;
 use CG\Db as db;
 use CG\Util as u;
 
+include_once __DIR__ . '/../signup.inc'; // jointSignup
+
 /**
  * @file
  * Server-to-server signup endpoint for the SvelteKit cgpay app.
@@ -33,7 +35,7 @@ function cgpaySignup() {
     return exitJust(X_UNAUTH);
   }
 
-  $body = json_decode(file_get_contents('php://input'), TRUE);
+  $body = json_decode(test() ? nni($GLOBALS, 'testBody') : file_get_contents('php://input'), TRUE);
   if (!is_array($body)) return exitJust(X_SYNTAX);
 
   $fullName     = trim((string) nni($body, 'fullName'));
@@ -52,6 +54,8 @@ function cgpaySignup() {
   // new signup path carries the same attribution the legacy /signup form picks
   // up itself.
   $source2        = trim((string) nni($body, 'source2'));
+  $jointTo        = (int) nni($body, 'jid'); // the signed-in member opening a joint account with this new person (node takes it from the session)
+  $co             = trim((string) nni($body, 'co')); // company first: the company form's answers (encrypted by formSignupCo_submit), kept until the account exists
 
   // Verify the captcha before touching the database. Fails closed on anything
   // but a Cloudflare-approved token: a missing/rejected token, OR a missing
@@ -64,7 +68,7 @@ function cgpaySignup() {
       \watchdog('cgpay-signup', 'TURNSTILE_SECRET is not set in a non-dev environment; refusing signup to avoid an unguarded endpoint.', [], WATCHDOG_CRITICAL);
       return exitJson(['errors' => ['captcha' => t('Captcha check is misconfigured on the server. Please contact support.')]], X_FORBIDDEN);
     }
-  } else {
+  } elseif (!(isDEV and test())) { // the feature tests have no token, whatever this machine's config says
     if ($captchaToken === '') return exitJson(['errors' => ['captcha' => t('Captcha check failed. Please reload the page and try again.')]], X_SYNTAX);
     if (!verifyTurnstile($captchaToken, nni($_SERVER, 'REMOTE_ADDR'))) {
       return exitJson(['errors' => ['captcha' => t('Captcha check failed. Please reload the page and try again.')]], X_SYNTAX);
@@ -76,7 +80,7 @@ function cgpaySignup() {
   if ($fullName === '') {
     $errors['fullName'] = t('Please enter your full name.');
   } elseif ($err = u\badName($fullName)) {
-    $errors['fullName'] = $err;
+    $errors['fullName'] = tr($err, ['field' => t('Name')]);
   } elseif (r\isCriminal($fullName, FALSE)) {
     // flagged name: tell admin, soft-fail with the FLN support code (mirrors legacy flow)
     r\tellAdmin(t('New potential member flagged as criminal'), $body);
@@ -85,14 +89,16 @@ function cgpaySignup() {
 
   if ($phone === '') {
     $errors['phone'] = t('Please enter your phone number.');
-  } elseif ($err = u\badPhone($phone)) {
-    $errors['phone'] = $err;
+  } elseif ($err = u\badPhone($phone, $country)) {
+    $errors['phone'] = tr($err);
   }
 
   if ($email === '') {
     $errors['email'] = t('Please enter your email address.');
-  } elseif (!emailOkay($email, FALSE)) {
-    $errors['email'] = t('That email address is not valid or is already in use.');
+  } elseif (!emailOkay($email, TRUE, FALSE, TRUE)) { // format only (it also lowercases $email)
+    $errors['email'] = tr('bad email');
+  } elseif (emailDup($email, 0, TRUE)) {
+    $errors['email'] = t('That email address is already in use. Sign in, or reset your password if you forgot it.');
   } elseif (emailDupCo($email)) {
     $errors['email'] = t('That email is already registered to a company account.');
   }
@@ -100,11 +106,10 @@ function cgpaySignup() {
   if ($zip === '') {
     $errors['zip'] = t('Please enter your ZIP code.');
   } elseif ($err = u\badZip($zip, $country)) {
-    $errors['zip'] = $err;
+    $errors['zip'] = tr($err);
   }
 
-  if (!$accepted) $errors['agreementAccepted'] = t('You must agree to the Common Good Agreement to continue.');
-
+  if ($jointTo and (!$m = r\acct($jointTo) or $m->co or $m->jid)) $errors['form'] = t('Only a personal account not joined yet can have a joint account.');
   if ($errors) return exitJson(['errors' => $errors], X_SYNTAX);
 
   $fullName = u\normalizeCase($fullName);
@@ -115,22 +120,27 @@ function cgpaySignup() {
   // non-member rather than overwriting, so we see the whole path - e.g.
   // "cge brochure26 card NEWABE" - not just the last touch). cg4.us has three
   // URL types that feed this cookie: a= go-to-app, w= go-to-website, q=
-  // company account ID. Store it as-is in the `source` field if there is one,
-  // otherwise keep whatever `source` the browser passed (invitation / helper
-  // attribution, kept separate).
-  if ($source2 !== '' && $source === '') $source = $source2;
+  // company account ID. It goes in the `source` field as it is, or before
+  // what the visitor typed in "Referred by" when there is both.
+  if ($source2 !== '') $source = $source === '' ? $source2 : mb_strtoupper($source2) . "-$source";
 
   $info = compact(ray('fullName email phone country zip city state'));
   if ($source !== '') $info['source'] = $source;
-  if ($invitationCode !== '') $info['code'] = $invitationCode;
+  if ($invitationCode !== '' and invitation($invitationCode, '', $inviter, $iCode) and $inviter) $info += ['helper' => $inviter, 'iCode' => $iCode, 'flags' => $iCode == IBY_FORM ? u\bit(B_CONFIRMED) : 0]; // as formSignup does: only an invitation by form is confirmed in advance
 
-  $a = new r\Acct($info);
+  if ($jointTo) {
+    $a = r\acct(jointSignup($m));
+    $a->update(['legalName' => $fullName, 'name' => r\uniqueName($fullName, $info), 'phone' => u\fmtPhone($phone, '+n')] + $info);
+  } else $a = new r\Acct($info);
   if (!$a) return exitJust(X_SYNTAX);
   $uid = (int) $a->id;
 
-  // mark email + extras the legacy form marks
-  $a->update('email', u\cry('P', $email));
+  if ($co and $coInfo = u\decryRay($co) and $coName = nni($coInfo, 'fullName')) $a->update('signupCo', ['company' => $coName, 'companyPhone' => nni($coInfo, 'phone'), 'form' => $co]);
+
+  // what the legacy form marks
   $a->setRisk('rents');
+  $a->stepDone('signup');
+  if ($accepted) $a->stepDone('agree'); // the older signup page asks for the Agreement here; the newer one asks at signup-verify
 
   // Food Fund promo marker: 'food' anywhere in the space-separated source2 list
   // means the visitor came through the Food Fund promo at some point before
@@ -143,7 +153,7 @@ function cgpaySignup() {
     if (in_array('food', $tokens, TRUE)) $a->stepDone('food', FALSE);
   }
 
-  if ($invitationCode !== '') invitation($invitationCode, $uid);
+  if (nn($iCode, 0) < 0) invitation($invitationCode, $uid); // the first call only read the invitation; this one marks it used
   db\q('UPDATE r_invites SET invitee=:myid WHERE email=:email', ['myid' => $uid, 'email' => u\cry('P', $email)]);
 
   tellStaffNewMember($info + ['acctType' => CO_PERSONAL, 'qid' => $a->mainQid, 'name' => $a->name]);

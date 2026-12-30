@@ -16,12 +16,42 @@ Setup:
   | .ZZC | .ZZA  | manage     | 1        |
   And member is logged out
 
+Scenario: The company form is on the node app
+  When member "?" visits page "signup-co"
+  Then we redirect offsite to "/signup-co"
+
+Scenario: A member opens the company form on the node app
+  When member ".ZZA" visits page "signup-co/relate=1"
+  Then we redirect offsite to "/signup-co"
+
 Scenario: A company tries to sign up directly
+  Given the node app is off
   When member "?" visits page "signup-co"
   Then we show "Open a Company Account" with:
-  | open a personal account |
+  | After this form you open your own personal account |
+  | Account Type |
+  | Federal ID |
+  And without:
+  | the same agreement I signed as an individual |
+
+Scenario: A visitor describes a company before opening a personal account
+  Given the node app is off
+  When member "?" completes form "signup-co" with values:
+  | fullName  | New Co       |**
+  | legalName |              |
+  | federalId | 04-3849283   |
+  | founded   | %mdY-3y      |
+  | zip       | 01004        |
+  | phone     | 413-253-0004 |
+  | email     | d@           |
+  | selling   | fish         |
+  | sellCG    | 1            |
+  | coType    | LLC          |
+  Then we redirect to node signup for company "New Co"
+  And count "u_relations" is 1
 
 Scenario: Someone wants to open a company account
+  Given the node app is off
   When member ".ZZA" visits page "signup-co/relate=1"
   Then we show "Open a Company Account" with:
   | Account Type  | |
@@ -36,7 +66,8 @@ Scenario: Someone wants to open a company account
   | Federal ID    | |
 
 Scenario: A company signs up
-  Given next codes are "zot zot WHATEVER"
+  Given the node app is off
+  And next codes are "zot zot WHATEVER"
   When member ".ZZA" completes form "signup-co/relate=1" with values:
   | fullName  | New Co       |**
   | legalName |              |
@@ -66,10 +97,9 @@ Scenario: A company signs up
   And we email "verify-co" to member "d@" with subs:
   | fullName | qid    | site      | code     | pwMsg      |*
   | New Co   | NEWAAA | %BASE_URL | WHATEVER | co nonpass |
-  And we show "Connect a Checking Account"
   And we say "status": "info saved|step completed"
-  And member ".AAA" steps left "contact backing photo donate company crumbs verifyemail"
-  # step "fund" is optional, so it is marked "done for now" even if skipped
+  And member ".AAA" steps left "contact donate company verifyemail"
+  # step "fund" is optional: showing PHP's own page for it is enough
   And members have:
   | uid  | signed | signedBy |*
   | .AAA | %today | Abe One  |
@@ -82,10 +112,10 @@ Scenario: A company signs up
   And we say "status": "verified email"
   And we say "status": "info saved|step completed"
   And we say "status": "continue co setup"
-  And member ".AAA" steps left "contact backing photo donate company crumbs"
+  And member ".AAA" steps left "contact donate company"
 
 Scenario: A company verifies email while signed in
-  Given member ".ZZC" has "co" steps done: "signup fund contact backing photo donate company crumbs"
+  Given member ".ZZC" has "co" steps done: "signup fund contact donate company"
   And members have:
   | uid  | flags  |*
   | .ZZA | ok     |
@@ -94,14 +124,35 @@ Scenario: A company verifies email while signed in
   Then we redirect to "%CGPAY_URL"
 #  Then we show "You: Our Pub"
   And we say "status": "verified email"
-  And we say "status": "info saved|success|co ok|pioneer thanks"
+  And we say "status": "info saved|co ok|pioneer thanks"
   And member ".ZZC" steps left ""
   And members have:
   | uid  | flags             |*
   | .ZZC | co,ok,member,ided |
   
+Scenario: A company set up first goes on to its manager's own steps after its last step
+  Given member ".ZZC" has "co" steps done: "signup fund contact donate company"
+  And member ".ZZA" has "person" steps done: "signup agree verifyemail"
+  And members have:
+  | uid  | flags  |*
+  | .ZZA | member |
+  And member ".ZZC" one-time password is "WHATEVER"
+  When member "C:A" visits page "settings/verifyemail/qid=NEWZZC-A&verify=1&code=WHATEVER"
+  Then we redirect offsite to "/settings/verifyid"
+  And we say "status": "info saved|co waits"
+  And member ".ZZC" steps left ""
+  And members have:
+  | uid  | flags         |*
+  | .ZZC | co,member,ided |
+
+Scenario: A company's information page during setup is on the node app
+  Given member ".ZZC" has "co" steps done: "signup verifyemail fund contact donate"
+  When member "C:A" visits page "settings/company"
+  Then we redirect offsite to "/settings/company"
+
 Scenario: A company supplies company information
-  Given member ".ZZC" has "co" steps done: "signup verifyemail fund contact backing photo donate"
+  Given the node app is off
+  And member ".ZZC" has "co" steps done: "signup fund contact donate"
   And members have:
   | uid  | website   | selling |*
   | .ZZC | ourpub.co | drinks  |
@@ -144,21 +195,24 @@ Scenario: A company supplies company information
   | description | really good ale |
   | staleNudge  | 8 |
   # should be | coFlags     | private | but not until everyone's using our node.js app
-  And we show "Share When You Receive" with:
-  | Crumbs |
   And we say "status": "info saved|step completed"
-  And member ".ZZC" steps left "crumbs"
+  And member ".ZZC" steps left "verifyemail"
 
-Scenario: A company supplies crumbs choices
-  Given member ".ZZC" has "co" steps done: "signup verifyemail fund contact backing photo donate company"
+Scenario: The crumbs page is on the node app
+  When member "C:A" visits page "community/crumbs"
+  Then we redirect offsite to "/community/crumbs"
+
+Scenario: An active company supplies crumbs choices
+  Given the node app is off
   And members have:
-  | uid  | flags     |*
-  | .ZZA | member ok |
+  | uid  | flags             |*
+  | .ZZC | co,ok,member,ided |
   When member "C:A" completes form "community/crumbs" with values:
   | crumbs | 3 |**
   Then members have:
   | uid  | crumbs |*
   | .ZZC | .03    |
+  And we say "status": "info saved"
 
 #  And we show "Get Your Customers Signed Up"
 #  And we say "status": "info saved|step completed"
@@ -193,25 +247,42 @@ Scenario: A company supplies crumbs choices
 #  | gift      | |
  # | forOnly   | |
 
-  And we redirect to "%CGPAY_URL"
-#  And we show "You: Our Pub" with:
-#  | Balance: | $0 |
-  And without:
-  | Finish |
-  And we say "status": "info saved|success|co ok|pioneer thanks"
-  And member ".ZZC" steps left ""
-#  And we tell ".ZZC" CO "New Member (Our Pub)" with subs:
-#  | quid | status |*
-#  | .ZZC | member |
-
 Scenario: An unverified company agent completes a company account
-  Given member ".ZZC" has "co" steps done: "signup verifyemail fund contact backing photo donate company"
+  Given member ".ZZC" has "co" steps done: "signup fund contact donate company"
   And members have:
   | uid  | flags  |*
   | .ZZA |        |
-  When member "C:A" completes form "community/crumbs" with values:
-  | crumbs | 3 |**
-  Then we say "status": "info saved|success"
+  And member ".ZZC" one-time password is "WHATEVER"
+  When member "C:A" visits page "settings/verifyemail/qid=NEWZZC-A&verify=1&code=WHATEVER"
+  Then we say "status": "info saved|co waits"
   And we redirect to "%CGPAY_URL"
 #  And we say "status": "co tentative|pioneer thanks"
+  And member ".ZZC" steps left ""
+
+Scenario: A company verifies email as its last step while signed out
+  Given member ".ZZC" has "co" steps done: "signup fund contact donate company"
+  And members have:
+  | uid  | flags  |*
+  | .ZZA | ok     |
+  And member is logged out
+  And member ".ZZC" one-time password is "WHATEVER"
+  When member "?" visits page "settings/verifyemail/qid=NEWZZC-A&verify=1&code=WHATEVER"
+  Then we say "status": "verified email"
+  And we say "status": "info saved|co ok|pioneer thanks"
+  And member ".ZZC" steps left ""
+  And members have:
+  | uid  | flags             |*
+  | .ZZC | co,ok,member,ided |
+
+Scenario: A company whose manager is not approved verifies email as its last step while signed out
+  Given member ".ZZC" has "co" steps done: "signup fund contact donate company"
+  And members have:
+  | uid  | flags  |*
+  | .ZZA |        |
+  And member is logged out
+  And member ".ZZC" one-time password is "WHATEVER"
+  When member "?" visits page "settings/verifyemail/qid=NEWZZC-A&verify=1&code=WHATEVER"
+  Then we say "status": "verified email"
+  And we say "status": "info saved|co waits"
+  And we do not say "status": "continue co setup"
   And member ".ZZC" steps left ""

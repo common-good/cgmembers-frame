@@ -7,6 +7,7 @@ use CG\Util as u;
 use CG\Db as db;
 
 include_once __DIR__ . '/changepassword.inc';
+include_once __DIR__ . '/pass.inc';
 
 /**
  * Send the new member a link and a code, to verify their email address.
@@ -17,6 +18,7 @@ function formVerifyEmail($form, &$sta, $args = '') {
   extract(just('qid code verify', $args, NULL));
   if (!$verify) { // send link to verify email
     if (!$mya or !$mya->can(B_MANAGE)) return softErr(t('You are no longer signed in.'));
+    if (emailCheckLeft($mya) and $url = w\nodeUrl()) return w\go("$url/settings/verifyemail");
     $title = t('Verify Your Email Address');
     $subtext = t('sent email', 'email', $mya->email) . t('<p><%a>Resend or change email</a></p>', '_a', atag('/settings/resend'));
     return cgform(compact(ray('title subtext')));
@@ -31,14 +33,13 @@ function formVerifyEmail($form, &$sta, $args = '') {
     if (!$a->passwordOkay(nn($code), 'pass', $err)) return w\softErr($err); // check oneTimePass
     noFlood($sta);
     if ($a->co) {
-      $a->stepDone('verifyemail');
-      $a->nextStepUrl('verifyemail', $msg); // get completion message, if any
+      $url = $a->nextStepUrl('verifyemail', $msg); // not stepDone() first: nextStepUrl would no longer see that this was the last step, so would not activate
       say('verified email');
       say($msg);
       if ($a->ok) {
         return go('empty'); // just say the message if done with signup (no need to sign back in)
       } else {
-        say(tr('continue co setup'));
+        if ($url) say(tr('continue co setup')); // otherwise only the agent's own account is holding up approval
         return go('signin?name=' . $a->agentA->mainQid); // showing agent account ID is okay (secure) because the code matched
       }
     }
@@ -47,13 +48,13 @@ function formVerifyEmail($form, &$sta, $args = '') {
     return goNextStep('verifyemail'); 
   } // Nothing useful on verify page for companies
 
-  $a->stepDone('verifyemail'); // this step is unique in that it is completed simply by visiting the page
+  $a->nextStepUrl('verifyemail'); // this step is unique in that it is completed simply by visiting the page
   
   $title = t('Verified!');
   $subtext = tr('verified email') . tr('pass advice');
   $submit = submit($a->stepCount() > 1 ? t('Next') : t('Finish')); // can't use setupFoot() here because not signed in
   
-  $uid = hidFld(seal(['uid' => $a->id]));
+  $uid = hidFlds(['uid' => $a->id]);
   $verify = hidFld($verify);
 
   return cgform(compact(ray('title subtext uid verify')) + w\pickPassword(FALSE) + compact('submit'));
@@ -64,7 +65,7 @@ function formVerifyEmail_validate($form, &$sta) {if (nni($sta['input'], 'showPas
 function formVerifyEmail_submit($form, &$sta) {
   global $mya;
   extract(just('pw', $sta['input'], NULL));
-  if (!$uid = nni(unseal(nni($sta['input'], 'uid')), 'uid')) return w\softErr(t('There was a problem with that page request.'));
+  if (!$uid = nni(hidFlds($sta, 'uid'), 'uid')) return w\badPage();
 
   $mya = r\setAcct($uid, $sta);
 
@@ -74,6 +75,6 @@ function formVerifyEmail_submit($form, &$sta) {
     $mya->update('pass', $pw);
   }
 
-  if (!$mya->stepCount()) say('success'); // special case because step was completed just by visiting this page
+  if (!$mya->stepCount()) say($mya->signupDone()); // special case because step was completed just by visiting this page
   return w\goNextStep('verifyemail');
 }

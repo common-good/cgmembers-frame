@@ -145,7 +145,7 @@ function photoUpload($uid = '', $sid = '') {
   if (!$what) return w\photoRet(t('That is not an image file.'));
   
   list ($actualW, $actualH, $type, $zotAttr) = $what;
-  if ($actualW != $w0 or $actualH != $h0) r\tellAdmin('photo problem?', $_POST + compact('actualW', 'actualH', 'uid'));
+  if ($actualW != $w0 or $actualH != $h0) r\tellTech('photo problem?', $_POST + compact('actualW', 'actualH', 'uid'));
   if (!(imagetypes() & $type)) return w\photoRet(t('That image format is not recognized.'));
   $ext = image_type_to_extension($type, FALSE);
   $func = 'imagecreatefrom' . ($ext == 'bmp' ? 'wbmp' : $ext);
@@ -256,6 +256,9 @@ function changeWho($zot, $args = '') {
     if ($mya->admin and !$mya->admRegion and $mya->community != $mya->agentA->community) return w\go($page, t('You can switch only to accounts in your community.'));
   }
 
+  require_once R_ROOT . '/forms/cgpay/token.inc';
+  if (($only = appSessionOnly()) and $mya->id != $only) return w\go($page, r\acct($only)->co ? t('This device is a cash register. It can act only for its company.') : t('This device can act only for its own account.'));
+
   r\setAcct($mya); // set new current account
 
   if ($then) return then($then);
@@ -300,28 +303,6 @@ function signout($continue = FALSE) {
  * Say the site is down
  */
 function formSystemDown($form, &$sta) {return array('zot' => item(t('system down')));}
-
-/**
- * Pay or charge a nonmember (continued from Charge page)
- */
-function formTxNonmember($form, &$sta, $args = '') {
-  if (!$args or !$info = unserialize(u\deurlify($args))) return w\softErr(t('Url Error'));
-  extract($info = just('who amount goods purpose', $info));
-  if (count($info) != 4) return w\softErr(t('Url Error'));
-  
-  $title = t('Invoice a Non-member');
-  $subtext = t('Sending an invoice to %email (%amount for %purpose)', 'email amount purpose', $who, u\fmtAmt($amount), $purpose);
-  $name = textFld(t('Recipient Name:'), [t('Recipient\'s full name')], required());
-  $submit = t('Send Invoice');
-  $args = hidFld($args);
-  return cgform(compact(ray('title subtext name submit args')));
-}
-
-function formTxNonmember_submit($form, &$sta) {
-  extract(just('name args', $sta['input']));
-  $info = unserialize(u\deurlify($args));
-  be\invoiceNonmember($name, $info);
-}
 
 function formMenu($form, &$sta) {return cgform(['title' => t('Menu')]);}
 

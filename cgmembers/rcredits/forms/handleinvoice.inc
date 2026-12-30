@@ -46,12 +46,12 @@ function formHandleInvoice($form, &$sta, $args = '') {
   $subs = ray('nvid amount what date', $nvid, u\fmtAmt($amount), $purpose, fmtDt($created));
   $data = unserialize(nn($data)) ?: [];
   $reasonDft = nni($data, 'reason') ?: nni($data, 'whyNot'); // whyNot is deprecated (maybe convert it?)
+  if ($history = be\invHistory($inv)) $history = item(join('<br>', array_map('htmlspecialchars', $history)), t('History:'));
 
   if ($toMe and in($status, [TX_PAID, TX_CANCELED])) { // manually closed invoiced
     $title = t('Invoice Was Closed Manually');
     $subs += ray('who', r\acct($payer)->fullName);
     $subtext = t('Reopen invoice #%nvid (%date) charging %who %amount for %what?', $subs);
-    $because = item($reasonDft, t('Closed Because:'));
     $reopen = submit(t('Reopen'), '', '', suffix(lnk('', t('Go back'), clas('btn-back'))));
     jsx('back-button');
     
@@ -76,6 +76,13 @@ function formHandleInvoice($form, &$sta, $args = '') {
     $cancel = submit(t('Cancel Invoice'), '', '', suffix(lnk('', t('Go back'), clas('btn-back'))));
     jsx('back-button');
     */
+  } elseif (in($status, [TX_PAID, TX_CANCELED]) and !op($sta)) { // payer looks at an invoice the payee closed manually (a post falls through to the errors below)
+    $title = t('Invoice Was Closed');
+    $subs['who'] = r\acct($payee)->fullName;
+    $subtext = t('%who closed invoice #%nvid (%date) charging you %amount for %what.', $subs);
+    $back = item(lnk('', t('Go back'), clas('btn-back')));
+    jsx('back-button');
+
   } else { // approving or denying a requested payment FROM me
     $a = r\acct($payer);
     $title = t('Confirm Payment');
@@ -125,7 +132,7 @@ function formHandleInvoice($form, &$sta, $args = '') {
   $hid = hidFlds(compact('ret') + $inv);
   w\jsx('dispute');
 
-  $info = []; foreach (ray('title subtext payAmount cat always balFirst pay action because denySet close cancel reopen toMe remains hid') as $k) if (isset($$k)) $info[$k] = $$k;
+  $info = []; foreach (ray('title subtext history payAmount cat always balFirst pay action because denySet close cancel reopen back toMe remains hid') as $k) if (isset($$k)) $info[$k] = $$k;
   $info['#validate'] = array('CG\\Web\\formHandleInvoice_validate');
   $info['#submit'] = array('CG\\Web\\formHandleInvoice_submit');
   
@@ -151,12 +158,12 @@ function formHandleInvoice_submit($form, &$sta) {
 function handleInvoice($op, $payAmount, $info) {
   global $mya;
 
-  extract(just('nvid payer payee purpose created data amount cat always reason action balFirst', $info, NULL));
+  extract(just('nvid payer payee purpose created amount cat always reason action balFirst', $info, NULL));
   
   list ($fromA, $toA) = [r\acct($payer), r\acct($payee)];
   $subs = ray('amount payerName payeeName created purpose reason', u\fmtAmt($amount), $fromA->fullName, $toA->fullName, fmtDt($created), $purpose, $reason);
   $ok = TRUE; // messages default to type "status", rather than "error"
-  $data = ($data ? unserialize($data) : []);
+  $by = $mya ? $mya->agentId : $payer; // only the payer can act without signing in (by clicking a link)
   
   if ($op == 'pay' and !$reason) {
     $flags = db\get('flags', 'tx_requests', compact('nvid'));
@@ -181,14 +188,13 @@ function handleInvoice($op, $payAmount, $info) {
     list ($status, $done) = $action == ACT_CANCEL 
     ? [TX_CANCELED, t('canceled')] 
     : [TX_PAID, t('marked PAID')];
-    $data = serialize(compact('reason') + $data);
+    $data = be\invLog($nvid, $by, $action == ACT_CANCEL ? 'cancel' : 'paid', $reason);
     db\update('tx_requests', compact(ray('status data nvid')), 'nvid');
     $fromA->tellOut('invoice withdrawn', $subs + compact('done'));
     $msg = tr('invoice done', compact('done'));
     
   } elseif ($op == 'reopen') {
-    unset($data['reason']);
-    db\update('tx_requests', ray('status data nvid', TX_PENDING, serialize($data), $nvid), 'nvid');
+    db\update('tx_requests', ray('status data nvid', TX_PENDING, be\invLog($nvid, $by, 'reopen'), $nvid), 'nvid');
     $link = $fromA->doLink('inv', $nvid);
     $subs += ray('otherName otherEmail otherPhone _a1 reply', 
       $toA->fullName, $toA->email, u\fmtPhone($toA->phone), $link, $payee);
@@ -196,7 +202,7 @@ function handleInvoice($op, $payAmount, $info) {
     $msg = tr('inv reopened');
     
   } elseif ($op == 'deny' or $reason) {
-    $data = serialize(compact('reason') + $data);
+    $data = be\invLog($nvid, $by, 'deny', $reason);
     db\update('tx_requests', ray('status data nvid', TX_DENIED, $data, $nvid), 'nvid');
     $toA->tell('invoice denied', $subs);
     u\tellApp('denied', $fromA, $toA, $amount, $purpose, $created, $reason);

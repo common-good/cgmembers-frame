@@ -101,7 +101,7 @@ And with:
   | contact    | Jane Dough |**
   | contactTitle | Director |
   | fullName   | Bread Co   |
-  | to         | info@%CG_DOMAIN |
+  | to         | %SUPPORT_EMAIL  |
   # etc
   | oversight  | people |
   | justice    | everyone is welcome |
@@ -177,7 +177,7 @@ Scenario: A signed-in individual member applies for fiscal sponsorship
   | contact    | Jane Dough |**
   | contactTitle | Director |
   | fullName   | Bread Co   |
-  | to         | info@%CG_DOMAIN |
+  | to         | %SUPPORT_EMAIL  |
   # etc
   | oversight  | people |
   | justice    | everyone is welcome |
@@ -257,7 +257,7 @@ Scenario: A signed-in company applies for fiscal sponsorship
   | contact    | Bea Two |**
   | contactTitle | Director |
   | fullName   | Cor Pub |
-  | to         | info@%CG_DOMAIN |
+  | to         | %SUPPORT_EMAIL  |
   # etc
   | oversight  | people |
   | justice    | everyone is welcome |

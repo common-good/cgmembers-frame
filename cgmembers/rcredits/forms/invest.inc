@@ -48,7 +48,7 @@ function formInvest($form, &$sta, $args = '') {
     jsx('invest');
   } elseif ($isMember = $res = db\get('request,requestedOut,stake,stakeid', 'r_stakes', compact(ray('uid clubid')))) { // member!
     extract($res);
-    $old = hidFld(serialize(compact(ray('stakeid clubid stake request requestedOut'))));
+    $old = hidFlds(compact(ray('stakeid clubid stake request requestedOut')));
     $request += 0; // enable if($request)
     $stake += 0;
     $buttons = btn("/invest/list/clubqid=$clubqid", t('List Investments'), 'success');
@@ -66,7 +66,7 @@ function formInvest($form, &$sta, $args = '') {
     $submit = fieldSet('submit2', compact(ray('buy sell')), ' ');
     $fields = 'title buttons old clubVal myShare myRequest amount submit';
   } else { // not a member yet
-    $old = hidFld(serialize(compact('clubid')));
+    $old = hidFlds(compact('clubid'));
     $title = t('Join Your Local Investment Club');
     $subtext = t(<<< X
   <p>Yes, I want to join the %cttyName Investment Club (the Club). I agree to the Club's <%a>Partnership Agreement</a>. In particular:</p>
@@ -98,7 +98,8 @@ function formInvest_validate($form, &$sta) {
   
  // buy or sell
   if ($err = u\badAmount($amount, '>0')) return say($err, 'amount');
-  extract(just('request stake', unserialize($old)));
+  if (!$old = hidFlds($sta, 'old')) return w\badPage();
+  extract(just('request stake', $old, 0));
   u\setDft($request, 0);
 
   if (op($sta) == 'buy') {
@@ -115,7 +116,7 @@ function formInvest_submit($form, &$sta) {
   extract(just('signedBy old amount short reserve', $sta['input'], NULL));
   
   if ($signedBy) {
-    extract(just('clubid', unserialize($old)));
+    if (!$clubid = nni(hidFlds($sta, 'old'), 'clubid')) return w\badPage();
     db\insert('r_stakes', ray('uid clubid joined', $mya->id, $clubid, now()), 'stakeid');
     return say(t('now a member'));
   }
@@ -127,7 +128,8 @@ function formInvest_submit($form, &$sta) {
   }
   
   // buy or sell  
-  extract(just('stakeid clubid stake request requestedOut', unserialize($old)));
+  if (!$old = hidFlds($sta, 'old')) return w\badPage();
+  extract(just('stakeid clubid stake request requestedOut', $old, 0));
   if (test() and !nn($stakeid)) return say('no stakeid -- invest module may be disabled', 'err'); // keep tests from dying
 
   $buy = (op($sta) == 'buy');

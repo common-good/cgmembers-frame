@@ -37,3 +37,12 @@ Scenario: a cashier signs in
   Then we respond with:
   | ok | person  | descriptions    | can          | company    | time |*
   | 1  | Bea Two | this,that,other | refund,r4usd | Corner Pub | %now |
+
+# Rule: Once the new app is on Google Play (storeAppLive in config.json), the old app tells its store to move to it.
+
+Scenario: The device is told to move to the new app
+  Given config "storeAppLive" is "1"
+  When agent ".ZZC" on device "devC" asks for the time
+  Then we respond with:
+  | ok | time | message |*
+  | 1  | %now | new app |

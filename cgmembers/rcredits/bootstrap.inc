@@ -660,7 +660,7 @@ function exitJust($s = '', $status = X_GOT, $toLog = NULL) {
   }
 
   if (test()) {
-    t\output("exiting ($status) with: " . pr($s));
+    t\output("exiting ($status) with: " . str_replace('=', '&#61;', htmlspecialchars(pr($s)))); // else HTML in the reply trips sanitizePage()
     $logid = t\logRec('exit', "%$status: $s");
     return NULL;
   }
@@ -1226,7 +1226,7 @@ function just($these, $info, $default = NULL) {
  */
 function urlq2ray($q) {
   if (!is_string($q)) return (array) $q;
-  if (preg_match('/^[ao]:\d/', $q)) return unserialize($q);
+  if (preg_match('/^[ao]:\d/', $q)) return unser($q);
   
   $s = mb_strpos($q, urlencode('=')) ? urldecode($q) : $q;
   $s = str_replace('\u003d', '=', $s);
@@ -1284,10 +1284,11 @@ function rayhas($ray, $what) {return array_key_exists($what, $ray);} // lots eas
 function between($what, $low, $high) {return ($low <= $what and $what <= $high);}
 function nn(&$a, $else = '') {return isset($a) ? $a : $else;} // if null return something better
 function nni($ray, $i, $else = '') {
-  if (is_string($ray) and preg_match('/^[ao]:\d/', $ray)) $ray = unserialize($ray);
+  if (is_string($ray) and preg_match('/^[ao]:\d/', $ray)) $ray = unser($ray);
   if (!is_int($i)) $i = '' . $i;
   return isset(((array) $ray)[$i]) ? ((array) $ray)[$i] : $else;
 } // same as nn but for indexed value
+function unser($s) {return unserialize($s, ['allowed_classes' => FALSE]);} // plain data only, never objects
 
 
 /**/  function pr($whatever) {return print_r($whatever, TRUE);}
@@ -1395,7 +1396,7 @@ function fullQid($q) {
 
   $logDir = LOG_DIR . ray(TX_CHANNELS)[$chan];
   foreach ([LOG_DIR, $logDir] as $dir) if (!is_dir($dir)) {
-    if (in($chan, [TX_CRON, TX_SOCKET])) r\tellAdmin(t('You may need to create %dir by hand', compact('dir')));
+    if (in($chan, [TX_CRON, TX_SOCKET])) r\tellTech(t('You may need to create %dir by hand', compact('dir')));
     mkdir($dir, 0775);
     u\EXPECT(is_dir($dir), 'directory creation failed: ' . $dir);
   }
@@ -2109,10 +2110,7 @@ function drupal_bootstrap() {
 
   _drupal_bootstrap_full();
   if (isDEV and !db\exists('menu_links')) \menu_rebuild();
-  if (isDEV and !db\exists('users', ray('uid', UID_SUPER))) {
-    f('a.setupBasicAccounts');
-    f('a.makeTestAccounts');
-  }
+  if (!db\exists('users', ray('uid', UID_SUPER))) f('a.setupNewServer');
 
   if ($jsCode and $qid = nni($_GET, 'qid')) {
     r\setAcct(r\acct($qid));
@@ -2121,6 +2119,11 @@ function drupal_bootstrap() {
     global $channel; $channel = TX_WEB;
     $qid = nni($_COOKIE, 'trust') ? r\cryptCook('qid') : '';
     if ($mya = $qid ? r\acct($qid) : '') r\setAcct($mya);
+  }
+
+  if ($mya and $appToken = w\svar('appToken')) { // a session opened from the store app ends when the app's token no longer allows it
+    require_once R_ROOT . '/forms/cgpay/token.inc';
+    w\appGate($appToken);
   }
 
   global $channel; $channel = TX_WEB; // assume web unless this gets set otherwise downstream

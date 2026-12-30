@@ -38,7 +38,7 @@ function formPrejoin_validate($form, &$sta) {
 function formPrejoin_submit($form, &$sta) {
   global $mya;
   extract(just('old account', $sta['input']));
-  if (!$old) return w\go('/signup/joint=1');
+  if (!$old) return w\go(($url = w\nodeUrl()) ? "$url/signup?joint=1" : '/signup/joint=1'); // the node app has the signup page
 
   $msg = r\setJoin([$mya->id, $account], TRUE);
   return w\go('dashboard', $msg);

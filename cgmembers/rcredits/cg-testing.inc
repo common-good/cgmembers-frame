@@ -345,7 +345,7 @@ function doThing($info, $thing, $key = 'id') {
 
   $table = $thing = strtolower($thing);
 //  if (!in($thing, 'people txs2') and !strhas($thing, '_') and substr($thing, -1, 1) != 's') $table .= 's';
-  foreach (ray('u_photo:uid, u_company:uid, u_shout:uid, tx_hdrs:xid') as $tnm => $k) if ($table == $tnm) $key = $k;
+  foreach (ray('u_photo:uid, u_company:uid, u_shout:uid, tx_hdrs:xid, sessions:sid') as $tnm => $k) if ($table == $tnm) $key = $k;
   if ($table == 'ofac') $key = 'nm';
 
   // NO!  if (@$info['id']) {$info['uid'] = $info['id']; unset($info['id']);}
@@ -883,6 +883,11 @@ function count($what, $count) {
 }
 
 /**
+ * Say whether there is no session with the given id.
+ */
+function noSession($sid) {return eq(t('sessions with that id'), 0, db\count('sessions', ':sid IN (sid, ssid)', compact('sid')));}
+
+/**
  * Pretend the account has completed the given steps or see if it has.
  */
 function doneStep($id, $step) {
@@ -1005,6 +1010,14 @@ function doBalances($info) {
 function memberHasRisks($id, $risks) {
   global $testOnly; if (!$testOnly) return FALSE;
   return verifyRecord('users', ray('uid risks', t\uid($id), getRisks($risks, K_ACCT_RISKS)), K_ACCT_RISKS);
+}
+
+/**
+ * Say whether the company has (or, with $can FALSE, lacks) one of its coFlags, by name (as in CO_FLAGS), whatever its other bits.
+ */
+function coCan($id, $flag, $can = TRUE) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return r\acct(t\uid($id))->coCan(u\consta('co', $flag)) == $can;
 }
 
 /**
@@ -1136,31 +1149,63 @@ function getErrors() {
 }
 
 /**
- * Say whether we sent the given email to admin or ctty admin.
+ * Say whether we sent the given staff alert to support (or to the ctty admin or a given address instead).
  * @param string $topic: message topic
  * @param assoc $subs: message parameters
- * @param int $coUid: <tell ctty admin or promo instead of overall admin>
+ * @param int $coUid: <tell ctty admin or promo instead of support>
  */
 function weTellAdmin($topic, $subs = [], $coUid = FALSE) {
   global $testOnly; if (!$testOnly) return t\output('Cannot MAKE tellStaff!');
 
   $subs = !$subs ? [] : (nni($subs, 0) ?: $subs);
-  $email = nni($subs, 'to', !$coUid ? R_ADMIN_EMAIL : (strhas($coUid, '@') ? $coUid : r\acct($coUid)->cttyA->email));
+  $email = nni($subs, 'to', !$coUid ? SUPPORT_EMAIL : (strhas($coUid, '@') ? $coUid : r\acct($coUid)->cttyA->email));
   
 //  return t\findEmail('tell-staff', $email, $subs + ray('topic noFrame message', $topic, TRUE, '?'));
   return t\findEmail('tell-staff', $email, ray('topic noFrame message', $topic, TRUE, '?')); // including $subs crashes the test
 }
 
+function weTellTech($topic, $subs = []) {return weTellAdmin($topic, $subs, TECH_EMAIL);}
 function weTellPromo($topic, $subs = []) { return weTellAdmin($topic, $subs, 'info@' . CG_DOMAIN); }
 
 /**
- * Say whether any such email has been sent to the specified address.
+ * Return the staff alert emails sent so far with the given topic (or the given field of each).
  */
-function noSuchEmail($index, $email) {
+function staffEmails($topic, $fld = NULL) {
+  global $testEmails;
+  foreach (nn($testEmails, []) as $one) if ($one['index'] == 'tell-staff' and nni($one['subs'], 'topic') == $topic) $res[] = $fld ? nni($one['subs'], $fld) : $one;
+  return nn($res, []);
+}
+
+/**
+ * Say whether nothing was sent to the given account or address in this test: no email with the given index, or none at all if it is empty.
+ * What the email says does not matter: findEmail() is FALSE for one whose parameters are not given, so it cannot tell.
+ */
+function noSuchEmail($index, $to) {
   global $testOnly; if (!$testOnly) return FALSE;
-  return !findEmail($index, $email, []);
-  //  $subject = strtr($GLOBALS['emailSubjects'][$index], $esubs);
-  //  $pattern = strtr('%"index":"INDEX","email":"EMAIL"%', ray('INDEX EMAIL', $index, $email));
+  $to = strhas($to, '@') ? fixEmail($to) : r\acct(t\uid($to))->email;
+  foreach (nn($GLOBALS['testEmails']) ?: [] as $one) {
+    $email = is_array($one['toEmail']) ? key($one['toEmail']) : $one['toEmail'];
+    if ((!$index or $one['index'] == $index) and fixEmail($email) == $to) return t\output("Sent \"$one[index]\" to $to: " . pr($one['subs']));
+  }
+  return TRUE;
+}
+
+/**
+ * Say whether the member has no notices waiting.
+ */
+function noNotice($id) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  $msgs = db\col('message', 'r_notices', 'uid=:uid AND NOT sent', ['uid' => uid($id)]);
+  return $msgs ? t\output("GOT notice to $id: " . join(' | ', $msgs)) : TRUE;
+}
+
+/**
+ * Say whether no email sent in this test includes the given text (in its parameters).
+ */
+function noEmailHas($text) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  foreach (nn($GLOBALS['testEmails']) ?: [] as $one) if (strhas(json_encode($one), $text)) return t\output("An email includes $text: " . pr($one));
+  return TRUE;
 }
 
 /**
@@ -1246,15 +1291,18 @@ function findEmail($index, $email, $subs) {
 }
 
 /**
- * Say whether any email was sent to the given address.
- * @return FALSE if any email was sent, else TRUE.
+ * Say whether the given email to the given account or address has the expected reply-to address.
  */
-function noEmailTo($email) {
+function emailReplyTo($index, $email, $want) {
   global $testOnly; if (!$testOnly) return FALSE;
   global $testEmails;
 
-  if (nn($testEmails)) foreach ($testEmails as $one) if ($one['toEmail'] == $email) return FALSE;
-  return TRUE;
+  $email = strhas($email, '@') ? fixEmail($email) : r\acct(t\uid($email))->email;
+  foreach (nn($testEmails) ?: [] as $one) {
+    $to = is_array($one['toEmail']) ? key($one['toEmail']) : $one['toEmail'];
+    if ($one['index'] == $index and fixEmail($to) == $email) return eq('reply', strtolower($want), strtolower(preg_match_all('/<([^>]*)>/', $one['reply'], $m) ? join(', ', $m[1]) : $one['reply']));
+  }
+  return output("no \"$index\" email to $email");
 }
 
 /**
@@ -1290,6 +1338,7 @@ function postToPage($page, $args) {
 function memberVisitsPage($id, $page) { // pass options in URL
   global $testOnly; if ($testOnly) return FALSE;
   if (!t\login($id)) return FALSE;
+  global $testOp; $testOp = NULL; // a visit is not a post
   fixTestVars($page);
   t\pageForm($page);
   return TRUE;
@@ -1552,6 +1601,16 @@ function pageForm($page) {
   return $formArray; // this got set in w\showForm
 }
 
+/**
+ * Return the texts of the links on the page just shown whose address ends with $path.
+ */
+function linksTo($path) {
+  global $formOut;
+  preg_match_all('~<a [^>]*href="([^"]*)"[^>]*>(.*?)</a>~s', nni($formOut, 'html', ''), $m, PREG_SET_ORDER);
+  foreach ($m as $one) if (u\ends(html_entity_decode($one[1]), $path)) $res[] = trim(strip_tags($one[2]));
+  return $res ?? [];
+}
+
 function setFormOut($out) {
   global $formOut;
 
@@ -1561,6 +1620,7 @@ function setFormOut($out) {
   $formOut['done'] = join('', t\getSteps($out, TRUE));
   $formOut['text'] = t\strip($out);
   $formOut['notags'] = strip_tags($out);
+  $formOut['html'] = $out;
   $formOut['hasDate'] = strhas($out, 'type="date"');
   t\output('ACTUAL: ' . $formOut['text'], 'screen');
 }
@@ -1732,6 +1792,16 @@ function SERVER($key, $value = NULL) {
 }
 
 /**
+ * Return the path of a scenario's config file with this name (see config-local.feature).
+ */
+function configFlnm($name) {return sys_get_temp_dir() . "/cg-test-config-$name.json";}
+
+/**
+ * Set a config.json value for the rest of the scenario (clear() puts the file's values back).
+ */
+function configIs($k, $v) {global $configRay; $configRay[$k] = $v; return TRUE;}
+
+/**
  * Fake $_POST params for testing
  */
 function POST($values = NULL) {
@@ -1750,15 +1820,16 @@ function POST($values = NULL) {
  * @param int $ch: the channel (web, sms, etc.)
  */
 function clear($ch = 0) {
-  /**/  if (!isDEV or isPRODUCTION) die('clear ' . DEV_ONLY_MSG);
+  /**/  if (!LOCAL_DB) die('clear ' . DEV_ONLY_MSG);
   include_once __DIR__ . '/admin/admin.inc';
   global $mya; $mya = NULL;
   global $sms_devel; $sms_devel = TRUE;
   global $newThresholds; unset($newThresholds);
   global $testRewardStep; $testRewardStep = 500;
   global $T_POST; $T_POST = $_POST = []; // setting $_GET=[] makes things go kaflooey
+  global $configRay; static $config0; $configRay = $config0 ??= $configRay; // undo a scenario's config changes (see configIs)
 
-  $vars = 'lastGo formOut formArray formSta testOp testConfirmation testLink tChecked tRadios testEmails rAPIResult testWho nextCode testSeq testFirst testThen testQr testVars testRecs boxId testShowAux';
+  $vars = 'lastGo formOut formArray formSta testOp testConfirmation testLink tChecked tRadios testEmails rAPIResult testWho nextCode testSeq testFirst testThen testQr testVars testRecs boxId testShowAux testDemo testOnline testNoMail testAdminLogin';
   foreach (ray($vars) as $k) { global $$k; $$k = NULL; }
 
   $formOut['text'] = '';
@@ -1813,7 +1884,11 @@ function clear($ch = 0) {
     'r_tous',             // users
     'r_usd2',             // tx_hdrs
     'r_user_industries',  // r_industries, users
+    'app_codes',          // users
+    'app_migrations',     // users
     'device_trust',       // users
+    'signin_codes',       // users
+    'app_tokens',         // users
     'reset_codes',        // users
     'semaphore',          // -
     'sessions',           // users
@@ -1826,6 +1901,7 @@ function clear($ch = 0) {
     'tx_timed',           // users, u_groups, r_industries
     'txs2',               // tx_hdrs, users
     'r_boxes',            // users
+    'staff_alerts',       // -
     'u_company',          // users
     'u_focuses',          // users
     'u_groupies',         // u_groups, users
@@ -1856,9 +1932,6 @@ function clear($ch = 0) {
 
   db\q('UPDATE users SET floor=0,balance=0,minimum=NULL,rewards=0,committed=0');
 
-  a('aab')->cttyA->setBit(B_OK);
-  a('aab')->cttyA->setBit(B_UP);
-  
   db\q('TRUNCATE changes'); // this is required for some tests, including txDetails
 }
 
@@ -2260,6 +2333,53 @@ function fixTestVars(&$parm) {
 
 function itsLater() {return timeIs(now() + 1);}
 function timeIs($tm) {global $testOnly, $tTime; return $testOnly ? FALSE : ($tTime = $tm);}
+function floodOn() {global $testOnly; if ($testOnly) return FALSE; $on = &\drupal_static('testFlood'); return $on = TRUE;}
+function nodeOff() {global $testOnly; if ($testOnly) return FALSE; $off = &\drupal_static('testNoNode'); return $off = TRUE;}
+function irsSaid($code, $id) {global $testOnly; if ($testOnly) return FALSE; $a = r\acct(uid($id)); return $a->update('ssnData', ['irs' => ['code' => (int) $code, 'at' => now(), 'name' => $a->fullName, 'how' => 'signup']]);}
+function hasRisk($id, $risk, $want = TRUE) {global $testOnly; if (!$testOnly) return FALSE; return r\acct(uid($id))->risk($risk) == $want;}
+
+/**
+ * Say whether the node app was asked (nodePost) to check this member's SSN and name with the IRS.
+ */
+function nodeGotTin($id, $ssn, $name) {
+  global $testOnly, $testNode; if (!$testOnly) return FALSE;
+  foreach ($testNode ?: [] as $call) if ($call['path'] == '/api/tin/queue' and nni($call['body'], 'items') == [['uid' => uid($id), 'ssn' => $ssn, 'name' => $name]]) return TRUE;
+  return output('node calls: ' . pr($testNode));
+}
+
+/**
+ * Record this many reset codes sent to the account today.
+ */
+function resetsSent($id, $n) {
+  for ($i = 0; $i < $n; $i++) \flood_register_event('cgpay_reset_deliver', DAY_SECS, t\uid($id));
+  return TRUE;
+}
+
+/**
+ * Record this many failed sign-ins for the account (from this address), or for this address alone when the account is empty.
+ */
+function failedSignins($id, $n) {
+  global $testOnly; if ($testOnly) return FALSE;
+  for ($i = 0; $i < $n; $i++) {
+    \flood_register_event('failed_login_attempt_ip', HOUR_SECS);
+    if ($id) \flood_register_event('failed_login_attempt_user', 6 * HOUR_SECS, t\uid($id) . '-' . ip_address());
+  }
+  return TRUE;
+}
+
+/**
+ * Store the account's password as the older Drupal kind of hash ($S$), or say whether its stored hash is of the given kind ($S$ or argon2id).
+ */
+function oldPassHash($id, $pw) {
+  global $testOnly; if ($testOnly) return FALSE;
+  require_once DRUPAL_ROOT . '/includes/password.inc';
+  db\q('UPDATE users SET pass=:pass WHERE uid=:uid', ['pass' => \_password_crypt('sha512', $pw, '$S$D' . bin2hex(random_bytes(4))), 'uid' => t\uid($id)]);
+  return u\starts(db\get('pass', 'users', ['uid' => t\uid($id)]), '$S$');
+}
+function passHashIs($id, $kind) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return u\starts(db\get('pass', 'users', ['uid' => t\uid($id)]), $kind == 'argon2id' ? '$argon2id$' : '$S$');
+}
 function log($msg) {if (test()) u\log($msg, 'debug');}
 //function that($thing) {global $thatThing; return nni($thatThing, $thing, FALSE);}
 function dosayFilename($type) {return LOG_DIR . "dosay-$type.txt";}
@@ -2300,20 +2420,76 @@ function transactionSets($name, $how) {
 function variableIsSet($name, $want) {return t\eq("variable $name is set", (int) $want, (int) (bool) db\exists('variable', 'name=:name', compact('name')));}
 
 /**
- * Check who may use the PHP window when the server is not a local machine.
- * @param array $list: rows of who (account id, or "super" for the superAdmin) and open (yes or no)
+ * Make lock $name free (when $expired is NULL) or held by another request, its time up or not.
+ */
+function holdLock($name, $expired) {
+  global $locks;
+  unset($locks[$name]);
+  db\del('semaphore', 'name', $name);
+  if (!is_null($expired)) db\insert('semaphore', ray('name value expire', $name, 'another request', microtime(TRUE) + ($expired ? -1 : 30)), 'name');
+  return TRUE;
+}
+
+function askLock($name) {global $lockGot; $lockGot = \lock_acquire($name); return TRUE;}
+
+function gotLock($name, $want) {
+  global $lockGot;
+  $holder = db\get('value', 'semaphore', compact('name'));
+  return (t\eq("this request gets lock $name", $want, $lockGot ? 'yes' : 'no')
+    and t\eq("lock $name holder", $want == 'yes' ? \_lock_id() : 'another request', $holder));
+}
+
+/**
+ * Send a crash report through crashMail() with stand-ins for Postmark and mail() that work or fail as told, noting what each was asked to send.
+ */
+function sendCrashReport($msg, $postmark, $mail) {
+  global $crashSent;
+  $crashSent = [];
+  $viaPostmark = function ($from, $to, $subject, $text) use ($postmark) {
+    if ($postmark == 'failing') throw new \Exception('stand-in Postmark failure');
+    $GLOBALS['crashSent'][] = ray('how to text', 'postmark', $to, $text);
+  };
+  $viaMail = function ($to, $subject, $text) use ($mail) {
+    if ($mail == 'failing') return FALSE;
+    $GLOBALS['crashSent'][] = ray('how to text', 'mail', $to, $text);
+    return TRUE;
+  };
+  $crashSent['result'] = \crashMail(t('%PROJECT CRASH!'), $msg, $viaPostmark, $viaMail);
+  return TRUE;
+}
+
+function crashServer($list) {global $crashServer; $crashServer = \noCredentials($list[0]); return TRUE;}
+function crashServerShows($keys) {global $crashServer; return t\eq('crash report request info', $keys, join(' ', array_keys($crashServer)));}
+
+function crashReportWent($how, $to) {
+  global $crashSent;
+  $sent = nni($crashSent, 0, []);
+  return (t\eq('crash report sent by', $how, nni($sent, 'how') ?: 'nothing')
+    and t\eq('crash report result', $how == 'nothing' ? '' : $how, (string) $crashSent['result'])
+    and t\eq('crash report to', $to, nni($sent, 'to', ''))
+    and t\eq('crash report text', $how == 'nothing' ? '' : 'zzBoom', substr(nni($sent, 'text', ''), 0, 6)));
+}
+
+/**
+ * Check who gets the PHP window, and its menu item, on each server.
+ * @param array $list: rows of who (account id, "super" for the superAdmin, or "nobody"), agent (account id of who is signed in, if not
+ *   the account itself) and one column for each server (yes or no)
  */
 function phpWindowOpenTo($list) {
   global $mya;
-  include_once R_ROOT . '/forms/php.inc';
+  include_once R_ROOT . '/cg-menu.inc';
   $mya0 = $mya;
+  $res = TRUE;
   foreach ($list as $row) {
-    $mya = $row['who'] == 'super' ? r\acct(UID_SUPER) : t\acct($row['who']);
-    $res = t\eq("PHP window open to $row[who]", $row['open'], w\phpWindowOk(FALSE) ? 'yes' : 'no');
-    if ($res !== TRUE) {$mya = $mya0; return $res;}
+    list ($who, $agent) = [$row['who'], $row['agent']];
+    $mya = $who == 'nobody' ? NULL : ($who == 'super' ? r\acct(UID_SUPER) : r\acct(\fullQid($who), \fullQid($agent)));
+    foreach (array_diff_key((array) $row, ray('who agent', '', '')) as $server => $open) {
+      $got = [r\phpWindowOk($server), isset(r\menu('sadmin', $server)['sadmin/php'])];
+      foreach ($got as $i => $ok) if ($res === TRUE) $res = t\eq(($i ? 'PHP menu item' : 'PHP window') . " on $server for $who/$agent", $open, $ok ? 'yes' : 'no');
+    }
   }
   $mya = $mya0;
-  return TRUE;
+  return $res;
 }
 
 /**
@@ -2336,5 +2512,30 @@ function okPasswords($list) {
     $res = t\eq("password $row[pw] meets the member minimum", $row['ok'], u\okPass($row['pw'], FALSE, ray(nn($row['avoid']))) ? 'yes' : 'no');
     if ($res !== TRUE) return $res;
   }
+  return TRUE;
+}
+
+function clearKeptEmails() {
+  require_once R_ROOT . '/cg-kept-email.inc';
+  foreach (r\keptEmailFiles() as $f) unlink($f);
+  return TRUE;
+}
+
+/**
+ * Keep $n messages, with subjects zz1, zz2, ...
+ */
+function keepEmails($n) {
+  require_once R_ROOT . '/cg-kept-email.inc';
+  for ($i = 1; $i <= $n; $i++) r\keepEmail(['to' => 'Bea Two', 'subject' => "zz$i"]);
+  return TRUE;
+}
+
+/**
+ * Check how many messages the "emails" endpoint replied with, and that the first has each text in $want (field => part of its value).
+ */
+function newestEmail($n, $want) {
+  $got = nni(json_decode(t\getExitMsg(), TRUE) ?: [], 'emails', []);
+  if (!t\eq('emails in the reply', (int) $n, \count($got))) return FALSE;
+  foreach ($want as $k => $v) if (!strhas(nni($got[0], $k, ''), $v)) return t\output("The newest email has no $v in $k: " . pr($got[0]));
   return TRUE;
 }

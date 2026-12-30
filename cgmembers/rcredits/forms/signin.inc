@@ -78,15 +78,11 @@ function formSignin_validate($form, &$sta, $type = 'both') {
     
   } else { // first page of signin
     if ($qid == 'admin' or (isDEV and $qid == 'root')) $qid = 'AAAAAA'; // root is so password managers can handle phpMyAdmin (user root) AND this
-    if (isDEV and $qid == 'admin' and !r\acct(1)) {
-      require_once __DIR__ . '/../admin/admin.inc';
-      db\del('sessions', 'uid', '1');
-      \CG\admin\setupBasicAccounts(); // happens sometimes during testing
-    }
+    if (w\ipFlooding($sta, $err)) return say($err, 'pass');
     if (!$uid = r\loginString($qid)) return say(t('bad login', '_a', atag('/settings/password')), 'qid');
     if (w\flooding($uid, $sta, $err)) return say($err, 'pass');
     $a = r\acct($uid);
-    $success = (isDEV and $uid == 1) ? !empty($a1pw = $a->pass) : ($a and $a->passwordOkay($pass, 'pass', $err)); // accept any nonempty admin pass on dev machine until admin pass is set to NULL ("$a1pw =" is required for this line to work)
+    $success = (isLOCAL and !test() and $uid == 1) ? !empty($a1pw = $a->pass) : ($a and $a->passwordOkay($pass, 'pass', $err)); // any admin pass on a developer's own machine, not in tests ("$a1pw =" is required for this line to work)
     w\updateFlood($sta, $success, $err); // should be before pw2 and vKeyE checks
     if (!$success) return say($err, 'qid');
     if (isPRODUCTION and $a->admin and !u\strongPass($pass, u\pwAvoid($a))) return say(t('Your administrator password is too weak. Please <a>reset it</a> and choose a strong one (for example 10 characters with capitals, lower case, digits and punctuation).', '_a', atag('/settings/password')), 'qid');

@@ -15,6 +15,7 @@ function formHandy($form, &$sta) {
     'sadmin/ofac|Upload the latest OFAC files to prevent use by known criminals.|Upload OFAC Files|upload',
     'sadmin/util/remove-test-data|Remove test data|REMOVE test data|fast-backward',
     'sadmin/util/clear|Empty the cache and sessions tables|Clear Cache & Sessions|unchecked',
+    'sadmin/staff-alerts|Recent staff alerts, how often each repeats, and Dismiss.|Staff Alerts|bell',
     'sadmin/variables|Edit and delete site variables.|Variables|copy',
     'rcredits/misc/mirror.php|Mirror a Gherkin array|Mirror|refresh',
   ];

@@ -4,7 +4,8 @@ I WANT to donate to CGF
 SO I can enjoy the rCredit system's rapid growth and be a part of that.
 
 Setup:
-  Given members:
+  Given the node app is off
+  And members:
   | uid  | fullName | address | city  | state | zip   | postalAddr | flags   |*
   | .ZZA | Abe One  | 1 A St. | Atown | AK    | 01000 | 1 A, A, AK | ok,confirmed      |
   | .ZZC | Cor Pub  | 3 C St. | Ctown | CT    | 03000 | 3 C, C, CT | ok,confirmed,co   |
@@ -136,3 +137,15 @@ Scenario: A member donates with insufficient funds
   And these "r_honors":
   | created | uid  | honor  | honored |*
   | %today  | .ZZA | memory | Jane Do |
+
+Scenario: A member who donates for printed statements makes a recurring donation too
+  Given these "tx_timed":
+  | id | start     | from | to  | amount | period | purpose         | flags |*
+  | 1  | %today-1d | .ZZA | cgf |     10 | month  | %STATEMENT_GIFT | gift  |
+  When member ".ZZA" completes form "pay" with values:
+  | amtChoice | amount | period |*
+  |        -1 |     20 | month  |
+  Then these "tx_timed":
+  | id | amount | period | purpose         | end  |*
+  |  1 |     10 | month  | %STATEMENT_GIFT | %NUL |
+  |  2 |     20 | month  | donation        | %NUL |

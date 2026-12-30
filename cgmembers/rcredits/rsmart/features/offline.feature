@@ -134,20 +134,22 @@ Scenario: A cashier canceled offline a supposedly offline charge that actually w
   | xid | created | amount | payer | payee | purpose |*
   | 7   | %today  |    300 | .ZZB | .ZZA | cash    |
   When reconciling "C:A" on "devC" charging ".ZZB,ccB" $-100 for "goods": "refund" at "%now-1n" force -1
-  Then we respond ok txid 8 created %now balance -300
-  And with undo "6"
+# A reversal never takes the payee below zero: Bea is asked for a refund instead
+  Then we respond with:
+  | ok | txid | created | balance | message                                      | did     | undo | creditLine |*
+  | 1  |      | %now    | -200    | You charged Bea Two $100.%|balance unchanged | charged |      | 250        |
   And we message "refunded you" to member ".ZZB" with subs:
   | created | otherName  | amount | payerPurpose |*
   | %now-1n | Corner Pub | $100   | refund       |
-  And we message "re-charged you" to member ".ZZB" with subs:
-  | created | otherName  | amount | payerPurpose |*
-  | %now    | Corner Pub | $100   | refund       |
+  And we message "invoiced you" to member ".ZZB" with subs:
+  | created | otherName  | amount | purpose |*
+  | %today  | Corner Pub | $100   | refund  |
   And balances:
   | uid  | balance |*
   | ctty |    -750 |
   | .ZZA |     300 |
-  | .ZZB |    -300 |
-  | .ZZC |     500 |
+  | .ZZB |    -200 |
+  | .ZZC |     400 |
 
 Scenario: Device sends correct old proof for legit tx after member loses card, with app offline
   Given members have:

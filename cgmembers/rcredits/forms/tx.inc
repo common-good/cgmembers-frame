@@ -11,7 +11,7 @@ use CG\Db as db;
  * @param string $args: all or some parameters for the form (when called from directory or draft form)
  */
 function formTx($form, &$sta, $type, $args = '') {
-  extract(just('who amount goods purpose', $args, ''));
+  extract(just('who amount goods purpose nonmember', $args, ''));
   global $mya;
   
   $fbo = $mya->sponsored;
@@ -27,7 +27,8 @@ function formTx($form, &$sta, $type, $args = '') {
   
   focusOn($who ? 'amount' : 'who');
 
-  $mem = $mya->admNonmemberTx ? rentRadios('mem', 0, ray(t('Member Non-member'))) : '';
+  $nonmember = ($mya->admNonmemberTx and $nonmember) ? 1 : 0; // nonmember=1 in the URL (from node's form): open on Non-member
+  $mem = $mya->admNonmemberTx ? rentRadios('mem', $nonmember, ray(t('Member Non-member'))) : '';
   $title = $mem ? item($opDesc, NBSP, '', suffix($mem)) : $opDesc;
 
   if ($mya->co) {
@@ -75,7 +76,7 @@ function formTx($form, &$sta, $type, $args = '') {
   list ($byDft, $byCheck) = [B_ACH, B_CHECK];
   $porch = $type == 'both' ? 'dashboard' : $type; // from the form type, not the URL: the JS shows the charge form for any porch but dashboard or pay (/dashboard/simple)
 
-  jsx('tx', compact(ray('porch field question selfErr payDesc chargeDesc fbo admin hasCats byDft byCheck')));
+  jsx('tx', compact(ray('porch field question selfErr payDesc chargeDesc fbo admin hasCats byDft byCheck nonmember')));
   
   $paying = hidFld($pay);
   $hasCats = hidFld($hasCats);
@@ -100,12 +101,38 @@ function formTx_validate($form, &$sta) {
     if ($ckDate and $err = u\badDate($ckDate)) return txErr($err, 'ckDate');
   }
   
-  if ($err = u\badAmount($amount, '>0')) return txErr($err, 'amount');
-  foreach (ray('start end') as $k) if ($$k and $err = u\badDate($$k, $mya->admEditTx ? today() - 3 * MONTH_SECS : today())) return txErr($err, $k);
-  if ($start > now() or $periods > 0) if ($isLoan) return txErr(t('A loan cannot be delayed or repeated.'));
-  if ($isGift and $isLoan) return txErr(t('A payment cannot be both a gift and a loan.'));
-  
-  u\preray(compact(ray('fullName zip amount start end phone ckDate')), $sta['input']);
+  if ($bad = txBad($sta['input'])) return txErr(...$bad);
+  u\preray(compact(ray('fullName zip phone ckDate')), $sta['input']);
+}
+
+/**
+ * Check the amount, dates, gift and loan of a payment or charge typed on the web, and make the amount and dates numbers in $in.
+ * Used by this form and by node's (see cgpayPay).
+ * @return [message, field] for the first problem, or NULL
+ */
+function txBad(&$in) {
+  global $mya;
+  extract(just('amount start end periods isGift isLoan', $in, NULL));
+  if ($err = u\badAmount($amount, '>0')) return [$err, 'amount'];
+  foreach (ray('start end') as $k) if ($$k and $err = u\badDate($$k, txEarliest())) return [$err, $k];
+  if (($start > now() or $periods > 0) and $isLoan) return [t('A loan cannot be delayed or repeated.'), 'err'];
+  if ($isGift and $isLoan) return [t('A payment cannot be both a gift and a loan.'), 'err'];
+  u\preray(compact(ray('amount start end')), $in);
+}
+
+/**
+ * The earliest date a transaction may have: today, or 3 months back for an admin who may edit transactions (a payment dated earlier).
+ */
+function txEarliest() {global $mya; return $mya->admEditTx ? today() - 3 * MONTH_SECS : today();}
+
+/**
+ * The categories to choose from when the current account pays (or charges), as PHP's form offers them: none when its transactions
+ * get no category, or when they are a sponsored account's income (categorized automatically).
+ */
+function txCats($paying) {
+  global $mya;
+  if (!r\hasCats($mya->uid) or ($mya->sponsored and !$paying)) return [];
+  return $mya->sponsored ? fboCatChoices('OUT') : db\keyed('id, category', 'tx_cats', '`show`');
 }
 
 function txErr($msg, $subs = [], $fldName = 'err') {return say(tr($msg) . ' ' . backButton(), $subs, $fldName);}
@@ -130,7 +157,19 @@ function formTx_submit($form, &$sta) {
     de bug(compact(ray('fullName payerName email amount purpose')));
   }
 */
-  $uid = whoId($sta);
+  [$ok, $msg] = txSend($input, whoId($sta));
+  say($msg, $ok ? '' : 'err');
+  return go('dashboard');
+}
+
+/**
+ * Pay or charge account $uid now, later or repeatedly, as typed on the web ($in: the fields txBad checked, with paying and purpose).
+ * Used by this form and by node's (see cgpayPay). Notes on the way are said; the outcome is returned.
+ * @return [ok, message]
+ */
+function txSend($in, $uid) {
+  global $mya;
+  extract(just('amount purpose period periods start end goods paying cat isGift isLoan', $in, NULL));
   $a = r\acct($uid);
   u\setDft($goods, FOR_GOODS);
   $delay = ($start > today());
@@ -180,6 +219,5 @@ function formTx_submit($form, &$sta) {
   unset($DBTX);
 
   if ($repeats) {$msg .= "|$repeatMsg"; $subs += $repeatSubs;}
-  say(tr($msg, $subs), $ok ? '' : 'err');
-  return go('dashboard');
+  return [$ok, tr($msg, $subs)];
 }

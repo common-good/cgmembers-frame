@@ -5,35 +5,10 @@ use CG\Db as db;
 
 /**
  * @file
- * Grantor autocomplete endpoint for the SvelteKit cgpay POC.
- *
- * Exposes:
- *   GET /cgpay/people-autocomplete?uid=<sponsee_uid>&search=<query>&limit=<n>
- *     → list of candidate grantors matching <query>. See grantorAutocompleteRows().
- *
- * Requires the same X-CG-Internal-Token shared secret used by other /cgpay/*
- * endpoints (CGPAY_SSO_SECRET, see defs.inc). Also holds cgpaySharedSecretOk(),
- * which forms/cgpay/fundersexport.inc loads from here.
+ * Grantor autocomplete helpers. The server-to-server endpoint that used them is node's now (it reads the people and grants
+ * tables itself); what stays here is grantorAutocompleteRows() for the admin ajax `suggestGrantor` op (forms/ajax.inc) and
+ * cgpaySharedSecretOk(), which forms/cgpay/fundersexport.inc loads from here.
  */
-function cgpayPeopleAutocomplete() {
-  if (nni($_SERVER, 'REQUEST_METHOD') !== 'GET') return exitJust(X_SYNTAX);
-  if (!cgpaySharedSecretOk()) return exitJust(X_UNAUTH);
-
-  $uid = (int) nni($_GET, 'uid');
-  if ($uid <= 0) return exitJust(X_SYNTAX);
-  $a = r\acct($uid);
-  if (!$a) return exitJust(X_NOTFOUND);
-  if (!$a->sponsored) return exitJust(X_FORBIDDEN);
-
-  $q = trim((string) nni($_GET, 'search')); // not 'q': Drupal reads $_GET['q'] as the page path
-  if (strlen($q) < 2) return exitJson(['people' => []], X_OK);
-
-  $limit = (int) nni($_GET, 'limit');
-  if ($limit <= 0 || $limit > 50) $limit = 20;
-
-  $people = grantorAutocompleteRows($uid, $q, $limit);
-  return exitJson(['people' => $people], X_OK);
-}
 
 /**
  * Verify the shared-secret header used by all /cgpay/* server-to-server endpoints.
@@ -47,8 +22,7 @@ function cgpaySharedSecretOk() {
 /**
  * Autocomplete-shaped rows: matching people who have ever been a grantor,
  * with prior donors to $sponseeUid promoted to the top.
- * Shared by /cgpay/people-autocomplete (server-to-server) and the admin ajax
- * `suggestGrantor` op in forms/ajax.inc.
+ * Used by the admin ajax `suggestGrantor` op in forms/ajax.inc (node has its own copy of this query for the cgpay grants form).
  *
  * @param int    $sponseeUid  Used only for ORDER BY (prior-donor-to-this-sponsee ranks first).
  * @param string $q           Query string, >= 2 chars (caller enforces).

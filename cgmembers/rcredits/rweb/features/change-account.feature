@@ -19,6 +19,13 @@ Scenario: A member clicks the profile photo
   Then we show "" with:
   | Abe One |
   | Our Pub |
+  And we show link "Our Pub" to change to account ".ZZC"
+  And we show no link to change to account ".ZZA"
+
+Scenario: A company agent clicks the profile photo
+  When member "C:A" visits page "accounts"
+  Then we show link "Abe One" to change to account ".ZZA"
+  And we show no link to change to account ".ZZC"
 
 Scenario: A member changes account
   When member "A" visits page "change-account/acct=NEWZZC"
@@ -27,9 +34,7 @@ Scenario: A member changes account
 
 Scenario: A member changes account to go to a different page
   When member "A" visits page "change-account/acct=NEWZZC&page=settings,contact"
-  Then we show "Contact Info" with:
-  | Company Name | Our Pub       |
-  | Email        | c@example.com |
+  Then we redirect offsite to "/settings/contact"
 
 Scenario: A community admin clicks the profile photo
   When member "B" visits page "accounts"
@@ -51,4 +56,4 @@ Scenario: A superadmin changes account
 
 Scenario: A member tries to change to an account without permission
   When member "A" visits page "change-account/acct=NEWZZB"
-  Then we tell admin "HACK attempt: change to illegal" with subs: ""
+  Then we tell tech "HACK attempt: change to illegal" with subs: ""

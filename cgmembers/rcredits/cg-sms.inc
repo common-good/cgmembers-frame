@@ -22,7 +22,7 @@ function sms($a, $text) {
   try {
     return twilioSend($a->phone, $text) !== '';
   } catch (\Throwable $e) {
-    if (!strhas($e->getMessage(), '21610')) r\tellAdmin('sms-failed', ray('uid err', $a->id, $e->getMessage())); // 21610 means the member opted out, which is routine
+    if (!strhas($e->getMessage(), '21610')) r\tellTech('sms-failed', ray('uid err', $a->id, $e->getMessage())); // 21610 means the member opted out, which is routine
     return FALSE;
   }
 }

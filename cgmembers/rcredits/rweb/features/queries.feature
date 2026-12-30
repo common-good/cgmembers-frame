@@ -75,6 +75,25 @@ Scenario: An admin visits the Community Data page
   | Expected Member Donations to CG and Community |
   | Expected Company Donations to CG and Community |
   
+# Rule: A link with a saved SQL query shows its results only to an admin.
+Scenario: An admin opens a link with a saved SQL query
+  When member ".ZZB" opens a link with saved query "SELECT fullName FROM users WHERE uid > 0 ORDER BY fullName"
+  Then we show "MySQL Query" with:
+  | Abe One |
+  | Bea Two |
+
+Scenario: A member opens a link with a saved SQL query
+  When member ".ZZA" opens a link with saved query "SELECT fullName FROM users WHERE uid > 0 ORDER BY fullName"
+  Then we show "Community and Money Data"
+  And without:
+  | MySQL Query |
+  | Bea Two |
+
+Scenario: A visitor opens a link with a saved SQL query
+  When member "?" opens a link with saved query "SELECT fullName FROM users WHERE uid > 0 ORDER BY fullName"
+  Then we say "error": "no page permission" with subs:
+  | page | Community Data |**
+
 Scenario: An admin runs a query about Food Fund
   When member ".ZZB" runs query "Food Fund Contributions"
   Then we show "Food Fund Contributions" with:

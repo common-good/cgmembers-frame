@@ -107,7 +107,7 @@ function superSignin($vKeyPw = '') {
   if ($vKeyPw) {
     r\setCryptCook('vKeyPw', u\b64decode($vKeyPw), 0); // this, together with the stored vKeyE in admins, make r\vKey() work
     if (!r\vKey()) return softErr(t('Your superAdmin password is invalid.'));
-    if (!$mya->admV) tellAdmin('Non-admin attempt at superAdmin permission: ' . "$mya->fullName ($mya->mainQid)");
+    if (!$mya->admV) r\tellTech('Non-admin attempt at superAdmin permission: ' . "$mya->fullName ($mya->mainQid)");
   } else {
     if (!isDEV or $mya->id != UID_SUPER) return w\err(t('That is not a valid SuperAdmin QR or password.'));
     if (!test()) w\say(t('Setting up V-encryption automatically for user "admin" in development environment.')); // say this so we notice if it somehow gets on a non-dev machine
@@ -557,7 +557,7 @@ function fld($type, $label = '', $help = '', $x = [], $options = []) {
       $bad = $type0 == 'int' ? '/[$\\,\\.]/' : '/[$\\,]/';
       if ($dft and preg_match($bad, $dft)) {
         if (test()) u\FAIL('bad char in dft');
-        r\tellAdmin("bad char in $type0 fld dft", compact(ray('type0 dft label help x options')));
+        r\tellTech("bad char in $type0 fld dft", compact(ray('type0 dft label help x options')));
         $x['default_value'] = preg_replace($bad, '', $dft); // bad chars prevent it from displaying
       }
       if ($type0 == 'currency') u\preray(ray('subtype pattern', 'textfield', '^\$?\d{1,3}(,?\d{3})*(\.\d+)?$'), $x);
@@ -1080,18 +1080,36 @@ function uploadrows($filename) {
 }
 
 /**
- * Return whether this browser is trusted for the account, so signing in skips the emailed passcode.
+ * Return this browser's device key (or a new one, if it has none and $make), kept in a cookie on the domain the node app
+ * shares, so the node app's "This device" page sees the same key. A key in an older cookie for this host alone moves there.
  */
-function deviceTrusted($uid) {return ($k = r\cook('cgDevice')) and db\exists('device_trust', 'uid=:uid AND deviceHash=:h', ['uid' => $uid, 'h' => hash('sha256', $k)]);}
+function deviceKey($make = FALSE) {
+  $k = r\cook('cgDevice') ?: ($make ? bin2hex(random_bytes(32)) : '');
+  if ($k) r\setCook('cgDevice', $k, NULL, FALSE, TRUE, TRUE);
+  if ($k and ini_get('session.cookie_domain') and !test()) setcookie('cgDevice', '', ['expires' => 1, 'path' => '/']); // drop the older host-only copy, so the browser keeps one key
+  return $k;
+}
 
 /**
- * Trust this browser for the account, or stop trusting it. The browser keeps a random key in a cookie; only its hash is stored.
+ * Return whether the device with key $k is trusted for the account, after trusting it (or not) if $trust is TRUE (or FALSE).
+ * A trusted device's sign-in skips the emailed passcode. Only the key's hash is stored.
  */
-function trustDevice($uid, $trust = TRUE) {
-  if (!$trust) return ($k = r\cook('cgDevice')) ? db\q('DELETE FROM device_trust WHERE uid=:uid AND deviceHash=:h', ['uid' => $uid, 'h' => hash('sha256', $k)]) : NULL;
-  $k = r\cook('cgDevice') ?: r\setCook('cgDevice', bin2hex(random_bytes(32)), NULL, FALSE, TRUE);
-  db\q('INSERT IGNORE INTO device_trust SET uid=:uid, deviceHash=:h, created=:now', ['uid' => $uid, 'h' => hash('sha256', $k), 'now' => now()]);
+function keyTrust($uid, $k, $trust = NULL) {
+  $sub = ['uid' => $uid, 'h' => hash('sha256', $k)];
+  if ($trust === FALSE) db\q('DELETE FROM device_trust WHERE uid=:uid AND deviceHash=:h', $sub);
+  if ($trust === TRUE) db\q('INSERT IGNORE INTO device_trust SET uid=:uid, deviceHash=:h, created=:now', $sub + ['now' => now()]);
+  return (bool) db\exists('device_trust', 'uid=:uid AND deviceHash=:h', $sub);
 }
+
+/**
+ * Return whether this browser is trusted for the account, so signing in skips the emailed passcode.
+ */
+function deviceTrusted($uid) {return ($k = deviceKey()) ? keyTrust($uid, $k) : FALSE;}
+
+/**
+ * Trust this browser for the account, or stop trusting it.
+ */
+function trustDevice($uid, $trust = TRUE) {if ($k = deviceKey($trust)) keyTrust($uid, $k, $trust);}
 
 /**
  * See whether someone is trying too many logins.
@@ -1104,15 +1122,9 @@ define('MAX_PW_FAILS', 10);
 define('MAX_IP_FAILS', 50);
 
 function flooding($uid, &$sta, &$err) {
-  if (test()) return !$uid;
+  if (floodOff()) return !$uid;
   $trigger = 'flood_control_triggered';
-  $window = HOUR_SECS; 
-  if (!\flood_is_allowed('failed_login_attempt_ip', MAX_IP_FAILS, $window)) {
-    $sta[$trigger] = 'ip';
-    $err = t('There have been too many failed sign-in attempts from your IP Address. Try again later.');
-    r\tellAdmin($err, ['ip' => $_SERVER['REMOTE_ADDR']]);
-    return TRUE;
-  }
+  if (ipFlooding($sta, $err)) return TRUE;
   
   $err = t('bad login', '_a', atag('/settings/password'));
   if (!$uid) return TRUE;
@@ -1128,6 +1140,23 @@ function flooding($uid, &$sta, &$err) {
 
   return FALSE;
 }
+
+/**
+ * Say whether this IP address has failed to sign in too often. Check it before saying an account doesn't exist,
+ * so a blocked address gets the same answer for every identifier (otherwise "blocked" vs "bad login" tells it which accounts exist).
+ */
+function ipFlooding(&$sta, &$err) {
+  if (floodOff() or \flood_is_allowed('failed_login_attempt_ip', MAX_IP_FAILS, HOUR_SECS)) return FALSE;
+  $sta['flood_control_triggered'] = 'ip';
+  $err = t('There have been too many failed sign-in attempts from your IP Address. Try again later.');
+  r\tellTech($err, ['ip' => $_SERVER['REMOTE_ADDR']]);
+  return TRUE;
+}
+
+/**
+ * Say whether flood control is off: in the tests, unless a scenario turns it on (t\floodOn(); every scenario starts with it off).
+ */
+function floodOff() {return test() and !\drupal_static('testFlood');}
 
 function noFlood($sta) {\flood_clear_event('failed_login_attempt_user', nni($sta, 'flood_control_user_identifier')); return NULL;}
 
@@ -1749,7 +1778,7 @@ function checkBankAccount(&$sta) {
 }
 
 function hack($message, $info = []) {
-  r\tellAdmin(t('HACK attempt: ') . $message, $info + $_SERVER);
+  r\tellTech(t('HACK attempt: ') . $message, $info + $_SERVER);
 /**/  if (isDEV) debug("HACK - $message: " . pr($info));
   if (test()) return w\err('hack', 'err'); // to simulate a form
   return r\signedIn() ? signout() : w\go('');
@@ -2202,12 +2231,12 @@ function monthChoices($title, $things, $params = []) {
 }
 
 /**
- * Consolidate or extract hidden fields.
+ * Consolidate or extract hidden fields, signed so that what comes back is what the form sent (anything else reads as []).
  * call with:
  *   $hid = hidFlds($ray) or
  *   $ray = hidFlds($sta, 'hid')
  */
-function hidFlds($ray, $k = '') {return $k ? unserialize(unplain($ray['input'][$k])) : hidFld(plain(serialize($ray)));}
+function hidFlds($ray, $k = '') {return $k ? unseal(nni($ray['input'], $k)) : hidFld(seal($ray));}
 
 /**
  * Return the array as text a page can carry and give back: readable, but signed, so a changed copy is refused by unseal().
@@ -2215,7 +2244,7 @@ function hidFlds($ray, $k = '') {return $k ? unserialize(unplain($ray['input'][$
 function seal($ray) {$s = base64_encode(serialize($ray)); return "$s." . drupal_hmac_base64($s, sealKey());}
 function unseal($s) {
   list ($data, $mac) = explode('.', is_string($s) ? $s : '', 2) + ['', ''];
-  return ($mac !== '' and hash_equals(drupal_hmac_base64($data, sealKey()), $mac) and is_array($ray = unserialize(base64_decode($data), ['allowed_classes' => FALSE]))) ? $ray : [];
+  return ($mac !== '' and hash_equals(drupal_hmac_base64($data, sealKey()), $mac) and is_array($ray = unser(base64_decode($data)))) ? $ray : [];
 }
 function sealKey() {return 'seal' . drupal_get_private_key() . drupal_get_hash_salt();}
 
@@ -2495,9 +2524,29 @@ function opText($sta) {
  */
 function goNextStep($step, $msg = NULL, $info = []) {
   global $mya;
-  $url = $mya ? ($mya->nextStepUrl($step, $msg, $info) ?: 'dashboard') : 'signin';
-  return w\go($url, $msg);
+  if (!$mya) return w\go('signin', $msg);
+  $url = $mya->nextStepUrl($step, $msg, $info);
+  if (!$url and $mya->co and $mya->agentId != $mya->id and $mya->agentA->nextStep()) { // company first: the company is set up, so on to the person's own steps
+    r\setAcct($mya->agentId);
+    $url = $mya->nextStepUrl();
+  }
+  return w\go($url ?: 'dashboard', $msg);
 }
+
+/**
+ * Go on from a step the node app has already saved: to the next step, or (after the last one) finish the task and activate.
+ * Only a step that is already done counts, so this page cannot be used to skip a step.
+ */
+function goStepDone($step = '') {
+  global $mya;
+  $ok = $mya && isset(r\allSteps()[$step]) && $mya->stepIsDone($step);
+  return w\goNextStep($ok ? $step : '');
+}
+
+/**
+ * The node app's address (CGPAY_URL), or '' when there is none or a test scenario turned it off (t\nodeOff()).
+ */
+function nodeUrl() {return (test() and \drupal_static('testNoNode')) ? '' : CGPAY_URL;}
 
 function backButton($size = 'xs') {
   jsx('back-button'); 
@@ -2587,6 +2636,7 @@ function away() {return ['target' => '_blank'];}
 function js($script, $args = '') {global $pageScripts; $pageScripts[$script] = http_build_query(rayy(func_get_args(), 1));} // see html.tpl
 function jsx($script, $args = '') {global $scriptScraps; $scriptScraps[$script] = http_build_query(rayy(func_get_args(), 1));} // see html.tpl
 function softErr($msg) {return sayEmpty($msg, 'err');}
+function badPage() {return softErr(t('There was a problem with that page request.'));} // a form came back changed or broken
 function sayEmpty($msg, $type = '') {say($msg, $type); return w\go('empty');}
 function skipButton() {return button(t('Skip for now'), '/settings/skip', t('Leave this step for last'), 'default', 'xs', ['class' => 'skip']);}
 function notab() {return tabindex(-1);}

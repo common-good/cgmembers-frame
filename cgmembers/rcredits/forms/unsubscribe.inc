@@ -14,7 +14,7 @@ define('UNSUBSCRIBE_REASONS', t('moved:I have moved or am moving., clueless:I do
 function formUnsubscribe($form, &$sta, $args = '') {
   extract(just('code qid', $args, ''));
 
-  if (!u\crypted('P', $code) or !$qid or !$a = r\acct($qid)) {
+  if (!u\crypted('P', $code) or !$qid or !$a = r\acct($qid) or u\decry('P', $code) !== $a->email) { // a link for another account shows nothing of this one
     $title = t('Unsubscribe');
     $subtext = t('<p>To close your %PROJECT account, please click the "Unsubscribe" link at the bottom of any email from us. 
       Or send us a message by email or use our <%a>Contact form</a> to say "close my account" (be sure to include your account ID).</p>
@@ -31,7 +31,6 @@ function formUnsubscribe($form, &$sta, $args = '') {
   if (db\exists('tx_requests', 'payer=:id AND status=:TX_APPROVED', ray('id', $a->id))) return softErr(t('You have approved one or more payments that you have not yet actually paid. You will need to pay or cancel those before closing your %PROJECT account. Sign in at :CG_DOMAIN and click History, then Pending Payments.'));
   
   $msg = t('<p>Your request to unsubscribe is received.</p>');  
-  $email = u\decry('P', $code);
   
   if ($qid) {
     $title = t('Unsubscribe');
@@ -40,10 +39,8 @@ function formUnsubscribe($form, &$sta, $args = '') {
     $why['clueless'] = tr($why['clueless'], '_vid', lnk(VIDEO_URL, t('video')));
     $why = boxesFld(t('Reason:'), '', '', $why);
     $comments = areaFld(t('Comments:'));
-    $qid = hidFld($qid);
-    $email = hidFld($email);
     $submit = t('Unsubscribe');
-    return cgform(compact(ray('title subtext why comments email qid submit')));
+    return cgform(compact(ray('title subtext why comments submit')));
   } else { say($msg); }
 }
 
@@ -55,7 +52,9 @@ function formUnsubscribe_validate($form, &$sta) {
 function formUnsubscribe_submit($form, &$sta) {
   global $mya;
   
-  extract($info = just('why comments email qid', $sta['input'], NULL));
+  extract($info = just('why comments', $sta['input'], NULL));
+  extract(just('code qid', nni($sta['build_info']['args'], 0, ''), '')); // the signed link names the account, not the posted fields
+  $info += compact('qid') + ['email' => $email = u\crypted('P', $code) ? u\decry('P', $code) : ''];
 
   if ($why) {
     $whys = ray(UNSUBSCRIBE_REASONS);
@@ -63,20 +62,18 @@ function formUnsubscribe_submit($form, &$sta) {
     $info['why'] = $why = join(', ', $why);
   }
   
-  if ($a = r\acct($qid) and $email == $a->email) {
-    $a->update('notes', r\stampNote("ZAP \"$why: $comments\"") . $a->notes);
-  } else { $info['fishy'] = t('Might be a hack; email disagrees with account.'); }
-  
-  r\tellCAdmin(t('%nm unsubscribed (%qid)', 'nm qid', $a->fullName, $qid), $info, $a->id);
-
   $msgs[] = 'thank tell';
-  if ($a and !$a->activated and !db\exists('r_invites', ray('inviter', $a->id))) {
-    if ($mya and in($a->id, [$mya->id, $mya->agentId])) signout(TRUE); // don't leave user with a deleted account open
-    if (f('a.deleteUid', $a->id)) $msgs[] = 'acct deleted|return welcome';
-  } elseif ($a and $a->balance == 0) {
-    if ($a->jid) $a->unjoinAllBut();
-    $a->setBit(B_OK, FALSE);
-    $msgs[] = 'now closed|return welcome';
+  $a = r\acct($qid);
+  $topic = tr('%nm unsubscribed (%qid)', 'nm qid', $a ? $a->fullName : '', $qid);
+  if (!$a or $email === '' or $email !== $a->email) {
+    $info['fishy'] = t('Might be a hack; email disagrees with account.');
+    r\tellCAdmin($topic, $info, $a ? $a->id : NULL);
+    return go('empty', join('|', $msgs));
   }
+
+  if ($mya and in($a->id, [$mya->id, $mya->agentId]) and $a->closeOutcome()[0] == 'delete') signout(TRUE); // don't leave user with a deleted account open
+  $out = $a->close("$why: $comments", '', [$topic, $info]);
+  if ($out == 'deleted') $msgs[] = 'acct deleted|return welcome';
+  if ($out == 'closed') $msgs[] = 'now closed|return welcome';
   return go('empty', join('|', $msgs));
 }

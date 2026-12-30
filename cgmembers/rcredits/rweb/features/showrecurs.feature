@@ -56,6 +56,45 @@ Scenario: A member looks at a paused card donation in their Recurring Payments
   | [L] | Ned Nine   | 99.87  | donation  | Weekly     | %mdY-2d  | %mdY+5d  |          | [close] |
   | [L] | Ned Nine   | 12.00  | gift      | Monthly    | %mdY-3d  | Paused   |          | [close] |
 
+Scenario: A member sees a one-time payment scheduled for later
+  Given these "tx_timed":
+  | id    | action | from | to   | amount | purpose  | period | start    | end     | payerType    | payer |*
+  | 99908 | pay    | .ZZA | .ZZB | 12.34  | laterpay | once   | %now+10d |         | %REF_ANYBODY |       |
+  | 99909 | pay    | .ZZA | .ZZC | 23.45  | stoppay  | once   | %now+9d  | %now-1d | %REF_ANYBODY |       |
+  | 99910 | pay    | .ZZA | .ZZC | 34.56  | paidpay  | once   | %now-4d  |         | %REF_ANYBODY |       |
+  And these "txs":
+  | xid | created | amount | payer | payee | purpose | taking | recursId |*
+  |   6 | %now-4d |  34.56 | .ZZA  | .ZZC  | paidpay |      0 | 99910    |
+  When member ".ZZA" visits page "history/recurring"
+  Then we show "Automated Payments" with:
+  |~Way | Who        | Amount | Purpose   | How often? | Starting | Next     | Ending   |~Close   |
+  | [R] | Bea Two    | 12.34  | laterpay  | Once       | %mdY+10d | %mdY+10d |          | [close] |
+  | [R] | Corner Pub | 37.00  | this      | Quarterly  | %mdY-13m | %mdY     |          | [close] |
+  And without:
+  | stoppay |
+  | paidpay |
+
+Scenario: The payee sees a one-time payment scheduled for later
+  Given these "tx_timed":
+  | id    | action | from | to   | amount | purpose  | period | start    | end | payerType    | payer |*
+  | 99908 | pay    | .ZZA | .ZZB | 12.34  | laterpay | once   | %now+10d |     | %REF_ANYBODY |       |
+  When member ".ZZB" visits page "history/recurring"
+  Then we show "Automated Payments" with:
+  |~Way | Who     | Amount | Purpose  | How often? | Starting | Next     | Ending |~Close   |
+  | [L] | Abe One | 12.34  | laterpay | Once       | %mdY+10d | %mdY+10d |        | [close] |
+
+Scenario: A member cancels a one-time payment scheduled for later
+  Given these "tx_timed":
+  | id    | action | from | to   | amount | purpose  | period | start    | end | payerType    | payer |*
+  | 99908 | pay    | .ZZA | .ZZB | 12.34  | laterpay | once   | %now+10d |     | %REF_ANYBODY |       |
+  When member ".ZZA" visits page "history/recurring/recId=99908&do=stop"
+  Then we say "status": "recur stopped"
+  And we show "Automated Payments" with:
+  | Who        | Amount | How often? |
+  | Corner Pub | 37.00  | Quarterly  |
+  And without:
+  | laterpay |
+
 Scenario: A non-admin looks at their Recurring Payments
   Given members have:
   | uid  | flags      |*

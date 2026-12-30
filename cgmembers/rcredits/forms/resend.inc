@@ -13,6 +13,8 @@ include_once __DIR__ . '/pass.inc';
  */
 function formResend($form, &$sta) {
   global $mya;
+  if (!emailCheckLeft($mya)) return w\go('settings/contact');
+  if ($url = w\nodeUrl()) return w\go("$url/settings/verifyemail");
   $title = t('Resend Verification Email');
   $email = emailFld(t('Email:'), [t('Email'), t('Type carefully.')], required($mya->email));
   $submit = t('Resend');
@@ -27,6 +29,7 @@ function formResend_validate($form, &$sta) {
 
 function formResend_submit($form, &$sta) {
   global $mya;
+  if (!emailCheckLeft($mya)) return w\go('settings/contact');
   extract(just('email', $sta['input']));
   $mya->update('email', $email);
   return formPass_submit($form, $sta, '/settings/verifyemail');

@@ -91,6 +91,24 @@ Scenario: A member types the passcode too late
   Then member is logged out
   And we say "error": "That passcode has expired. Please sign in again."
 
+Scenario: Wrong passcodes count as failed sign-ins
+  Given flood control is on
+  And member ".ZZA" has 9 failed sign-ins
+  And var "mfa" encrypts:
+  | uid  | nonce    | expires    |*
+  | .ZZA | 987654   | %now+10min |
+  When member "?" completes "signin/mfa=%mfa" with:
+  | uid  | mfa  | then | gotNonce | trust |*
+  | .ZZA | %mfa |      | 999999   |       |
+  Then we say "error": "bad nonce"
+
+  Given flood control is on
+  When member "?" completes "signin/mfa=%mfa" with:
+  | uid  | mfa  | then | gotNonce | trust |*
+  | .ZZA | %mfa |      | 987654   |       |
+  Then member is logged out
+  And we say "error": "There have been too many failed sign-in attempts to your account (%MAX_PW_FAILS). Try again later."
+
 Scenario: A new password ends every browser's trust
   Given these "device_trust":
   | uid  | deviceHash | created |*

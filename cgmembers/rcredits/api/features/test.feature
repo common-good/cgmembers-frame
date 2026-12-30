@@ -61,3 +61,44 @@ Scenario: The app asks us for transaction data
   | xid | uid1 | uid2 | amt | created |*
   | 1   | .ZPA | .ZPI | 12  | %now-1d |
   | 3   | .ZPI | .ZPA | 93  | %now-1d |
+
+Scenario: The app asks us for the store app's sign-in tokens
+  Given members:
+  | uid  | fullName | flags                                |*
+  | .ZPA | Abe One  | member,confirmed,ok,carded,ided,debt |
+  | .ZZA | Zeta1    | member,confirmed,ok,carded,ided,debt |
+  And these "app_tokens":
+  | uid  | tokenHash | label | trusted | created | lastUsed | expires  |*
+  | .ZPA | h1        | Pixel | 1       | %now-1d | %now-1d  | %now+30d |
+  | .ZZA | h2        | Other | 0       | %now-1d | %now-1d  | %now+30d |
+  When test op "rows" with:
+  | fieldList | table      |*
+  | *         | app_tokens |
+  Then we reply "ok" with JSON values:
+  | uid  | label | trusted |*
+  | .ZPA | Pixel | 1       |
+
+Scenario: The app asks for the accounts made by signing up
+  Given members:
+  | uid  | fullName | email | flags |*
+  | .AAA | Zee Ant  | z@    |       |
+  | .AAC | Zee Co   | c@    | co    |
+  | .ZZA | Zeta1    | y@    | ok    |
+  When test op "signups" with: ""
+  Then we reply "ok" with JSON values:
+  | qid    | fullName | email         | steps  |*
+  | NEWAAA | Zee Ant  | z@example.com | signup |
+
+Scenario: The app asks to delete the accounts made by signing up
+  Given members:
+  | uid  | fullName | email | flags |*
+  | .AAA | Zee Ant  | z@    |       |
+  | .AAC | Zee Co   | c@    | co    |
+  When test op "clearSignups" with: ""
+  Then we reply "ok"
+  And members have:
+  | uid  | fullName |*
+  | .AAC | Zee Co   |
+
+  When test op "signups" with: ""
+  Then we reply "ok" with JSON: "[]"

@@ -11,6 +11,9 @@ const HANDOFF_ORIGINS = ['https://cgpay.commongood.earth']; // legacy app origin
 const ADMIN_NAME = 'William Spademan';
 const SIGNATORY = 'Jose Cruz, Executive Director';
 const R_ADMIN_EMAIL = 'info@CommonGood.earth'; // regional admin email
+const TECH_EMAIL = 'tech@CommonGood.earth'; // the tech team: app logs sent with feedback
+const ADMIN_PASS_EMAIL = 'wspademan@commongood.earth'; // gets the random password of a new server's admin and of the demo admin (Abe One)
+const LEGACY_USE_EMAIL = 'wspademan@commongood.earth'; // who gets the weekly count of devices still using the old apps (see legacyUse() in rcron.inc)
 const R_ADMIN_PHONE = '+14136281957';
 const R_REGION_EIN = '46-1821792';
 
@@ -24,6 +27,7 @@ const MAX_AMOUNT = 100000; // transaction request size limit (some smaller limit
 const R_FLOOR = 0; // how low can user's balance go, by default
 const MIN_WEEKLY_BUMP = 1; // automatic weekly increase in negative minimum balance
 const R_DAILY_HOUR = isDEV ? '0' : '1'; // what time (24-hour clock hour, one digit) to start intensive daily maintenance tasks
+const STAFF_ALERT_GONE = 2 * 24 * 60 * 60; // a repeating staff alert unseen this long is forgotten, and emailed again if it returns
 const R_WEEKLY_DAY = '1'; // what day of the week to do weekly tasks (Sunday), numbered according to ISO 8601
 const R_MONTHLY_DAY = '01'; // what day of the month to do monthly tasks (2-digits)
 const R_DEBT_FEE = 25; // fee for overdue reserve credit

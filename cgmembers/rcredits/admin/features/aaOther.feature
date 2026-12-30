@@ -20,6 +20,19 @@ Scenario: Admin deletes an account
   | uid  | fullName | deleted |*
   | .ZZD | Dee Four | %now    |
 
+Scenario: Admin deletes a company account founded long ago
+  Given members:
+  | uid  | fullName | flags  |*
+  | .ZZC | Cor Pub  | ok,co  |
+  And these "u_company":
+  | uid  | founded        |*
+  | .ZZC | %daystart-150y |
+  When member ".ZZB" visits page "sadmin/delete-account/NEWZZC"
+  Then these "x_company":
+  | uid  | founded        | deleted |*
+  | .ZZC | %daystart-150y | %now    |
+  And count "u_company" is 2
+
 Scenario: Deleted table fields are always the same as the source table fields
   Then fields of "x_company" match
   And fields of "x_photo" match
@@ -27,3 +40,7 @@ Scenario: Deleted table fields are always the same as the source table fields
   And fields of "x_shout" match
   And fields of "x_txs2" match
   And fields of "x_users" match
+
+# The menu loads only the file it names for a page, so a function in another file is "not found" unless that file happens to be loaded already.
+Scenario: Every page's function is in the file the menu loads for it
+  Then each page's function is in its menu file

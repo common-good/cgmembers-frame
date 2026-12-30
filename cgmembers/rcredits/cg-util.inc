@@ -179,13 +179,18 @@ function validName($name, $individual = TRUE, $picky = TRUE) {
 
 /**
  * Calculate a short_name from the given fullName.
+ * @param bool $ascii: make the short name the old way, dropping accented letters (as for accounts created before short names kept them)
  */
-function shortName($fullName, $filler = '') {
+function shortName($fullName, $filler = '', $ascii = FALSE) {
   $deletions = ray('Inc. LLC Co. P.C. Corp. LLP');
   foreach ($deletions as $one) $fullName = str_replace(" $one", '', $fullName);
   $fullName = str_replace('&', 'and', $fullName);
-  $fullName = asciiOnly($fullName);
-  $result = preg_replace('/\W/', $filler, $fullName);
+  if ($ascii) $result = preg_replace('/\W/', $filler, asciiOnly($fullName)); else {
+    ini_set('mbstring.substitute_character', 'none'); // preg with /u fails on invalid UTF-8
+    $fullName = mb_convert_encoding($fullName, 'UTF-8', 'UTF-8');
+    if (class_exists('Normalizer')) $fullName = \Normalizer::normalize($fullName) ?: $fullName; // one spelling for each accented letter
+    $result = preg_replace('/[^\p{L}\p{M}\p{N}_]/u', $filler, $fullName); // like \W, but marks stay (Hindi and Thai names need them)
+  }
   return mb_strtolower($result === '' ? u\code() : $result);
 }
 
@@ -495,7 +500,7 @@ function post($url, $content = FALSE, $responseFormat = 'raw', $extra_headers = 
   } else $postResponse = FALSE;
 
   if ($postResponse === FALSE) {
-    r\tellAdmin("$method $url failed");
+    r\tellTech("$method $url failed");
     return FALSE;
   }
   
@@ -701,29 +706,6 @@ function seeAssoc($info) {
 }
 
 /**
- * Look up the given SSN and return xml data.
- */
-function ssnLookup($ssn) {
-  $xml = tr(R_SSN_REQUEST, '_username _password _ssn', R_SSN_USER, R_SSN_PASS, $ssn);
-  if (NOT_PRODUCTION) return u\getFile('ssnresult.txt'); // testing
-  return getSSLPage('https://www.nationalpublicdata.com/feeds/FDSFeed.cfm?xml=' . urlencode($xml));
-}
-
-/**
- * Curl page getter, because file_get_contents and u\get() fail
- */
-function getSSLPage($url) {
-  $curl = curl_init();
-  curl_setopt($curl, CURLOPT_URL, $url);
-  curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-// NO! curl_setopt($ch, CURLOPT_SSLVERSION, 3); 
-  curl_setopt($curl, CURLOPT_HEADER, false);
-  $res = curl_exec($curl);
-  curl_close($curl);
-  return $res;
-}
-
-/**
  * Parse the bank ID number (BIN) into a US routing number and account number.
  * @param string $bankAccount: the international bank account number
  * @return array [$routing, $account]
@@ -812,7 +794,7 @@ function decryRay($code) {
   try {$res = u\dery('P', $code);}
   catch (\BadCry $e) {return NULL;}
 
-  try {$res = u\dejsonize($res) ?: unserialize($res);}
+  try {$res = u\dejsonize($res) ?: unser($res);}
   catch (\Exception $e) {return NULL;}
   
   return is_array($res) ? $res : NULL;
@@ -915,7 +897,7 @@ function decryIf($type, $s) {return crypted($type, $s) ? decry($type, $s) : $s;}
 
 function decry($type, $data, $pwInstead = '') {
   global $mya, $cryTest;
-  if ($type == 'V' and !t\deCryVok()) {r\tellAdmin(t('deCry(V) by non-super') . (nn($cryTest) == 'test' ? pr($mya) : trace())); return NULL;}
+  if ($type == 'V' and !t\deCryVok()) {r\tellTech(t('deCry(V) by non-super') . (nn($cryTest) == 'test' ? pr($mya) : trace())); return NULL;}
   return ($type == 'D' or u\starts($data, CRYPT_FLAG)) ? cry($type, $data, TRUE, $pwInstead) : $data;
 }
 
@@ -1057,7 +1039,7 @@ function randomString($len = 16, $choices = '') {
 function badName(&$name) {
 //  $name = preg_replace('/[\x00-\x1F\x7F-\xA0\xAD]/u', '', $name);
 /*if ($name and !ctype_print($name)) {
-    r\tellAdmin('bad char', ray('name trace', bin2hex($name), trace()));
+    r\tellTech('bad char', ray('name trace', bin2hex($name), trace()));
     return 'illegal char';
   } */
   if (empty($name)) return '';
@@ -1158,7 +1140,7 @@ function getLocus($q, $city = '', $state = '', $zip = '') {
   
 /*
   $params = ray('street city state', $address, $city, r\realState($state)); // US Census
-  if (!$matches = (array) @$res->result->addressMatches) return r\tellAdmin(t('setLocus <%a>returned</a> no matches', 'a', w\atag($url))); // US Census
+  if (!$matches = (array) @$res->result->addressMatches) return r\tellTech(t('setLocus <%a>returned</a> no matches', 'a', w\atag($url))); // US Census
   $coods = @$matches[0]->coordinates;
   $coods = [$coods->y, $coods->x];
   */
@@ -1167,7 +1149,7 @@ function getLocus($q, $city = '', $state = '', $zip = '') {
   } catch (\Exception $e) { }
   
   if (!nn($res) or !$res = u\dejsonize($res, FALSE) or !is_object($res)) {
-    r\tellAdmin(t('setLocus <%a>failed</a>', '_a', w\atag(nn($url))), compact('res'));
+    r\tellTech(t('setLocus <%a>failed</a>', '_a', w\atag(nn($url))), compact('res'));
     return $none;
   }
 
@@ -1786,6 +1768,7 @@ function tellApp($action, $actorA, $otherA, $amount, $purpose, $created, $note =
   if (isLOCAL) return; // a developer's machine has no websocket, and the shared one is unreachable (the connect hangs 5 seconds)
   if ($otherA->co and $otherA->proSe) return; // don't try to contact a company without an agent
   if ($otherA->co and $action == 'request') return; // don't ask companies questions
+  if (!$target = SOCKET_LOCAL_PORT ? 'ws://127.0.0.1:' . SOCKET_LOCAL_PORT : (SOCKET_PORT ? 'wss://' . parse_url(BASE_URL, PHP_URL_HOST) . ':' . SOCKET_PORT : '')) return; // the switchboard runs on the same server as the site
   require_once DRUPAL_ROOT . '/../vendor/autoload.php';
   require_once R_ROOT . '/cg-qr.inc';
 
@@ -1798,12 +1781,11 @@ function tellApp($action, $actorA, $otherA, $amount, $purpose, $created, $note =
   $name = $actorA->fullName;
   
   $msg = json_encode(compact(ray('op deviceId actorId otherId name action amount purpose created note')));
-  $url = parse_url(BASE_URL, PHP_URL_HOST); // the switchboard runs on the same server as the site
 
 //  textalk/websocket
 /**/ set_error_handler(function ($eNum, $eStr, $eFlnm, $eLine) { flog(compact(ray('eNum eStr eFlnm eLine'))); }); // ignore errors (don't mark data corrupt in anyone's app)
   try {
-    $client = new \WebSocket\Client("wss://$url:" . SOCKET_PORT);
+    $client = new \WebSocket\Client($target);
     $client->send($msg);
     $client->close();
   } catch (\Exception $e) {
@@ -1914,7 +1896,7 @@ function pwScore($pw, $avoid = []) {
   $words = array_filter(array_merge(ray(PW_COMMON), $avoid), function ($w) {return mb_strlen($w) >= 4;});
   usort($words, function ($a, $b) {return mb_strlen($b) <=> mb_strlen($a);});
   foreach ($words as $w) $pw = preg_replace_callback('/' . preg_quote($w, '/') . '/iu', function ($m) {return mb_substr($m[0], 0, 1);}, $pw);
-  $kinds = ['/[^\x00-\x7f]/', '/[A-Z]/', '/[a-z]/', '/[0-9]/', '/[^\[A-Za-z0-9]/'];
+  $kinds = ['/[^\x00-\x7f]/', '/[A-Z]/', '/[a-z]/', '/[0-9]/', '/[^A-Za-z0-9]/'];
   return array_sum(array_map(function ($re) use ($pw) {return (int) preg_match($re, $pw);}, $kinds)) + mb_strlen($pw) / 7;
 }
 

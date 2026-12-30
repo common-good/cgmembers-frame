@@ -40,32 +40,34 @@ function extraSetup($feature) {
 /**
  * members: (ARG)
  *
- * in: MAKE aaSeldomNotices Setup
+ * in: MAKE trust Setup
+ *     MAKE gifts Setup
+ *     MAKE gifts ANonmemberChoosesADonationToCG
+ *     MAKE eachacct Setup
+ *     MAKE invoices Setup
+ *     MAKE cashout Setup
+ *     MAKE monthly Setup
+ *     MAKE aaSeldomNotices Setup
  *     MAKE aaSeldomNotices ItsTimeToWarnAboutAnUpcomingAnnualDonationToCG
  *     BOTH aaSeldomNotices ItsTimeToRenewBacking
- *     MAKE adjustsponsor Setup
+ *     MAKE sweep Setup
+ *     MAKE tickle Setup
+ *     MAKE weekly Setup
+ *     MAKE risk Setup
+ *     MAKE notices Setup
+ *     MAKE notices AMemberWithACreditLineSeesItInNotices
+ *     MAKE rules Setup
+ *     MAKE daily Setup
  *     MAKE bank Setup
  *     MAKE bank AMemberIsUnderTargetAndHasRequestedInsufficientFundsFromTheBank
  *     MAKE bank AMemberWithZeroTargetHasBalanceBelowTarget
  *     MAKE bank AnUnbankedMemberWithZeroTargetHasBalanceBelowTarget
  *     MAKE bank ANonmemberHasATargetAndRefills
- *     MAKE cashout Setup
  *     MAKE communitybits Setup
- *     MAKE daily Setup
- *     MAKE eachacct Setup
- *     MAKE gifts Setup
- *     MAKE gifts ANonmemberChoosesADonationToCG
- *     MAKE invoices Setup
+ *     MAKE legacyuse Setup
  *     MAKE joint Setup
- *     MAKE monthly Setup
- *     MAKE notices Setup
  *     MAKE recurs Setup
- *     MAKE risk Setup
- *     MAKE rules Setup
- *     MAKE sweep Setup
- *     MAKE tickle Setup
- *     MAKE trust Setup
- *     MAKE weekly Setup
+ *     MAKE adjustsponsor Setup
  */
 function members($list) {return t\members($list);}
 
@@ -73,7 +75,17 @@ function members($list) {return t\members($list);}
 /**
  * balances: (ARG)
  *
- * in: TEST adjustsponsor Setup
+ * in: TEST invoices UnpaidInvoicesGetHandled
+ *     TEST invoices UnpaidInvoicesGetHandledForAMemberWhoOptedForBalanceFirst
+ *     TEST invoices NonmemberUnpaidInvoiceDoesNotGenerateATransferRequest
+ *     TEST cashout AMemberCompanyCashesOutWeekly
+ *     TEST monthly Setup
+ *     TEST sweep CronSweepsCGsBatchDonationAccountsIntoItsMainAccount
+ *     TEST weekly AMemberCrawlsOutOfDebt
+ *     BOTH weekly CronTriesToRunTheWeeklyStuffTwiceInOneDay
+ *     TEST weekly AMemberBuildsUpSavings
+ *     TEST weekly AMemberCashesOutAutomatically
+ *     TEST rules AnEndedTemplateHasNoEffect
  *     MAKE bank AMemberGetsCreditForTheBankTransferImmediately
  *     TEST bank AMemberWithLowCreditLineGetsCreditForTheBankTransferAfterEnoughTime
  *     MAKE bank AMemberHasANegativeBalance
@@ -85,22 +97,13 @@ function members($list) {return t\members($list);}
  *     MAKE bank AnUnbankedMemberWithZeroTargetHasBalanceBelowTarget
  *     MAKE bank AMemberHasADepositedButNotCompletedTransfer
  *     MAKE bank AnAccountHasATargetButNoRefills
- *     TEST cashout AMemberCompanyCashesOutWeekly
  *     MAKE communitybits Setup
- *     TEST invoices UnpaidInvoicesGetHandled
- *     TEST invoices UnpaidInvoicesGetHandledForAMemberWhoOptedForBalanceFirst
- *     TEST invoices NonmemberUnpaidInvoiceDoesNotGenerateATransferRequest
  *     TEST joint Setup
  *     TEST joint AJointAccountNeedsRefilling
  *     MAKE joint AJointAccountDoesNotNeedRefilling
- *     TEST monthly Setup
+ *     TEST joint AJointAccountsCachedBalanceIsWrong
  *     TEST recurs Setup
- *     TEST rules AnEndedTemplateHasNoEffect
- *     TEST sweep CronSweepsCGsBatchDonationAccountsIntoItsMainAccount
- *     TEST weekly AMemberCrawlsOutOfDebt
- *     BOTH weekly CronTriesToRunTheWeeklyStuffTwiceInOneDay
- *     TEST weekly AMemberBuildsUpSavings
- *     TEST weekly AMemberCashesOutAutomatically
+ *     TEST adjustsponsor Setup
  */
 function balances($list) {return t\balances($list);}
 
@@ -138,7 +141,9 @@ function weNoticeToMember($notice, $id) {return t\notice($notice, $id);}
  * we tell admin (ARG) with subs: (ARG)
  *
  * in: TEST monthly PaperStatementWarningsAreSent
+ *     TEST daily AMembersCachedBalanceIsWrong
  *     TEST recurs ASecondRecurringPaymentFromANonmemberByCardFails
+ *     TEST recurs APausedRecurringPaymentFromANonmemberByCardEndsWhenTheCardupdateLinkExpires
  */
 function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs);}
 
@@ -152,15 +157,18 @@ function weTellCOWithSubs($id, $topic, $subs) {return t\weTellAdmin($topic, $sub
 /**
  * we email (ARG) to member (ARG) with subs: (ARG)
  *
- * in: TEST aaSeldomNotices ItsTimeToWarnAboutAnUpcomingAnnualDonationToCG
+ * in: TEST gifts ABrandNewRecurringDonationToCGCanBeCompleted
+ *     TEST posts AParticipantGetsANoticeAboutAnExpiringPost
+ *     TEST aaSeldomNotices ItsTimeToWarnAboutAnUpcomingAnnualDonationToCG
  *     TEST aaSeldomNotices ItsTimeToRenewBacking
- *     TEST gifts ABrandNewRecurringDonationToCGCanBeCompleted
+ *     TEST tickle ANonmemberHasNotAcceptedTheInvitation
  *     TEST notices AMemberGetsSomeNotices
  *     TEST notices AMemberGetsSomeWeeklyNotices
+ *     TEST notices AMemberWithACreditLineSeesItInNotices
  *     TEST notices AMemberGetsPostNotices
- *     TEST posts AParticipantGetsANoticeAboutAnExpiringPost
+ *     TEST legacyuse CronCountsTheDevicesStillUsingTheOldApps
+ *     TEST legacyuse TheFirstWeekWithNoDevicesStillSaysSo
  *     TEST recurs ASecondRecurringPaymentFromANonmemberByCardFails
- *     TEST tickle ANonmemberHasNotAcceptedTheInvitation
  */
 function weEmailToMemberWithSubs($key, $email, $subs) {return t\findEmail($key, $email, $subs);}
 
@@ -218,16 +226,7 @@ function weMessageMemberWithTopicAndSubs($id, $topic, $subs) {
 /**
  * members have: (ARG)
  *
- * in: TEST bank AMemberIsBarelyBelowTarget
- *     MAKE bank AnAccountHasATargetButNoRefills
- *     BOTH bank AMembersBankAccountGetsVerified
- *     MAKE bank AMemberHasANegativeBalanceAndChoseToDisallowIt
- *     BOTH bank ADormantJointMemberWithANegativeBalanceHasntHadWentNegSetYet
- *     MAKE bank MemberHasNegativeBalanceAnApprovedInvoiceAndAUsableCreditLine
- *     MAKE cashout AMemberCompanyCashesOutMonthly
- *     MAKE cashout AMemberCompanyCashesOutWeekly
- *     MAKE communitybits CommunityBansSpendingBelowZero
- *     TEST daily GeopositionGetsCalculated
+ * in: TEST trust WeCalculateTrust
  *     MAKE invoices Setup
  *     MAKE invoices UnpaidInvoicesGetHandled
  *     MAKE invoices UnpaidInvoicesGetHandledForAMemberWhoOptedForBalanceFirst
@@ -236,12 +235,24 @@ function weMessageMemberWithTopicAndSubs($id, $topic, $subs) {
  *     MAKE invoices AnInvoiceIsApprovedFromAnAccountWithANegativeBalance
  *     MAKE invoices AnInvoiceIsApprovedFromAnAccountWithANegativeBalanceAfterCreditLineTimesOut
  *     MAKE invoices AnInvoiceGetsHandledForAnAccountThatRoundsUp
- *     MAKE recurs ARecurringTransactionCannotBeCompletedBecauseTargetAccountIsClosed
- *     TEST risk Setup
+ *     MAKE cashout AMemberCompanyCashesOutMonthly
+ *     MAKE cashout AMemberCompanyCashesOutWeekly
  *     BOTH tickle MemberHasNegativeBalanceForSeveralMonths
- *     TEST trust WeCalculateTrust
  *     MAKE weekly AMemberBuildsUpSavings
  *     MAKE weekly AMemberCashesOutAutomatically
+ *     TEST risk Setup
+ *     TEST daily GeopositionGetsCalculated
+ *     BOTH daily AMembersCachedBalanceIsWrong
+ *     TEST daily EveryCachedBalanceIsRight
+ *     TEST bank AMemberIsBarelyBelowTarget
+ *     MAKE bank AnAccountHasATargetButNoRefills
+ *     BOTH bank AMembersBankAccountGetsVerified
+ *     MAKE bank AMemberHasANegativeBalanceAndChoseToDisallowIt
+ *     BOTH bank ADormantJointMemberWithANegativeBalanceHasntHadWentNegSetYet
+ *     MAKE bank MemberHasNegativeBalanceAnApprovedInvoiceAndAUsableCreditLine
+ *     MAKE communitybits CommunityBansSpendingBelowZero
+ *     MAKE joint AJointAccountsCachedBalanceIsWrong
+ *     MAKE recurs ARecurringTransactionCannotBeCompletedBecauseTargetAccountIsClosed
  */
 function membersHave($list) {return t\membersHave($list);}
 
@@ -264,10 +275,10 @@ function memberHasDoneStep($id, $step) {return t\doneStep($id, $step);}
  * we do not email (ARG) to member (ARG)
  *
  * in: TEST aaSeldomNotices ItsTimeToRenewBacking
- *     TEST notices AMemberGetsPostNotices
- *     TEST notices AMemberGetsOnlyTodaysPostNotices
  *     TEST tickle ANonmemberHasAcceptedTheInvitation
  *     TEST tickle ANonmemberHasAcceptedAnInvitationFromSomeoneElseInstead
+ *     TEST notices AMemberGetsPostNotices
+ *     TEST notices AMemberGetsOnlyTodaysPostNotices
  */
 function weDoNotEmailToMember($index, $email) {return t\noSuchEmail($index, $email);}
 
@@ -301,6 +312,8 @@ function memberHasNoPhotoIDRecorded($id) {return t\noPhotoId($id);}
  *
  * in: MAKE aaSeldomNotices Setup
  *     MAKE notices Setup
+ *     MAKE notices AMemberGetsSomeNotices
+ *     MAKE notices AMemberGetsSomeWeeklyNotices
  */
 function communityEmailForMemberIs($id, $email) {
   global $testOnly; if ($testOnly) return FALSE;
@@ -346,42 +359,90 @@ function oftennessWorks() {
  *
  * in: TEST tickle ANonmemberHasNotAcceptedTheInvitationFromANotyetactiveMember
  */
-function weDoNotNoticeToMember($id) {return !t\notice([], $id);}
+function weDoNotNoticeToMember($id) {return t\noNotice($id);}
 
 /**
  * we do not email (ARG)
  *
  * in: TEST tickle ANonmemberHasNotAcceptedTheInvitationFromANotyetactiveMember
+ *     TEST legacyuse LaterWeeksWithNoDevicesSendNothing
  */
-function weDoNotEmail($email) {return t\noEmailTo($email);}
+function weDoNotEmail($email) {return t\noSuchEmail('', $email);}
 
 /**
  * we message (ARG) to member (ARG) with subs: (ARG)
  *
- * in: TEST bank AMemberIsBarelyBelowTarget
- *     TEST bank AMemberGetsCreditForTheBankTransferImmediately
- *     TEST bank AMemberHasANegativeBalance
- *     TEST bank AnUnbankedNondrawingMemberBarelyBelowTargetCannotGetFunded
- *     TEST gifts ABrandNewRecurringDonationToCGCanBeCompleted
+ * in: TEST gifts ABrandNewRecurringDonationToCGCanBeCompleted
  *     TEST invoices UnpaidInvoicesGetHandled
  *     TEST invoices UnpaidInvoicesGetHandledForAMemberWhoOptedForBalanceFirst
  *     TEST invoices SecondInvoiceGetsFundedTooForANonrefillingAccount
+ *     TEST weekly AMemberCashesOutAutomatically
+ *     TEST bank AMemberIsBarelyBelowTarget
+ *     TEST bank AMemberGetsCreditForTheBankTransferImmediately
+ *     TEST bank AMemberHasANegativeBalance
+ *     TEST bank AnUnbankedNondrawingMemberBarelyBelowTargetCannotGetFunded
  *     TEST joint AJointAccountNeedsRefilling
  *     TEST recurs ABrandNewRecurringPaymentCanBeCompleted
  *     TEST recurs ARecurringSweepCanBeCompleted
  *     TEST recurs ARecurringBankTransferCanBeCompleted
  *     TEST recurs ARecurringBankTransferFailsForInsufficientFunds
- *     TEST weekly AMemberCashesOutAutomatically
  */
 function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($index, $id, $subs);}
 
 /**
  * these (ARG): (ARG)
  *
- * in: MAKE aaSeldomNotices AWeeklyNoticeMemberDoesntGetNoticesOnOtherDays
+ * in: MAKE trust Setup
+ *     MAKE gifts Setup
+ *     MAKE gifts ADonationToCGIsVisibleToAdmin
+ *     BOTH gifts ABrandNewRecurringDonationToCGCanBeCompleted
+ *     BOTH gifts ASecondRecurringDonationToCGCanBeCompleted
+ *     BOTH gifts ADonationInvoicetoCGCanBeCompleted
+ *     BOTH gifts ARecurringDonationToCGCannotBeCompleted
+ *     MAKE gifts ANonmemberChoosesADonationToCG
+ *     MAKE eachacct AUserBecomesAnInternationalCriminal
+ *     MAKE invoices Setup
+ *     BOTH invoices UnpaidInvoicesGetHandled
+ *     BOTH invoices UnpaidInvoicesGetHandledForAMemberWhoOptedForBalanceFirst
+ *     MAKE invoices NonmemberUnpaidInvoiceDoesNotGenerateATransferRequest
+ *     BOTH invoices SecondInvoiceGetsFundedTooForANonrefillingAccount
+ *     BOTH invoices ALanguishingInvoiceGetsFundedAgain
+ *     BOTH invoices AnInvoiceIsApprovedFromAnAccountWithANegativeBalance
+ *     BOTH invoices AnInvoiceIsApprovedFromAnAccountWithANegativeBalanceAfterCreditLineTimesOut
+ *     BOTH invoices AnInvoiceGetsHandledForAnAccountThatRoundsUp
+ *     MAKE cashout Setup
+ *     TEST cashout AMemberCompanyCashesOutMonthly
+ *     TEST cashout AMemberCompanyCashesOutWeekly
+ *     MAKE posts Setup
+ *     MAKE monthly Setup
+ *     TEST monthly CrumbAndRoundupDonationsAreMade
+ *     BOTH monthly CrumbsAreInvoiced
+ *     MAKE aaSeldomNotices AWeeklyNoticeMemberDoesntGetNoticesOnOtherDays
  *     MAKE aaSeldomNotices ItsTimeToWarnAboutAnUpcomingAnnualDonationToCG
- *     MAKE adjustsponsor Setup
- *     TEST adjustsponsor ASponsoredMemberViewsTheirTransactionHistory
+ *     BOTH sweep CronSweepsCGsBatchDonationAccountsIntoItsMainAccount
+ *     MAKE tickle ANewbieHasTakenOnlyTheFirstStep
+ *     MAKE tickle ANonmemberHasNotAcceptedTheInvitation
+ *     MAKE tickle ANonmemberHasNotAcceptedTheInvitationFromANotyetactiveMember
+ *     MAKE tickle ANonmemberHasAcceptedTheInvitation
+ *     MAKE tickle ANonmemberHasAcceptedAnInvitationFromSomeoneElseInstead
+ *     BOTH weekly AMemberCashesOutAutomatically
+ *     MAKE risk Setup
+ *     TEST risk WeCalculateRisks
+ *     MAKE notices Setup
+ *     BOTH notices AMemberGetsSomeNotices
+ *     BOTH notices AMemberGetsSomeWeeklyNotices
+ *     MAKE notices AMemberWithACreditLineSeesItInNotices
+ *     MAKE notices AMemberGetsPostNotices
+ *     MAKE notices AMemberGetsOnlyTodaysPostNotices
+ *     MAKE rules Setup
+ *     TEST rules RulesGetInstantiated
+ *     MAKE rules AnEndedTemplateHasNoEffect
+ *     MAKE daily Setup
+ *     TEST daily GeopositionGetsCalculated
+ *     MAKE daily AMemberHasHadNoTransactionsForDays
+ *     MAKE daily AMemberHasABigDay
+ *     MAKE daily AMembersCachedBalanceIsWrong
+ *     MAKE daily EveryCachedBalanceIsRight
  *     BOTH bank AMemberIsBarelyBelowTarget
  *     TEST bank AMemberGetsCreditForTheBankTransferImmediately
  *     BOTH bank AMemberWithLowCreditLineGetsCreditForTheBankTransferAfterEnoughTime
@@ -395,41 +456,11 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *     TEST bank AMemberHasANegativeBalanceAndChoseToDisallowIt
  *     MAKE bank ADormantJointMemberWithANegativeBalanceHasntHadWentNegSetYet
  *     BOTH bank MemberHasNegativeBalanceAnApprovedInvoiceAndAUsableCreditLine
- *     MAKE cashout Setup
- *     TEST cashout AMemberCompanyCashesOutMonthly
- *     TEST cashout AMemberCompanyCashesOutWeekly
  *     MAKE communitybits CommunityBansSpendingBelowZero
- *     MAKE daily Setup
- *     TEST daily GeopositionGetsCalculated
- *     MAKE daily AMemberHasABigDay
- *     MAKE eachacct AUserBecomesAnInternationalCriminal
- *     MAKE gifts Setup
- *     MAKE gifts ADonationToCGIsVisibleToAdmin
- *     BOTH gifts ABrandNewRecurringDonationToCGCanBeCompleted
- *     BOTH gifts ASecondRecurringDonationToCGCanBeCompleted
- *     BOTH gifts ADonationInvoicetoCGCanBeCompleted
- *     BOTH gifts ARecurringDonationToCGCannotBeCompleted
- *     MAKE gifts ANonmemberChoosesADonationToCG
- *     MAKE invoices Setup
- *     BOTH invoices UnpaidInvoicesGetHandled
- *     BOTH invoices UnpaidInvoicesGetHandledForAMemberWhoOptedForBalanceFirst
- *     MAKE invoices NonmemberUnpaidInvoiceDoesNotGenerateATransferRequest
- *     BOTH invoices SecondInvoiceGetsFundedTooForANonrefillingAccount
- *     BOTH invoices ALanguishingInvoiceGetsFundedAgain
- *     BOTH invoices AnInvoiceIsApprovedFromAnAccountWithANegativeBalance
- *     BOTH invoices AnInvoiceIsApprovedFromAnAccountWithANegativeBalanceAfterCreditLineTimesOut
- *     BOTH invoices AnInvoiceGetsHandledForAnAccountThatRoundsUp
+ *     MAKE legacyuse CronCountsTheDevicesStillUsingTheOldApps
  *     MAKE joint Setup
  *     BOTH joint AJointAccountNeedsRefilling
- *     MAKE monthly Setup
- *     TEST monthly CrumbAndRoundupDonationsAreMade
- *     BOTH monthly CrumbsAreInvoiced
- *     MAKE notices Setup
- *     BOTH notices AMemberGetsSomeNotices
- *     BOTH notices AMemberGetsSomeWeeklyNotices
- *     MAKE notices AMemberGetsPostNotices
- *     MAKE notices AMemberGetsOnlyTodaysPostNotices
- *     MAKE posts Setup
+ *     MAKE joint AJointAccountsCachedBalanceIsWrong
  *     MAKE recurs Setup
  *     BOTH recurs ABrandNewRecurringPaymentCanBeCompleted
  *     MAKE recurs ANewRecurringPaymentIsNotToBeCompletedYet
@@ -440,35 +471,22 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *     BOTH recurs ASecondRecurringPaymentCanBeCompletedFromANonmemberByACH
  *     BOTH recurs ASecondRecurringPaymentCanBeCompletedFromANonmemberByCard
  *     BOTH recurs ASecondRecurringPaymentFromANonmemberByCardFails
+ *     BOTH recurs APausedRecurringPaymentFromANonmemberByCardIsNotCharged
+ *     BOTH recurs APausedRecurringPaymentFromANonmemberByCardEndsWhenTheCardupdateLinkExpires
  *     MAKE recurs ARecurringPaymentHappenedYesterday
  *     BOTH recurs ARecurringPaymentHappenedLongEnoughAgoToRepeat
  *     MAKE recurs ADelayedPaymentDoesNotHappenImmediately
  *     BOTH recurs ARecurringPaymentCannotBeCompleted
  *     BOTH recurs ARecurringTransactionCannotBeCompletedBecauseTargetAccountIsClosed
- *     MAKE risk Setup
- *     TEST risk WeCalculateRisks
- *     MAKE rules Setup
- *     TEST rules RulesGetInstantiated
- *     MAKE rules AnEndedTemplateHasNoEffect
- *     BOTH sweep CronSweepsCGsBatchDonationAccountsIntoItsMainAccount
- *     MAKE tickle ANewbieHasTakenOnlyTheFirstStep
- *     MAKE tickle ANonmemberHasNotAcceptedTheInvitation
- *     MAKE tickle ANonmemberHasNotAcceptedTheInvitationFromANotyetactiveMember
- *     MAKE tickle ANonmemberHasAcceptedTheInvitation
- *     MAKE tickle ANonmemberHasAcceptedAnInvitationFromSomeoneElseInstead
- *     MAKE trust Setup
- *     BOTH weekly AMemberCashesOutAutomatically
+ *     MAKE adjustsponsor Setup
+ *     TEST adjustsponsor ASponsoredMemberViewsTheirTransactionHistory
  */
 function these($thing, $list) {return t\these($thing, $list);}
 
 /**
  * count (ARG) is (ARG)
  *
- * in: TEST bank ANonmemberHasATargetAndRefills
- *     TEST bank AMembersBankAccountGetsVerified
- *     TEST bank AMemberHasANegativeBalanceAndChoseToDisallowIt
- *     TEST bank MemberHasNegativeBalanceAnApprovedInvoiceAndAUsableCreditLine
- *     TEST gifts ABrandNewRecurringDonationToCGCanBeCompleted
+ * in: TEST gifts ABrandNewRecurringDonationToCGCanBeCompleted
  *     TEST gifts ASecondRecurringDonationToCGCanBeCompleted
  *     TEST gifts ARecurringDonationToCGCannotBeCompleted
  *     TEST gifts ANonmemberChoosesADonationToCG
@@ -477,16 +495,23 @@ function these($thing, $list) {return t\these($thing, $list);}
  *     TEST invoices NonmemberUnpaidInvoiceDoesNotGenerateATransferRequest
  *     TEST monthly CrumbAndRoundupDonationsAreMade
  *     TEST monthly CrumbsAreInvoiced
+ *     TEST rules RulesGetInstantiated
+ *     TEST rules AnEndedTemplateHasNoEffect
+ *     TEST daily AMemberHasHadNoTransactionsForDays
+ *     TEST bank ANonmemberHasATargetAndRefills
+ *     TEST bank AMembersBankAccountGetsVerified
+ *     TEST bank AMemberHasANegativeBalanceAndChoseToDisallowIt
+ *     TEST bank MemberHasNegativeBalanceAnApprovedInvoiceAndAUsableCreditLine
  *     TEST recurs ABrandNewRecurringPaymentCanBeCompleted
  *     TEST recurs ANewRecurringPaymentIsNotToBeCompletedYet
  *     TEST recurs ARecurringBankTransferCanBeCompleted
+ *     TEST recurs APausedRecurringPaymentFromANonmemberByCardIsNotCharged
+ *     TEST recurs APausedRecurringPaymentFromANonmemberByCardEndsWhenTheCardupdateLinkExpires
  *     TEST recurs ARecurringPaymentHappenedYesterday
  *     TEST recurs ARecurringPaymentHappenedLongEnoughAgoToRepeat
  *     TEST recurs ADelayedPaymentDoesNotHappenImmediately
  *     TEST recurs ARecurringPaymentCannotBeCompleted
  *     TEST recurs ARecurringTransactionCannotBeCompletedBecauseTargetAccountIsClosed
- *     TEST rules RulesGetInstantiated
- *     TEST rules AnEndedTemplateHasNoEffect
  */
 function countIs($what, $count) {return t\count($what, $count);}
 
@@ -525,10 +550,56 @@ function riskThresholdPercentIs($pct) {
 /**
  * cron runs (ARG)
  *
- * in: MAKE aaSeldomNotices AWeeklyNoticeMemberDoesntGetNoticesOnOtherDays
+ * in: MAKE trust WeCalculateTrust
+ *     MAKE gifts ABrandNewRecurringDonationToCGCanBeCompleted
+ *     MAKE gifts ASecondRecurringDonationToCGCanBeCompleted
+ *     MAKE gifts ADonationInvoicetoCGCanBeCompleted
+ *     MAKE gifts ARecurringDonationToCGCannotBeCompleted
+ *     MAKE gifts ANonmemberChoosesADonationToCG
+ *     MAKE eachacct AUserBecomesAnInternationalCriminal
+ *     MAKE invoices UnpaidInvoicesGetHandled
+ *     MAKE invoices UnpaidInvoicesGetHandledForAMemberWhoOptedForBalanceFirst
+ *     MAKE invoices NonmemberUnpaidInvoiceDoesNotGenerateATransferRequest
+ *     MAKE invoices SecondInvoiceGetsFundedTooForANonrefillingAccount
+ *     MAKE invoices ALanguishingInvoiceGetsFundedAgain
+ *     MAKE invoices AnInvoiceIsApprovedFromAnAccountWithANegativeBalance
+ *     MAKE invoices AnInvoiceIsApprovedFromAnAccountWithANegativeBalanceAfterCreditLineTimesOut
+ *     MAKE invoices AnInvoiceGetsHandledForAnAccountThatRoundsUp
+ *     MAKE cashout AMemberCompanyCashesOutMonthly
+ *     MAKE cashout AMemberCompanyCashesOutWeekly
+ *     MAKE posts AParticipantGetsANoticeAboutAnExpiringPost
+ *     MAKE monthly PaperStatementWarningsAreSent
+ *     MAKE monthly CrumbAndRoundupDonationsAreMade
+ *     MAKE monthly CrumbsAreInvoiced
+ *     MAKE aaSeldomNotices AWeeklyNoticeMemberDoesntGetNoticesOnOtherDays
  *     MAKE aaSeldomNotices ItsTimeToWarnAboutAnUpcomingAnnualDonationToCG
  *     MAKE aaSeldomNotices ItsTimeToRenewBacking
- *     MAKE adjustsponsor ASponsoredMemberViewsTheirTransactionHistory
+ *     MAKE sweep CronSweepsCGsBatchDonationAccountsIntoItsMainAccount
+ *     MAKE tickle ANewbieHasTakenOnlyTheFirstStep
+ *     MAKE tickle ANewbieHasTakenSomeStepsButNotAll
+ *     MAKE tickle ANonmemberHasNotAcceptedTheInvitation
+ *     MAKE tickle ANonmemberHasNotAcceptedTheInvitationFromANotyetactiveMember
+ *     MAKE tickle ANonmemberHasAcceptedTheInvitation
+ *     MAKE tickle ANonmemberHasAcceptedAnInvitationFromSomeoneElseInstead
+ *     MAKE tickle MemberHasNegativeBalanceForSeveralMonths
+ *     MAKE weekly AMemberCrawlsOutOfDebt
+ *     MAKE weekly CronTriesToRunTheWeeklyStuffTwiceInOneDay
+ *     MAKE weekly AMemberBuildsUpSavings
+ *     MAKE weekly AMemberCashesOutAutomatically
+ *     MAKE risk Setup
+ *     MAKE risk WeCalculateRisks
+ *     MAKE notices AMemberGetsSomeNotices
+ *     MAKE notices AMemberGetsSomeWeeklyNotices
+ *     MAKE notices AMemberWithACreditLineSeesItInNotices
+ *     MAKE notices AMemberGetsPostNotices
+ *     MAKE notices AMemberGetsOnlyTodaysPostNotices
+ *     MAKE rules RulesGetInstantiated
+ *     MAKE rules AnEndedTemplateHasNoEffect
+ *     MAKE daily GeopositionGetsCalculated
+ *     MAKE daily AMemberHasHadNoTransactionsForDays
+ *     MAKE daily AMemberHasABigDay
+ *     MAKE daily AMembersCachedBalanceIsWrong
+ *     MAKE daily EveryCachedBalanceIsRight
  *     MAKE bank AMemberIsBarelyBelowTarget
  *     MAKE bank AMemberGetsCreditForTheBankTransferImmediately
  *     MAKE bank AMemberWithLowCreditLineGetsCreditForTheBankTransferAfterEnoughTime
@@ -546,35 +617,13 @@ function riskThresholdPercentIs($pct) {
  *     MAKE bank AMemberHasANegativeBalanceAndChoseToDisallowIt
  *     MAKE bank ADormantJointMemberWithANegativeBalanceHasntHadWentNegSetYet
  *     MAKE bank MemberHasNegativeBalanceAnApprovedInvoiceAndAUsableCreditLine
- *     MAKE cashout AMemberCompanyCashesOutMonthly
- *     MAKE cashout AMemberCompanyCashesOutWeekly
  *     MAKE communitybits CommunityBansSpendingBelowZero
- *     MAKE daily GeopositionGetsCalculated
- *     MAKE daily AMemberHasABigDay
- *     MAKE eachacct AUserBecomesAnInternationalCriminal
- *     MAKE gifts ABrandNewRecurringDonationToCGCanBeCompleted
- *     MAKE gifts ASecondRecurringDonationToCGCanBeCompleted
- *     MAKE gifts ADonationInvoicetoCGCanBeCompleted
- *     MAKE gifts ARecurringDonationToCGCannotBeCompleted
- *     MAKE gifts ANonmemberChoosesADonationToCG
- *     MAKE invoices UnpaidInvoicesGetHandled
- *     MAKE invoices UnpaidInvoicesGetHandledForAMemberWhoOptedForBalanceFirst
- *     MAKE invoices NonmemberUnpaidInvoiceDoesNotGenerateATransferRequest
- *     MAKE invoices SecondInvoiceGetsFundedTooForANonrefillingAccount
- *     MAKE invoices ALanguishingInvoiceGetsFundedAgain
- *     MAKE invoices AnInvoiceIsApprovedFromAnAccountWithANegativeBalance
- *     MAKE invoices AnInvoiceIsApprovedFromAnAccountWithANegativeBalanceAfterCreditLineTimesOut
- *     MAKE invoices AnInvoiceGetsHandledForAnAccountThatRoundsUp
+ *     MAKE legacyuse CronCountsTheDevicesStillUsingTheOldApps
+ *     MAKE legacyuse TheFirstWeekWithNoDevicesStillSaysSo
+ *     MAKE legacyuse LaterWeeksWithNoDevicesSendNothing
  *     MAKE joint AJointAccountNeedsRefilling
  *     MAKE joint AJointAccountDoesNotNeedRefilling
- *     MAKE monthly PaperStatementWarningsAreSent
- *     MAKE monthly CrumbAndRoundupDonationsAreMade
- *     MAKE monthly CrumbsAreInvoiced
- *     MAKE notices AMemberGetsSomeNotices
- *     MAKE notices AMemberGetsSomeWeeklyNotices
- *     MAKE notices AMemberGetsPostNotices
- *     MAKE notices AMemberGetsOnlyTodaysPostNotices
- *     MAKE posts AParticipantGetsANoticeAboutAnExpiringPost
+ *     MAKE joint AJointAccountsCachedBalanceIsWrong
  *     MAKE recurs ABrandNewRecurringPaymentCanBeCompleted
  *     MAKE recurs ANewRecurringPaymentIsNotToBeCompletedYet
  *     MAKE recurs ARecurringSweepCanBeCompleted
@@ -584,28 +633,14 @@ function riskThresholdPercentIs($pct) {
  *     MAKE recurs ASecondRecurringPaymentCanBeCompletedFromANonmemberByACH
  *     MAKE recurs ASecondRecurringPaymentCanBeCompletedFromANonmemberByCard
  *     MAKE recurs ASecondRecurringPaymentFromANonmemberByCardFails
+ *     MAKE recurs APausedRecurringPaymentFromANonmemberByCardIsNotCharged
+ *     MAKE recurs APausedRecurringPaymentFromANonmemberByCardEndsWhenTheCardupdateLinkExpires
  *     MAKE recurs ARecurringPaymentHappenedYesterday
  *     MAKE recurs ARecurringPaymentHappenedLongEnoughAgoToRepeat
  *     MAKE recurs ADelayedPaymentDoesNotHappenImmediately
  *     MAKE recurs ARecurringPaymentCannotBeCompleted
  *     MAKE recurs ARecurringTransactionCannotBeCompletedBecauseTargetAccountIsClosed
- *     MAKE risk Setup
- *     MAKE risk WeCalculateRisks
- *     MAKE rules RulesGetInstantiated
- *     MAKE rules AnEndedTemplateHasNoEffect
- *     MAKE sweep CronSweepsCGsBatchDonationAccountsIntoItsMainAccount
- *     MAKE tickle ANewbieHasTakenOnlyTheFirstStep
- *     MAKE tickle ANewbieHasTakenSomeStepsButNotAll
- *     MAKE tickle ANonmemberHasNotAcceptedTheInvitation
- *     MAKE tickle ANonmemberHasNotAcceptedTheInvitationFromANotyetactiveMember
- *     MAKE tickle ANonmemberHasAcceptedTheInvitation
- *     MAKE tickle ANonmemberHasAcceptedAnInvitationFromSomeoneElseInstead
- *     MAKE tickle MemberHasNegativeBalanceForSeveralMonths
- *     MAKE trust WeCalculateTrust
- *     MAKE weekly AMemberCrawlsOutOfDebt
- *     MAKE weekly CronTriesToRunTheWeeklyStuffTwiceInOneDay
- *     MAKE weekly AMemberBuildsUpSavings
- *     MAKE weekly AMemberCashesOutAutomatically
+ *     MAKE adjustsponsor ASponsoredMemberViewsTheirTransactionHistory
  */
 function cronRuns($op) {return t\cronRuns($op);}
 
@@ -648,8 +683,8 @@ function memberHasRisks($id, $risks) {return t\memberHasRisks($id, $risks);}
 /**
  * we tell admin (ARG) with ray: (ARG)
  *
- * in: TEST daily AMemberHasABigDay
- *     TEST eachacct AUserBecomesAnInternationalCriminal
+ * in: TEST eachacct AUserBecomesAnInternationalCriminal
+ *     TEST daily AMemberHasABigDay
  */
 function weTellAdminWithRay($topic, $ray) {return t\weTellAdmin($topic, ['list' => pr($ray)]);}
 
@@ -681,6 +716,8 @@ function onlyThese($thing, $list) { return (t\count($thing, count($list)) and t\
  * variable (ARG) is (ARG)
  *
  * in: MAKE eachacct AUserBecomesAnInternationalCriminal
+ *     MAKE legacyuse TheFirstWeekWithNoDevicesStillSaysSo
+ *     MAKE legacyuse LaterWeeksWithNoDevicesSendNothing
  */
 function variableIs($k, $v) {return t\varIs($k, $v);}
 
@@ -693,4 +730,124 @@ function nextCcPaymentWillFail() {
   global $testOnly; if ($testOnly) return FALSE;
   global $testCCFail; $testCCFail = 'invalid card';
   return TRUE;
+}
+
+/**
+ * we do not tell admin (ARG)
+ *
+ * in: TEST daily EveryCachedBalanceIsRight
+ */
+function weDoNotTellAdmin($topic) {return !t\staffEmails($topic);}
+
+/**
+ * the (ARG) email to (ARG) replies to (ARG)
+ *
+ * in: TEST notices AMemberGetsSomeNotices
+ *     TEST notices AMemberGetsSomeWeeklyNotices
+ *     TEST notices AMemberGetsPostNotices
+ */
+function theEmailToRepliesTo($index, $email, $reply) {return t\emailReplyTo($index, $email, $reply);}
+
+/**
+ * staff are alerted (ARG) (ARG) times
+ *
+ * in: MAKE staffalerts ARepeatingAlertIsEmailedOnlyTheFirstTime
+ *     MAKE staffalerts DifferentAlertsAreEachEmailed
+ *     MAKE staffalerts AnAlertThatWentQuietIsEmailedAgainWhenItReturns
+ *     MAKE staffalerts StaffGetOneDailyListOfTheAlertsStillRepeating
+ *     MAKE staffalerts TheDailyRunForgetsAlertsThatWentQuiet
+ */
+function staffAreAlertedTimes($msg, $n) {
+  global $testOnly; if ($testOnly) return FALSE;
+  for ($i = 0; $i < $n; $i++) r\tellAdmin($msg);
+  return TRUE;
+}
+
+/**
+ * we email staff (ARG) (ARG) times
+ *
+ * in: TEST staffalerts ARepeatingAlertIsEmailedOnlyTheFirstTime
+ *     TEST staffalerts DifferentAlertsAreEachEmailed
+ *     TEST staffalerts AnAlertThatWentQuietIsEmailedAgainWhenItReturns
+ *     TEST staffalerts AnAddressThatCannotBeGeocodedIsTriedOnceUntilItChanges
+ */
+function weEmailStaffTimes($topic, $n) {return count(t\staffEmails($topic)) == $n;}
+
+/**
+ * staff alerts were last seen (ARG) days ago
+ *
+ * in: MAKE staffalerts AnAlertThatWentQuietIsEmailedAgainWhenItReturns
+ *     MAKE staffalerts TheDailyRunForgetsAlertsThatWentQuiet
+ */
+function staffAlertsWereLastSeenDaysAgo($n) {
+  global $testOnly; if ($testOnly) return FALSE;
+  return (bool) db\q('UPDATE staff_alerts SET first=first-:secs, last=last-:secs', ['secs' => $n * DAY_SECS]);
+}
+
+/**
+ * the daily staff list says (ARG)
+ *
+ * in: TEST staffalerts StaffGetOneDailyListOfTheAlertsStillRepeating
+ */
+function theDailyStaffListSays($text) {return strhas(join("\n", t\staffEmails('Staff alerts still repeating', 'message')), $text);}
+
+/**
+ * the daily staff list does not say (ARG)
+ *
+ * in: TEST staffalerts StaffGetOneDailyListOfTheAlertsStillRepeating
+ */
+function theDailyStaffListDoesNotSay($text) {return !theDailyStaffListSays($text);}
+
+/**
+ * the city of person (ARG) is (ARG)
+ *
+ * in: MAKE staffalerts AnAddressThatCannotBeGeocodedIsTriedOnceUntilItChanges
+ */
+function theCityOfPersonIs($pid, $city) {
+  global $testOnly; if ($testOnly) return FALSE;
+  return (bool) db\q('UPDATE people SET city=:city WHERE pid=:pid', compact('pid', 'city'));
+}
+
+/**
+ * we tell tech (ARG) with subs: (ARG)
+ *
+ * in: TEST staffalerts AnAddressThatCannotBeGeocodedIsTriedOnceUntilItChanges
+ *     TEST staffalerts ATechnicalAlertGoesOnlyToTheTechTeam
+ *     TEST daily AMembersCachedBalanceIsWrong
+ *     TEST recurs ASecondRecurringPaymentFromANonmemberByCardFails
+ */
+function weTellTechWithSubs($topic, $subs) {return t\weTellTech($topic, $subs);}
+
+/**
+ * staff are alerted (ARG) about member (ARG)
+ *
+ * in: MAKE staffalerts AnAlertAboutAMemberGoesToSupportAndToTheMembersCommunityAdmin
+ *     MAKE staffalerts AnAlertAboutAMemberGoesOnlyToSupportWhenTheCommunityHasNoAdminAddressOfItsOwn
+ */
+function staffAreAlertedAboutMember($msg, $id) {
+  global $testOnly; if ($testOnly) return FALSE;
+  r\tellAdmin($msg, [], t\uid($id));
+  return TRUE;
+}
+
+/**
+ * tech is alerted (ARG) about member (ARG)
+ *
+ * in: MAKE staffalerts ATechnicalAlertGoesOnlyToTheTechTeam
+ */
+function techIsAlertedAboutMember($msg, $id) {
+  global $testOnly; if ($testOnly) return FALSE;
+  r\tellTech($msg, [], t\uid($id));
+  return TRUE;
+}
+
+/**
+ * member (ARG) has a notice linking to (ARG)
+ *
+ * in: TEST tickle ANewbieStoppedTwoDaysAgo
+ */
+function memberHasANoticeLinkingTo($id, $page) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  $msgs = db\col('message', 'r_notices', 'uid=:uid AND NOT sent', ['uid' => t\uid($id)]);
+  return strhas(join(' ', $msgs), '<a href="' . BASE_URL . "/$page\">") ?: t\output('No such link in: ' . pr($msgs));
 }

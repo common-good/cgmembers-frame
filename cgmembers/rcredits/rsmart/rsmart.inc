@@ -50,6 +50,7 @@ require_once __DIR__ . '/../cg-strings.inc';
 
 $GLOBALS['tStrings'] += array(
   'old app' => t("IMPORTANT: Your app needs updating.\n\nMake sure your latest transactions are uploaded before you uninstall this old version. Then visit \"cgpay.commongood.earth\" to download the new app."),
+  'new app' => t("CGPay has a new app: open Google Play and search CGPay. Keep this app open until its transactions are sent, then sign in to the new app with the manager's account."),
   'bad proof' => t('That transaction is not valid.'),
   'bad member' => t('That is not a valid account. The customer used a lost, stolen, or fraudulent %PROJECT card.'),
 //  'card deactivated' => t('The %PROJECT card has been de-activated.'),
@@ -179,7 +180,8 @@ function getTime($args) {
   extract(just($keys . ' data', $args, NULL));
   $time = now();
   
-  if ($version < RPOS_VERSION) $message = $version < 230 ? tr('old app') : '!update';
+  if (config('storeAppLive', 0)) $message = tr('new app'); // set in config.json once the new app is on Google Play (this app's own update link leads nowhere now)
+  elseif ($version < RPOS_VERSION) $message = $version < 230 ? tr('old app') : '!update';
   if ($data or !nn($message)) $message = handleAppMsg(@$data);
 
   return ok(compact(ray('time message')));
@@ -234,7 +236,7 @@ function identify($args) {
 //    if ($a->proSe and (!$a->co or $a->coCan(CO_REQUIRE_CASHIER))) return posErr('scan in first');
     if ($code != $a->cardCode() and $code != $a->codeHash()) {
       if (test() or $version >= 230) return posErr('bad agent', [], $companyInfo); 
-      r\tellAdmin('bad code in identify op: ' . $err, compact(ray('member code')));
+      r\tellTech('bad code in identify op: ' . $err, compact(ray('member code')));
     }
     if (!$a->can(B_SELL)) return posErr('agent cannot scan', [], $companyInfo);
 
@@ -283,7 +285,7 @@ function photo($args) {
   extract(just($keys . ' code version', $args, NULL));
 
   if (!$member) return photoReturn(tr('missing member'));
-  if (!$code) r\tellAdmin('missing code in photo op', compact(ray('member code')));
+  if (!$code) r\tellTech('missing code in photo op', compact(ray('member code')));
   if (!$a = getMember($member, $code, $err, TRUE)) return photoReturn($err);
 
   $signingIn = (bool) strpos($member, '-'); // allow agents with no photo by faking a photo (>= 100 chars)
@@ -338,7 +340,7 @@ function charge($args, $type = 'charge') {
   if (!$proof) return posErr(missingArg('proof', []));
   if ($description === '') return posErr('missing description');
   if (mb_strpos($description, ' ') !== FALSE) {
-    r\tellAdmin(t('POS tx description not urlencoded'), $args);
+    r\tellTech(t('POS tx description not urlencoded'), $args);
   } else $description = urldecode($description);
   if ($err = u\badAmount($amount, '', 2, MAX_AMOUNT)) return posErr($err); // allow negatives! (for refund)
 
@@ -354,11 +356,10 @@ function charge($args, $type = 'charge') {
   $code = $a->cardCode();
   $hashOfTx = u\hash($wanted = "$mya->mainQid$amount$member$code$created");
   if ($proof != $hashOfTx) if (!$force or $a->badOldProof($proof, $wanted, $created)) {
-    r\tellAdmin('bad proof', compact(ray('version proof hashOfTx agent amount member code created force')));
+    r\tellTech('bad proof', compact(ray('version agent amount member created force')));
     if (test() or $version > 218 ) {
       if (test()) f('t.output', "Should be proof of $wanted");
-      $err = test() ? t('bad proof') : t('bad proof (wanted %hashOfTx as hash of %wanted', compact('hashOfTx', 'wanted'));
-      return badTx($args, $name, $err);
+      return badTx($args, $name, t('bad proof'));
     }
   }
 
@@ -582,7 +583,7 @@ function handleAppMsg($data0) {
       } else $data = $data0;
         $dpy = pr($data);
     } else list ($data, $dpy) = [$data0, str_replace("'", "\\'", str_replace('\\"', '"', $data0))];
-    r\tellAdmin(t('got App Data'), ray('who get zdata', $mya->fullName, $get, $dpy));
+    r\tellTech(t('got App Data'), ray('who get zdata', $mya->fullName, $get, $dpy));
     $appData[$get ?: '!report'] = $data;
 //    if ($get) $get = $getRay ? (u\nextAfter($get, ray(R_APP_DATA_GETS)) ?: '') : ''; // '' if none (eg for !report)
     $get = ''; // don't request anything automatically

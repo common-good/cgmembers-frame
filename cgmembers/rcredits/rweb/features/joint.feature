@@ -71,7 +71,8 @@ Scenario: A member requests a joint account from the relations page
   | pay | Cor Pub |    300 | %FOR_GOODS | crud    |
 
 Scenario: A joined account slave member connects a bank account
-  Given members have:
+  Given the node app is off
+  And members have:
   | uid  | jid  | achMin | minimum | bankAccount |*
   | .ZZA | .ZZB |     50 |     150 |             |
   | .ZZB | .ZZA |     50 |       0 |             |
@@ -86,7 +87,8 @@ Scenario: A joined account slave member connects a bank account
   | .ZZB |                  |           |     50 |       0 |          0 |
 
 Scenario: A joined account slave member requests a new minimum
-  Given members have:
+  Given the node app is off
+  And members have:
   | uid  | jid  | achMin | minimum | bankAccount      |*
   | .ZZA | .ZZB |     50 |     150 | USkk211870281123 |
   | .ZZB | .ZZA |     50 |       0 |                  |
@@ -224,3 +226,9 @@ Scenario: A member with a joined account views invoices
   And these "tx_requests":
   | nvid | created | status | amount | payer | payee | for   |*
   |    1 | %now-1d | 1      |    100 | .ZZA  | .ZZC  | drink |
+
+Scenario: A member asks to create a joint account with someone new
+  When member ".ZZA" submits "prejoin" with:
+  | old | account |*
+  |   0 |         |
+  Then we redirect offsite to "/signup?joint=1"

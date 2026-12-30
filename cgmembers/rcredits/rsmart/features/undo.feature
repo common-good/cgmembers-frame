@@ -160,20 +160,19 @@ Scenario: An agent asks to undo a refund, with insufficient balance
   | 4   | %now-1n |    -80 | .ZZA | .ZZC | refund       | %FOR_GOODS |      1 |
   | 5   | %today  |    300 | .ZZA | .ZZB | cash out     | %FOR_USD   |      0 |
   When agent "C:B" asks device "devC" to undo transaction 4 code "ccA"
-  Then we respond ok txid 6 created %now balance -300 saying:
-  | solution | did        | otherName | amount | why   |*
-  | reversed | re-charged | Abe One   | $80    | goods |
-  And with did ""
-  And with undo "4"
-  And we message "re-charged you" to member ".ZZA" with subs:
-  | created | otherName  | amount | payerPurpose |*
-  | %today  | Corner Pub | $80    | refund       |
+# A reversal never takes the payee below zero: Abe is asked for a refund instead
+  Then we respond with:
+  | ok | txid | created | balance | message                                     | did     | undo | creditLine |*
+  | 1  |      | %now    | -220    | You charged Abe One $80.%|balance unchanged | charged |      | 250        |
+  And we message "invoiced you" to member ".ZZA" with subs:
+  | created | otherName  | amount | purpose |*
+  | %today  | Corner Pub | $80    | refund  |
   And balances:
   | uid  | balance |*
   | ctty |       0 |
-  | .ZZA |    -300 |
+  | .ZZA |    -220 |
   | .ZZB |     300 |
-  | .ZZC |       0 |
+  | .ZZC |     -80 |
 
 Scenario: An agent asks to undo a charge, without permission
   Given these "txs": 
@@ -227,15 +226,16 @@ Scenario: A cashier reverses a transaction with insufficient funds
   | xid | created | amount | payer | payee | purpose |*
   | 6   | %today  |      1 | .ZZA | .ZZB | cash    |
   When agent "C:B" asks device "devC" to charge ".ZZA,ccA" $-100 for "cash": "cash in" at "%now-1n" force -1
-  Then we respond ok txid 7 created %now balance -1
-#  And with proof of agent "C:B" amount -100.00 created "%now-1h" member ".ZZA" code "ccA"
-  And with undo "5"
-  And we message "you gave cash" to member ".ZZA" with subs:
-  | created | otherName  | amount | payerPurpose |*
-  | %today  | Corner Pub | $100   | cash in      |
+# A reversal never takes the payee below zero: Abe is asked for a refund instead
+  Then we respond with:
+  | ok | txid | created | balance | message                                      | did     | undo | creditLine |*
+  | 1  |      | %now    | 99      | You charged Abe One $100.%|balance unchanged | charged |      | 250        |
+  And we message "invoiced you" to member ".ZZA" with subs:
+  | created | otherName  | amount | purpose |*
+  | %today  | Corner Pub | $100   | cash in |
   And balances:
   | uid  | balance |*
   | ctty |    -100 |
-  | .ZZA |      -1 |
+  | .ZZA |      99 |
   | .ZZB |       1 |
-  | .ZZC |     100 |
+  | .ZZC |       0 |

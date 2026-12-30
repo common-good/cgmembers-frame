@@ -16,6 +16,7 @@ function formPay($form, &$sta, $args = NULL) {
   $mya = w\eLinkAcct($sta, $args, 'any');
   
   if (nni($args, 'op') == 'thermometer') return thermometer($args);
+  if (!nni($args, 'code') and r\acct() and $url = w\nodeUrl()) return w\go("$url/community/donate"); // a signed-in member's gift to Common Good: the node app has that page
   $codeFlds = 'coId coA for isGift amount item credit period honor honored return s_amount s_item s_id s_request';
 
   if ($code = nni($args, 'code')) { // customer clicked a coded button
@@ -178,7 +179,7 @@ function formPay_submit($form, &$sta) {
  * Set up for purchase or donation by a member.
  */
 function memberGift($mya, $oftens) {
-  if ($recurs = db\get('id AS recursId,period AS xPeriod,amount AS xAmount', 'tx_timed tm', 'action=:ACT_PAY AND tm.from=:payer AND tm.to=:CGID AND end IS NULL', ray('payer', $mya->id))) {
+  if ($recurs = db\get('id AS recursId,period AS xPeriod,amount AS xAmount', 'tx_timed tm', 'action=:ACT_PAY AND tm.from=:payer AND tm.to=:CGID AND end IS NULL AND purpose<>\':STATEMENT_GIFT\'', ray('payer', $mya->id))) {
     extract($recurs);
     $replaces = tr('donation replaces', 'period amt', $oftens[$xPeriod], u\fmtAmt($xAmount));
   } else $recursId = NULL;
@@ -187,7 +188,7 @@ function memberGift($mya, $oftens) {
     unset($oftens[PER_1]); // no one-time donation unless the account is activated and has a recurring donation
     unset($oftens[0]);
     $recurOnly = t(': monthly, quarterly, or yearly -- think of it as an optional membership fee while we are scaling up');
-    $noOneTime = t('<p><small><%aWhy>Why no option for a one-time donation?</a></small></p>', '_aWhy', atag('/help/why-no-one-time-option'));
+    $noOneTime = t('<p><small><%aWhy>Why no option for a one-time donation?</a></small></p>', '_aWhy', atag('/help/why-no-one-time-option', w\away()));
   } else $recurOnly = $noOneTime = '';
 
   $amountTip = $mya->co ? '' : t('The most common amounts chosen are $50 and $25.');

@@ -17,48 +17,55 @@ use CG\Testing as t;
 use CG\QR as qr;
 
 /**
- * Set up the basic user accounts and relations on the server.
- * called from installation and test setup
+ * Return whether existing accounts may be wiped: only on a developer's own machine (see localDb).
+ */
+function mayReset() {global $testOnline; return (LOCAL_DB and !(test() and nn($testOnline)));}
+
+/**
+ * Set up the accounts of a server that has none: just the basic ones, and on a developer's own machine also the test accounts (Abe One etc).
+ */
+function setupNewServer() {if (a\setupBasicAccounts() and mayReset()) a\makeTestAccounts();}
+
+/**
+ * Set up the basic user accounts and relations, always from scratch, so the tests and a new server start with the same ones.
+ * Called for a server with no accounts (see setupNewServer) and from test setup. On an online server that has any account, change nothing.
+ * The admin's password is random (see tellNewPass), except on a developer's own machine.
  * To prepare for export for developers, f('t.clear');
+ * @return whether the accounts were set up
  */
 function setupBasicAccounts($withEIN = TRUE) {
   $keys = ray('uid community name fullName email country minimum flags');
-  $flags = u\bit(B_CO) | u\bit(B_OK);
+  $flags = u\bit([B_CO, B_OK, B_UP]); // for each community
   
-  if (isDEV and !isPRODUCTION) db\q('TRUNCATE users'); // !isPRODUCTION is a safety measure
+  if (mayReset()) db\q('TRUNCATE users'); elseif (db\exists('users', 'uid<>0')) return FALSE;
   if (!db\exists('users', 'uid=0')) db\insert('users', ['uid' => 0], 'uid'); // required for signed-out messages (w\say())
   
   $q = db\q('SELECT region,fullName,st,zips,postalAddr,federalId,hasServer FROM r_regions');
-  while ($row = $q->fetchAssoc()) { // create or update all regions
+  while ($row = $q->fetchAssoc()) { // create all regions
     extract($row);
     if (!$hasServer) continue;
     //    if (isDEV and !in_array($region, [R_SERVER_ID])) continue; // don't slow the tests down
-    if ($uid = db\get('uid', 'users', "name=CONCAT(:region, '.')", compact('region'))) {
-      r\acct($uid)->update(compact(ray('zips flags' . ($withEIN ? ' federalId' : ''))));
-    } else {
-      $fullName = $fullName ?: db\get('name', 'r_states', 'abbreviation=:st', compact('st'));
-      $email = u\shortName($fullName) . '@' . CG_DOMAIN;
-      $fullName = PROJECT . ' ' . $fullName;
-      $uid = r\serverUid($region);
-      $activated = R_LAUNCH;
-      $state = r\stateNum($st);
-      $values = array($uid, $uid, $region . '.', $fullName, $email, R_COUNTRY_ID, 0, $flags);
-      $info = array_combine($keys, $values);
-      list ($address, $city, $zot1, $zot2) = u\parseAddr($postalAddr); // don't overwrite state or zip
-      $info += compact(ray('postalAddr address city state activated' . ($withEIN ? ' federalId' : '')));
-      $serverA = new r\Acct($info);
-      $serverA->update(compact('zips'));
-      $serverA->update('created', R_LAUNCH); // a date in the past makes tests work better
-      $serverA->setCoBit(CO_OUROWN);
-    }
+    $fullName = $fullName ?: db\get('name', 'r_states', 'abbreviation=:st', compact('st'));
+    $email = u\shortName($fullName) . '@' . CG_DOMAIN;
+    $fullName = PROJECT . ' ' . $fullName;
+    $uid = r\serverUid($region);
+    $activated = R_LAUNCH;
+    $state = r\stateNum($st);
+    $values = array($uid, $uid, $region . '.', $fullName, $email, R_COUNTRY_ID, 0, $flags);
+    $info = array_combine($keys, $values);
+    list ($address, $city, $zot1, $zot2) = u\parseAddr($postalAddr); // don't overwrite state or zip
+    $info += compact(ray('postalAddr address city state activated' . ($withEIN ? ' federalId' : '')));
+    $serverA = new r\Acct($info);
+    $serverA->update(compact('zips'));
+    $serverA->update('created', R_LAUNCH); // a date in the past makes tests work better
+    $serverA->setCoBit(CO_OUROWN);
   }
   //$region = db\get("CONCAT(iso_code, 'A')", 'r_countries', 'id=:country', compact('country'));
-  if (!isDEV) return; // don't mess with existing members on stage or production server
   
   $values = array(1, 0, 'admin', t('System Administrator'), r\regionField('email'), 0, 0, u\bit([B_OK, B_ADMIN, B_CO]));
   $info = array_combine($keys, $values);
   $a1 = new r\Acct($info); // set up system admin record (uid=1)
-  $a1->update('pass', 'k'); // any non-empty password on DEV allows admin to sign in with any non-empty password (temporary)
+  if (mayReset()) $a1->update('pass', 'k'); else tellNewPass($a1); // on a developer's machine, any non-empty password lets admin sign in with any other (see formSignin)
 
   foreach (ray(t('2:PlaceHolder One,3:PlaceHolder Two')) as $k => $v) {
     $name = str_replace(' ', '', mb_strtolower($v));
@@ -68,8 +75,6 @@ function setupBasicAccounts($withEIN = TRUE) {
   }  
 
   $flagsCo = u\bit([B_MEMBER, B_CONFIRMED, B_OK, B_CO]); // flags for an active company account
-
-  if ($cgId = getV('cgf_uid') and db\exists('users', 'uid=' . $cgId)) return; // already done (don't use CGID here)
 
   $values = array(r\qo('NEWAAB')->id, $serverA->id, u\shortName(PROJECT), PROJECT, CGF_EMAIL, US_COUNTRY_ID, 0, $flagsCo);
   $info = array_combine($keys, $values);
@@ -81,7 +86,6 @@ function setupBasicAccounts($withEIN = TRUE) {
   $cgf->update('emailCode website activated created', '1495kJHm0h145PHh2345h', 'cg4.us', R_LAUNCH, R_LAUNCH);
   if ($withEIN) $cgf->update('federalId', CGF_EIN);
   $cgf->reread(); // keeps tests from dying when using CGF as a funder for doBalance immediately after recreating the db
-//    if (!$cgId) w\say(t('CGID had not yet been set up. It is now.'), 'err');
 
   $canKeys = 'uid name fullName community flags';
   new r\Acct(ray($canKeys, UID_REGULARS, t('regulars'), PROJECT, $cgf->community, $flagsCo));
@@ -92,6 +96,49 @@ function setupBasicAccounts($withEIN = TRUE) {
   new r\Acct(ray($canKeys, UID_OUTER, t('txs-outer'), t('Txs Outer'), r\serverUid(), $flagsCo));
   
   db\q('TRUNCATE changes');
+  return TRUE;
+}
+
+/**
+ * Give the account a random password strong enough for an admin and return it.
+ * 10 characters from a 64-character set (capitals, lower case, digits and 8 punctuation marks, no look-alikes), all four kinds
+ * present: about 59 bits, roughly 90 years on average for an attacker who stole the hash and tries a hundred million guesses a second.
+ */
+function randomAdminPass($a) {
+  $abc = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!#$%*+=?';
+  do {
+    for ($pass = '', $i = 0; $i < 10; $i++) $pass .= $abc[random_int(0, strlen($abc) - 1)];
+  } while (!u\strongPass($pass, u\pwAvoid($a)));
+  $a->update(['pass' => $pass]);
+  return $pass;
+}
+
+/**
+ * Give the account a random password and email it. Test, dev and staging send no email, and test and dev show theirs to anyone
+ * (Show email), so there the password goes in a file only the site's own user can read.
+ */
+function tellNewPass($a) {
+  global $testNoMail;
+  $body = t('%name has a new password on %site: %pass', ['name' => $a->fullName, 'site' => BASE_URL, 'pass' => randomAdminPass($a)]);
+  if (test() ? nn($testNoMail) : !(isPRODUCTION or isDEMO)) {
+    $mask = umask(077);
+    file_put_contents(ADMIN_PASS_FLNM, "$body\n");
+    umask($mask);
+    return chmod(ADMIN_PASS_FLNM, 0600);
+  }
+  return r\rMail('', [ADMIN_PASS_EMAIL => t('Admin')], ray('noFrame subject body', TRUE, t('New admin password'), $body));
+}
+
+/**
+ * Return the password and card code for Abe One, the standard test administrator. The server's own config may give either.
+ * Otherwise a developer's machine uses the published ones. An online server must not, since anyone can read them: there the
+ * card code is random and the password is left out, for tellNewPass() to set.
+ */
+function adminLogin($cardCode) {
+  global $testAdminLogin; // (tests only) as the config would give them
+  [$pass, $code] = test() ? ($testAdminLogin ?: ['', '']) : [TEST_ADMIN_PASS, TEST_ADMIN_CARD_CODE];
+  $local = (mayReset() and !(test() and nn($GLOBALS['testDemo'])));
+  return ['cardCode' => $code ?: ($local ? $cardCode : r\cardCode())] + (($pass or $local) ? ['pass' => $pass ?: 'k'] : []);
 }
 
 /**
@@ -99,6 +146,7 @@ function setupBasicAccounts($withEIN = TRUE) {
  * @param bool $print: if true show corresponding objects for mocking in the app
  * Abe is the administrator. Bea manages Citre. Flo manages Gisette, which is fiscally sponsored. Each company has just that one relation.
  * Individuals: Abe, Bea, Dee, Eli, Flo, Hal, Ida (password k). Companies: Citre, Gisette.
+ * Except on a developer's own machine, Abe gets a password and card code nobody can read here (see adminLogin).
  */
 function makeTestAccounts($print = FALSE) {
   global $mya, $channel;
@@ -141,6 +189,10 @@ function makeTestAccounts($print = FALSE) {
     $state = r\stateNum($state);
     $info = $info0 + compact(ray('uid fullName name flags cardCode emailCode email phone federalId postalAddr address city state zip'));
     if (!$co) $info['pass'] = 'k';
+    if ($id == 'a') {
+      unset($info['pass']);
+      $info = ($login = adminLogin($cardCode)) + $info;
+    }
 
     if ($a = a($uid)) $a->update($info); else $a = new r\Acct($info);
     if (!$a->co) a\photoFromFile($a);
@@ -183,6 +235,7 @@ function makeTestAccounts($print = FALSE) {
     if ($id == 'a') { // Abe is the test administrator, with every permission except the very secure ones
       $a->setBit('admin');
       $a->setAdminBits(array_diff(ray(A_LIST), ray(A_VLIST)));
+      if (!isset($login['pass'])) tellNewPass($a);
     }
   }
   
@@ -200,39 +253,19 @@ function testAcctLine($key, $info) { // used only by makeTestAccounts() - DO NOT
 }
 
 /**
- * Assign the given account a new id (or delete it).
- * @param int $oldUid: record ID of the account to change or delete
- * @param int $newUid: the new record ID to give the account (defaults to next available)
- * @param assoc $variant: one of the following values:
- *   change: change the uid
- *   unusable: mark the old account record ID as unusuable
- *   delete: delete the account rather than giving it a new ID (called by a\deleteAccount)
- *   undelete: reverse an account deletion
- *   merge: change references to the old account ID but instead of changing the uid of the account itself, delete the account
- * @return TRUE if successful else NULL
+ * Return every table:field holding an account ID, with :D if its rows may be deleted with the account (see changeUid).
  */
- 
-const ONE_MERGE = 'admins u_company u_photo r_ratings u_shout';
-
-function deleteUid($oldUid) {return a\changeUid($oldUid, 0, 'delete');}
-function unDeleteUid($oldUid) {return a\changeUid($oldUid, 0, 'undelete');}
-
-function changeUid($oldUid, $newUid = 0, $variant = 'change') {
-  global $mya;
-  foreach (ray('change unusable delete undelete merge') as $k) {
-    if ($$k = ($variant == $k)) $gotVariant = TRUE;
-  }
-  if (!nn($gotVariant)) return err(t('"%variant" is not a legal variant for changeUid.', compact('variant')));
-
-  if ($unusable or $merge) $change = TRUE;
-  
-  if (is_object($oldUid)) $oldUid = $oldUid->id;
-  foreach (ray('oldUid newUid') as $k) if (!is_numeric($$k)) return err(t('bad account ID "%k"', 'k', $$k));
-  
-  $subs = array( // all cg tables are listed, to be sure we don't leave any out (D=deletable)
+function uidTables() {
+  return [ // all cg tables are listed, to be sure we don't leave any out (D=deletable)
     // messages
     'admins:uid:D',
+    'app_codes:uid:D',
+    'app_codes:account:D',
+    'app_migrations:uid:D',
+    'app_migrations:account:D',
+    'app_tokens:uid:D',
     'device_trust:uid:D',
+    'signin_codes:uid:D',
     'changes:rid:D', // sometimes rid is a uid
     'changes:changedBy:D',
     'grants:uid',
@@ -313,7 +346,62 @@ function changeUid($oldUid, $newUid = 0, $variant = 'change') {
     'users:uid:D',
     'users:helper',
     'users:community',
-  );
+  ];
+}
+
+/**
+ * Return the SQL criteria for an account's rows in a table:field of uidTables() (the account ID is :oldUid).
+ */
+function uidWhere($table, $field) {
+  $where = "`$field`=:oldUid";
+  if (in($table, 'tx_rules tx_timed') and in($field, 'payer payee')) $where .= " AND `{$field}Type`=:REF_ACCOUNT";
+  if ($table == 'changes' and $field == 'rid') $where .= " AND `table`='users'";
+  return $where;
+}
+
+/**
+ * Return the first table:field with records that keep the account from being deleted (transactions and the like), or '' if it can be.
+ * deleteUid clears users:jid and users:helper itself, so those do not count.
+ */
+function deleteBlocker($uid) {
+  foreach (uidTables() as $one) {
+    list ($table, $field, $deletable) = explode(':', $one . '::');
+    if (!$deletable and !in("$table:$field", 'users:jid users:helper people:uid') and db\exists($table, uidWhere($table, $field), ['oldUid' => $uid])) return "$table:$field";
+  }
+  return '';
+}
+
+/**
+ * Assign the given account a new id (or delete it).
+ * @param int $oldUid: record ID of the account to change or delete
+ * @param int $newUid: the new record ID to give the account (defaults to next available)
+ * @param assoc $variant: one of the following values:
+ *   change: change the uid
+ *   unusable: mark the old account record ID as unusuable
+ *   delete: delete the account rather than giving it a new ID (called by a\deleteAccount)
+ *   undelete: reverse an account deletion
+ *   merge: change references to the old account ID but instead of changing the uid of the account itself, delete the account
+ * @return TRUE if successful else NULL
+ */
+ 
+const ONE_MERGE = 'admins u_company u_photo r_ratings u_shout';
+
+function deleteUid($oldUid) {return a\changeUid($oldUid, 0, 'delete');}
+function unDeleteUid($oldUid) {return a\changeUid($oldUid, 0, 'undelete');}
+
+function changeUid($oldUid, $newUid = 0, $variant = 'change') {
+  global $mya;
+  foreach (ray('change unusable delete undelete merge') as $k) {
+    if ($$k = ($variant == $k)) $gotVariant = TRUE;
+  }
+  if (!nn($gotVariant)) return err(t('"%variant" is not a legal variant for changeUid.', compact('variant')));
+
+  if ($unusable or $merge) $change = TRUE;
+  
+  if (is_object($oldUid)) $oldUid = $oldUid->id;
+  foreach (ray('oldUid newUid') as $k) if (!is_numeric($$k)) return err(t('bad account ID "%k"', 'k', $$k));
+  
+  $subs = uidTables();
   
   flog(t('Calling changeUid variant "%variant" for oldUid %oldUid.', compact(ray('variant oldUid'))));
 
@@ -367,9 +455,7 @@ function changeUid($oldUid, $newUid = 0, $variant = 'change') {
     list ($table, $field, $deletable) = explode(':', $one . '::'); // if deleting and not deletable, set to empty
     if ($delCtty and $table == 'users') continue; // for ctty deletion, skip users (already done)
     flog(t('%table: %field', compact(ray('table field'))));
-    $where = "`$field`=:oldUid";
-    if (in($table, 'tx_rules tx_timed') and in($field, 'payer payee')) $where .= " AND `{$field}Type`=:REF_ACCOUNT";
-    if ($table == 'changes' and $field == 'rid') $where .= " AND `table`='users'";
+    $where = uidWhere($table, $field);
     
     if ($delete) {
       if ($deletable) {
@@ -561,6 +647,7 @@ function ssnShow($a) {
   
   $ssnData = $a->ssnCheck();
   if (!is_array($ssnData)) return "<p class=\"loud\">$ssnData</p>";
+  if ($check = nni($ssnData, 'stripe')) return stripeShow($a, (object) $check, nni($ssnData, SSN_ERR_INDEX)) . irsShow($ssnData);
   
   $d = nni($ssnData, 'searchResults') ?: []; // [] for admin without vKeyE
   if ($err = nni($ssnData, SSN_ERR_INDEX)) $rows[] = ["<b class=\"err\">ERROR</b>", $err, '', '', ''];
@@ -586,13 +673,54 @@ function ssnShow($a) {
     $lines .= "<tr><th>$head</th><td>$name</td><td>$dob</td><td>$address</td><td>$county</td></tr>\n";
   }
   
+  $irs = irsShow($ssnData); // an IRS answer for a member checked before Stripe: shown with the old lookup, not instead of it
   return <<< EOF
     <table>
     <tr><th>SSN CHECK</th><th>Name</th><th>BDate</th><th>Address</th><th>County</th></tr>
     $lines
     </table>
+    $irs
 EOF;
 } 
+
+/**
+ * Show the IRS's TIN Matching answer for the member's name and SSN (ssnData['irs']: code, at, name, how), if any.
+ */
+function irsShow($ssnData) {
+  if (!is_array($irs = nni($ssnData, 'irs'))) return '';
+  $codes = explode(',', t('match,SSN missing or not 9 digits,SSN not issued,name and SSN do not match,invalid request,duplicate request,match,matched an EIN only,match'));
+  $code = (int) nni($irs, 'code');
+  $what = htmlspecialchars(nni($codes, $code) ?: '?') . " ($code)";
+  if (!in($code, [0, 6, 8])) $what = "<b class=\"err\">$what</b>";
+  $name = htmlspecialchars((string) nni($irs, 'name'));
+  return "<table><tr><th>IRS TIN MATCH</th><td>$what</td><td>$name</td><td>" . fmtDt(nni($irs, 'at')) . '</td><td>' . htmlspecialchars((string) nni($irs, 'how')) . "</td></tr></table>\n";
+}
+
+/**
+ * Show the cgpay app's Stripe Identity check (ssnData['stripe']: id, status, at, name, dob, code), next to the data the
+ * member gave, with a link to the verification session in Stripe's Dashboard.
+ */
+function stripeShow($a, $check, $err) {
+  $h = function ($s) {return htmlspecialchars((string) $s);};
+  $mode = u\starts(STRIPE_PUBLIC, 'pk_test') ? 'test/' : '';
+  $id = $h(nn($check->id));
+  $link = "<a href=\"https://dashboard.stripe.com/{$mode}identity/verification-sessions/$id\" target=\"_blank\">$id</a>";
+  $name = $h($a->fullName) . ($a->legalName == $a->fullName ? '' : '<br>' . $h($a->legalName));
+  $rows = [
+    [t('Data Given'), $name, fmtDt(is_numeric($a->dob) ? $a->dob : 0), ''], // is_numeric check for admin without vKeyE
+    [t('Stripe'), $h(nn($check->name)), nn($check->dob) ? fmtDt(strtotime($check->dob)) : '', $h(nn($check->status)) . ' ' . fmtDt(nn($check->at)) . "<br>$link"],
+  ];
+  if ($err) $rows[] = ['<b class="err">ERROR</b>', $h($err), '', $h(nn($check->code))];
+
+  $lines = '';
+  foreach ($rows as list ($head, $name, $dob, $status)) $lines .= "<tr><th>$head</th><td>$name</td><td>$dob</td><td>$status</td></tr>\n";
+  return <<< EOF
+    <table>
+    <tr><th>SSN CHECK</th><th>Name</th><th>BDate</th><th>Stripe check</th></tr>
+    $lines
+    </table>
+EOF;
+}
 
 /**
  * Redo all the stats

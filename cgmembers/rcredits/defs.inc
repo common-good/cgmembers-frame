@@ -28,17 +28,23 @@ const PW_COMMON = 'password passw0rd p4ssword passwd pass1234 letmein welcome ad
 const PW_MIN_SCORE_ADMIN = 5.42; // for an administrator: 10 characters with all four kinds (or 17 with three kinds)
 const TEST_ANON = FALSE; // set this to TRUE (in development) to test a\anonymize() -- then start by recreating the db
 $configFlnm = TEST_ANON ? (R_ROOT . '/misc/config-models/config-anon.json') : (SHARED_DIR . '/config/config.json');
-$configRay = (array) json_decode(iconv('ISO-8859-1', 'UTF-8', file_get_contents($configFlnm)));
+/**/ if (is_string($configRay = configRead($configFlnm, SHARED_DIR . '/config-local.json'))) die($configRay);
 
 /**/ if (!$stage = config('stage')) die('There is no valid config file ' . $configFlnm);
 /**/  if (!in_array($stage, explode(' ', 'test dev staging demo main'))) die('Invalid value for stage in configuration file.');
 define('isDEV', $stage == 'test' or $stage == 'dev'); // (used in settings file and elsewhere)
 define('isDEMO', $stage == 'demo');
+define('STAGE', $stage);
 define('isSTAGE', $stage == 'staging');
 define('isPRODUCTION', $stage == 'main'); // this includes beta, which symlinks main's config.json
+define('REAL_CARDS', !isDEMO); // every server but demo shows real (RC2.ME) cards, so the store app takes a test card as "switch to demo"
 define('isLOCAL', in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1']) and in_array($_SERVER['HTTP_HOST'] ?? '', ['localhost', '127.0.0.1']) and empty($_SERVER['HTTP_X_FORWARDED_FOR'])); // a developer's own machine, never an online server
+define('SERVER_ENV', preg_match('#^/home/(test|dev|staging|demo|main|beta)/cg/#', R_ROOT, $m) ? $m[1] : ''); // which online env this code is installed as, by its folder ('' on a developer's machine)
+define('LOCAL_DB', localDb(STAGE, SERVER_ENV, $_SERVER)); // only a developer's own database may be wiped
+define('KEEPS_EMAIL', keepsEmail(STAGE, SERVER_ENV)); // test and dev keep their email for Show email instead of sending it
 
-define('SOCKET_PORT', (int) config('appSocketPort', 8081)); // app websocket port (environments that share a server need different ones)
+define('SOCKET_PORT', (int) config('appSocketPort', 8081)); // switchboard's public TLS port, which installed legacy apps reach directly; 0 = none (envs that share a server need different ones)
+define('SOCKET_LOCAL_PORT', (int) config('appSocketLocalPort', 0)); // switchboard's plain port on 127.0.0.1, behind nginx's wss://<host>/app-socket; 0 = none
 const US_COUNTRY_ID = 1228; // United States (used in settings file and elsewhere)
 const CA_COUNTRY_ID = 1039; // Canada
 require_once __DIR__ . '/cg-settings.inc'; // custom settings for this community's CG server
@@ -70,7 +76,6 @@ define('GEOCODE_KEY', config('geocodeKey'));
 define('BASE_URL', $base_url);
 define('LOCAL_URL', config('localUrl', $base_url));
 define('PROMO_URL', config('promoUrl'));
-define('CO_API_URL', config('coApiUrl'));
 define('CGF_EMAIL', config('cgfEmail'));
 define('CG_SMTP_SERVER', config('cgSmtpServer', 'smtp.gmail.com'));
 define('CG_SMTP_TLS', config('cgSmtpTls', 'tls'));
@@ -80,18 +85,18 @@ define('CG_SMTP_PASS', config('cgSmtpPass'));
 define('PRIVATE_KEY', config('privk'));
 define('DKIM_PRIVATE', PRIVATE_KEY);
 define('R_INVITE_KEY', basename(strstr($requestUri, '?', TRUE)) == 'tests' ? TEST_INVITE_KEY : config('inviteKey'));
-define('R_SSN_USER', config('ssnUser'));
-define('R_SSN_PASS', config('ssnPass'));
-define('R_SSN_REQUEST', config('ssnRequest'));
 define('POSTMARK_KEY', config('postmarkKey'));
 define('STRIPE_PUBLIC', config('stripePublic'));
 define('STRIPE_SECRET', config('stripeSecret'));
 define('QBO_CREDS', config('qboCreds'));
 define('CLICKUP_CREDS', config('clickupCreds'));
 define('CGPAY_SSO_SECRET', config('cgpaySsoSecret', '')); // shared secret for the SvelteKit cgpay POC /cgpay/sso handoff; empty disables the endpoint
-define('CGPAY_URL', config('cgpayUrl', '')); // SvelteKit POC dashboard URL — if set, /dashboard redirects there so the new dashboard becomes the canonical landing place
+define('CGPAY_URL', rtrim(config('cgpayUrl', ''), '/')); // SvelteKit POC dashboard URL — if set, /dashboard redirects there so the new dashboard becomes the canonical landing place
 define('TURNSTILE_SECRET', config('turnstileSecret', '')); // Cloudflare Turnstile server-side secret used by /cgpay-signup to verify the captcha token; empty disables verification (fail-open for dev)
 define('TURNSTILE_SITEKEY', config('turnstileSitekey', '')); // Cloudflare Turnstile client-side sitekey; informational on PHP since the widget runs on node, but kept with the secret so both live in one place
+
+define('TEST_ADMIN_PASS', config('testAdminPass', '')); // the standard test administrator's own password and card code on this server (see a\makeTestAccounts)
+define('TEST_ADMIN_CARD_CODE', config('testAdminCardCode', ''));
 
 $configRay = (array) config('db'); // now look at just the database config array
 foreach (explode(' ', 'name driver host port user pass salt word encryption') as $k) ${"db_$k"} = config($k);
@@ -180,6 +185,7 @@ const SLOGANS = 'for truth and justice,for community power,for community democra
 define('R_LAUNCH', strtotime('12/15/2013')); // original launch date
 const EMAIL_DOMAIN = CG_DOMAIN; // replace this with CG_DOMAIN when ready
 const SYS_EMAIL = 'system@' . EMAIL_DOMAIN; // old address so we don't get marked as spam (later at REGION_DOMAIN)
+const SUPPORT_EMAIL = 'support@' . EMAIL_DOMAIN; // replies to automatic emails go here
 const BOUNCE_EMAIL = 'bounce@' . EMAIL_DOMAIN; // old address so we don't get marked as spam (later at REGION_DOMAIN)
 const APP_URL = 'cg4.us/pay';
 const APP_SOCKET_URL = R_ROOT . '/rcron/app-socket.php';
@@ -211,11 +217,11 @@ const US = '<span class="us">us</span>';
 const SUBMENUS = 'community invest history co settings sadmin';
 
 /// const GAME_COMPANIES = '.,.,.,.,Gift Shop,Religious Institution,For Rent,Empty,Vacant Lot,Land,Cinema,Printing & Office Supply,Car Repair,Health Club/Gym,Restaurant,Hardware & Supply,Grocer,Farm,Food Processing,Department Store,Electric Company,Oil Company,Town Government,Community College,Hospital';
-const UID_FLDS = 'uid jid inviter invitee person proxy helper payer payee fromId from to partner myid reid main agent other ctty voter account clubid actorId actorAgentId agentUid payerId payeeId coid proposedBy company ctty sponsor community qid agentQid cgId payerId payeeId customer coId uid1 uid2 agt1 agt2 fromUid toUid identifier changedBy'; // used only for displaying
+const UID_FLDS = 'uid jid inviter invitee person proxy helper payer payee fromId from to partner myid reid main agent other ctty voter account clubid actorId actorAgentId agentUid payerId payeeId coid proposedBy company ctty sponsor community qid agentQid cgId payerId payeeId customer coId uid1 uid2 agt1 agt2 fromUid toUid identifier changedBy lockedTo unlockedBy onlyAcct actFor'; // used only for displaying
 const ITEM_FLDS = 'special title subtext midtext midtext1 midtext2 midtext3 posttext buttons continue list back'; // names of common fields that are wrapped automatically in w\item()
 const R_DATE_FLDS = 'time start end start created completed deposit sent invited giftDate signed login access joined yesterday dob founded when sold deleted now received documented'; // date field names for testing and administrative display
 const CO_FLDS = 'coType website logo description shortDesc selling coFlags gross zips employees payrollStart payrollEnd staleNudge contact contactTitle mission activities checksIn checksOut founded target targetStart giftThanks'; // account fields stored in u_company (can't use DOB as company founding date because DOB is Vsecure)
-const DATA_FLDS = 'legalName shortName newAccount by calling wants giftPot giftCoupons notifyNowBy signupCo stepsDone stepsLeft task achMin pinThreshold lastiCode tenure moves mediaConx getAppData appData snap fundBy isSavings idVerifiedBy partnerInfo otherAssets otherLiabilities fyEnd iintent wentNeg lastBounce lastDup'; // fields stored in the account's "data" array field (serialized) -- UNUSED: stepsDone
+const DATA_FLDS = 'legalName shortName newAccount by calling wants giftPot giftCoupons notifyNowBy signupCo stepsDone stepsLeft task achMin pinThreshold lastiCode tenure moves mediaConx getAppData appData snap fundBy isSavings idVerifiedBy partnerInfo otherAssets otherLiabilities fyEnd iintent wentNeg lastBounce lastDup closing zapped'; // fields stored in the account's "data" array field (serialized) -- UNUSED: stepsDone
 const MASTER_NUMERIC_FLDS = 'minimum achMin savingsAdd saveWeekly';
 const MASTER_FLDS = MASTER_NUMERIC_FLDS . ' hasBank bankAccount last4bank fundBy isSavings refill draws wentNeg lastBounce'; // only in master, for joint accounts
 const R_MONEY_FLDS = 'balance rewards floor giftPot committed'; // financial amount fields in account record
@@ -261,6 +267,7 @@ const DOLLAR_POOL = 1; // uid of dollar pool account
 const AGGREGATE_MIN = 1; // minimum number of members to show aggregate data
 
 const UID_SUPER = 1; // uid of superAdmin account
+const PHP_WINDOW_QID = 'NEWAAA'; // the only account that gets the PHP window on beta (see phpWindowOk)
 const UID_PLACEHOLDER1 = 2; // uid of first placeholder
 const UID_PLACEHOLDER2 = 3; // uid of second placeholder
 const UID_REGULARS = 128; // Recurring Donations
@@ -275,6 +282,10 @@ const EXTERNAL_UIDS = [UID_OUTER, UID_BANK]; // omit these when totaling balance
 const PARTNER_PROJECT = "name IN ('cooperativeenergyfutures')"; // for Project Totals By Category query
 const CANONIC = 'BETWEEN 0 AND ' . UID_CANON9; // see definition of BUCKET_UIDS in bootstrap.inc
 define('STEPUP_PURPOSE', t('donation'));
+const STATEMENT_GIFT = 'donation for printed statements'; // purpose of the monthly gift that covers an account's paper statements: tells it from the member's other gifts to CG, so not translated
+const PAPER_NOT = 1; // choices for an account that asks for printed statements: electronic after all,
+const PAPER_DONATE = 2; // printed, with a monthly donation for the cost,
+const PAPER_FREE = 3; // or printed at no charge
 define('STORE_CREDIT', t('store credit'));
 
 const R_TEMP_NAME_PREFIX = 'unknown ';
@@ -359,7 +370,7 @@ const X_TOOMANY = 429; // too many requests (DOS or too many failed password att
 const DEVICE_MAXLEN = 50; // enough to uniquely identify the device (codes are typically 350-ish)
 
 // card format
-const QR_DOMS = 'RC4.ME RC2.ME'; // domains that redirect to demo and production servers, respectively (for QR codes)
+const QR_DOMS = 'RC4.ME RC2.ME'; // domains that redirect to demo and production servers, respectively (for QR codes); keep this order: code picks one with ray(QR_DOMS)[(int) REAL_CARDS]
 const CODE_LEN_MIN = 11; // some old cards have codes this short
 const CODE_LEN_MAX = 64; // head off db errors
 const REGION_LENS = '112233344'; // field lengths implied by format character divided by 4
@@ -469,6 +480,7 @@ const R_EMAIL_FRAME = 'email-frame';
 
 const MSG_DIR = SHARED_DIR . '/msgs';
 const LOG_DIR = SHARED_DIR . '/cgLogs/'; // where to store log files
+const ADMIN_PASS_FLNM = LOG_DIR . 'admin-password.txt'; // a new server's admin password, where the server sends no email
 define('SQL_LOG', LOG_DIR . date('Ym') . '.logsql');
 //const R_PROOF_DIR = '/proofs/'; UNUSED
 const R_PICTURE_DIR = SHARED_DIR . '/cgPhotoTemp/';
@@ -515,7 +527,7 @@ const CO_PRIVATE = 13; // company is not to be listed publicly (on promo site, e
 const CO_ATM = 14; // can trade cg credit for cash, even if balance is less than floor
 
 const CO_FAST = 29; // (deprecated as of app v 2.16) fast checkout -- never ask for photo Id (set by cAdmin)
-const CO_TIP = 30; // ask customer what percent tip to add (deprecated -- remove once most companies, including Mesa Verde, switch to new app, v4.2 and up)
+const CO_TIP = 30; // the store app offers the customer a tip after each charge
 const CO_FLAGS = 'sellCG,flip,sponsored,ourOwn,,,,,,,,,ccOk,private,atm,,,,,,,,,,,,,,,fast,tip';
 
 const APP_CANS = 15; // company permission bits when signed OUT: bits 15-21 (remove this and related features once no companies are using our Android app)
@@ -548,14 +560,15 @@ const FUNDBY_CASH = 2; // buy with cash at a participating business
 // Membership steps (DO NOT CHANGE S_ALL -- each item represents a bit in the steps field)
 const S_ALL = 'signup:signup, verifyemail, verifyid, ssn, fund, contact, agree:community/agreement, donate:community/donate, invite:community/invite, proxies, preferences, company, photo, discount:community/discount, backing, stepup:community/stepup, crumbs:community/crumbs, work, partnersteptwo, partnerend, food, wantsPrint, printed'; // where to go to complete each step (unordered) -- add new steps to the end (or reuse an unused step)
 const S_ONESTEP = 1 + 64; // "only the signup and agreement steps have been done" (just the first page) -- items/bits 0 and 6 in S_ALL
-const S_PERSON = 'signup agree verifyid photo contact preferences donate fund verifyemail';
-const S_CARD = S_PERSON;
+const S_PERSON = 'signup agree verifyid contact preferences donate fund verifyemail'; // photo comes after activation, when the member wants a card or QR code
+const S_CARD = S_PERSON . ' photo';
 const S_APP = 'signup agree verifyid photo contact preferences verifyemail'; // donate and fund didn't use to be required, so don't require them now for app use
-const S_CO = 'signup fund contact backing photo donate company crumbs verifyemail';
-const S_COAPP = 'signup contact photo company verifyemail';
+const S_CO = 'signup fund contact donate company verifyemail'; // photo (logo), backing and crumbs come after activation, asked for on the dashboard
+const S_COAPP = 'signup contact company verifyemail'; // no logo needed: S_CO leaves it for after activation
 const S_SELL = S_CARD . ' ssn crumbs'; // keep this for when an individual member goes over the limit for not filing 1099K
 const S_VOTE = S_CARD . ' backing work invite proxies'; // add comment
-const S_PARTNER = 'signup fund partnersteptwo partnerend';
+const S_PARTNER = 'signup fund'; // partner signup is gone; an account begun that way finishes with these
+const S_DROPPED = 'partnersteptwo partnerend'; // steps no page offers any more
 
 const S_FU_TASKS = 'card vote co'; // followup tasks for members
 const S_PTASKS = 'person card sell vote partner';
@@ -758,7 +771,7 @@ const TX_BANK = 99; // used only internally, to mark bank transfers
 
 const TX_DEFAULT_PERIOD = 90; // number of days to show in transaction history, by default
 const TX_DEFAULT_INV_PERIOD = -2; // number of days to show in invoice history, by default (all of them)
-const APP_REVERSE_WINDOW = 120; // seconds before you're not allowed in the app to reverse a refund or payment with only implicit agreement of the original payee
+const UNDO_WINDOW = 15 * MIN_SECS; // seconds a payment can be reversed at once (when the payee's balance covers it); after that, undoing it asks the payee for a refund. The store app's UNDO_MS must match.
 const DON_REVERSE_WINDOW = MONTH_SECS; // seconds before you're not allowed to reverse a recurring donation to CG
 
 const MIN_TX_ROWS = 3; // minimum number of transaction lines to show
@@ -820,18 +833,15 @@ $GLOBALS['emailSubjects'] = array(
   'purchase-report' => t('You received a guest payment'),
   'purchase-thanks-nonmember' => t('Your purchase is complete'),
   'nonmember' => t('%PROJECT invitation followup'),
-  'partner-signup' => t('new solar subscription'),
-  'partner-contract' => t('Continue your Community Solar sign-up'),
-  'partner-end' => t('Your Community Solar sign-up is complete'),
-  'partner-solar1end' => t('Your Community Solar sign-up is complete'),
-  'partner-report' => t('Solar Signup COMPLETE'),
-  'partner-solar1report' => t('Solar Signup COMPLETE'),
   'verify' => t('NEXT STEP: Verify your email address.'),
   'verify-cgpay' => t('NEXT STEP: Verify your email address.'), // cgpay signup flow (/cgpay/signup) -- links at the node /signup/verify page instead of the legacy PHP form
   'verify-co' => t('NEXT STEP: Verify your company email address.'),
 //  'verify-trial' => t('NEXT STEP: Verify your company email address.'),
   'password-reset' => t('New PASSWORD'),
   'reset-code' => t('Your password reset code'),
+  'close-link' => t('Close your %PROJECT account'),
+  'acct-closed' => t('Your %PROJECT account is closed'),
+  'acct-deleted' => t('Your %PROJECT account is deleted'),
   'password-changed' => t('Your password was changed'),
   'tell-staff' => t('STAFF ALERT: %topic'),
   'notices' => t('Notices for %qid %todayDesc'),
@@ -839,6 +849,7 @@ $GLOBALS['emailSubjects'] = array(
   'annual-gift' => t('your chosen annual gift to %PROJECT'),
   'renew-backing' => t('your %PROJECT backing is ready to renew'),
   'confirm-signin' => t('Your One-time Passcode'),
+  'legacy-use' => t('Old CGPay apps: %total devices in the last 30 days'),
   'confirm-post' => t('Confirm your post to Offers & Needs'),
   'confirm-message' => t('Confirm your message'),
   'post-message' => t('Response to your Offers & Needs post'),
@@ -887,6 +898,42 @@ if (basename('http://localhost/cg/cgmembers/tests') == 'tests') {
   }
   $specialSubs["%can_none"] = $GLOBALS['share permissions'][0];
   $specialSubs['%chk'] = '&#10004;';
+}
+
+/**
+ * Return whether the database is a developer's own, so the tests and "REMOVE test data" may wipe it.
+ * A developer's machine has the same stage as test or dev, so the stage alone cannot tell. All of these must agree: the stage
+ * is test or dev, the code is not in a folder an online server is installed in (SERVER_ENV), and the request comes from the
+ * machine itself, for localhost (on any port) and not through a proxy. So never from the command line (cron).
+ */
+function localDb($stage, $env, $server) {
+  $host = preg_replace('/:\d+$/', '', $server['HTTP_HOST'] ?? '');
+  return (in_array($stage, ['test', 'dev']) and $env === '' and in_array($server['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'])
+    and in_array($host, ['localhost', '127.0.0.1']) and empty($server['HTTP_X_FORWARDED_FOR']));
+}
+
+/**
+ * Return whether a server keeps its email (see cg-kept-email.inc) instead of sending it: only test, dev and developers' own machines.
+ * Both the stage in the config and the folder the site is installed in (SERVER_ENV) must allow it, so no setting makes
+ * another server keep or show email.
+ */
+function keepsEmail($stage, $env) {return in_array($stage, ['test', 'dev']) and in_array($env, ['', 'test', 'dev']);}
+
+/**
+ * Return the configuration in file $flnm, with each top-level key in the optional file $localFlnm replacing the same key.
+ * The local file lets one server differ from another that shares its config.json (beta shares main's, but keeps its own
+ * config-local.json in its own shared folder, which each deploy links into the release). It may not change the stage,
+ * which decides isPRODUCTION and the other stage switches (beta runs on production data, so it stays a production stage).
+ * Returns the configuration array, or a message saying what is wrong with the local file.
+ */
+function configRead($flnm, $localFlnm = '') {
+  $read = function ($f) {return json_decode(iconv('ISO-8859-1', 'UTF-8', file_get_contents($f)));};
+  $res = (array) $read($flnm);
+  if (!$localFlnm or !file_exists($localFlnm)) return $res;
+  if (!is_readable($localFlnm)) return 'The local config file cannot be read: ' . $localFlnm;
+  if (!is_object($local = $read($localFlnm))) return 'The local config file is not valid JSON: ' . $localFlnm;
+  if (property_exists($local, 'stage')) return 'The local config file may not change the stage: ' . $localFlnm;
+  return array_replace($res, (array) $local);
 }
 
 /**

@@ -496,7 +496,7 @@ function formPosts_submit($form, &$sta) {
     if (!$end) $info['end'] = NULL; // this has to be here, not in validate
     foreach (ray('type item details cat pid') as $k) if (!$$k) $err = $k;
     if ($err) {
-      r\tellAdmin('post save error: ' . $err, $input);
+      r\tellTech('post save error: ' . $err, $input);
       return go(POSTPAGE, t('Apologies. There was an error saving your post. Our tech crew is looking into it.'), 'err');
     }
     
@@ -521,7 +521,7 @@ function formPosts_submit($form, &$sta) {
     $sender = $pid;
     foreach (ray(MESSAGE_FLDS) as $k) if (!$$k) $err = $k;
     if ($err) {
-      r\tellAdmin('msg save error', $input);
+      r\tellTech('msg save error', $input);
       return go(POSTPAGE, t('Apologies. There was an error creating your message. Our tech crew is looking into it.'), 'err');
     }
     $id = db\insert('messages', compact(ray('sender created confirmed')) + $info, 'id');
@@ -576,7 +576,7 @@ function oldEmailLink($pid) {
     list ($thing, $idSub) = ['message', compact('id')];
     extract(db\get('type, item', 'posts', compact('postid')));
   } else {
-    r\tellAdmin(t('Cannot send old email about people pid=') . $pid);
+    r\tellTech(t('Cannot send old email about people pid=') . $pid);
     return softErr(t('There is an unusual problem with your data. An administrator is looking into it. We apologize for the inconvenience. Your post or message did not succeed.'));
   }
   emailLink($thing, $idSub, $created, $type, $item, $pid);

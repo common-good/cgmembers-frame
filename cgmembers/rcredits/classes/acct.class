@@ -13,7 +13,6 @@ use CG\Testing as t;
  * %PROJECT Account class
  */
 
-define('SSN_TIMEOUT_MSG', t('No data returned from ssnLookup'));
  
 class Acct {
   public $id; // the account's record id
@@ -538,7 +537,8 @@ class Acct {
     foreach (ray(PSECURE_FLDS) as $k) if (isset($info[$k])) $info[$k] = u\cry('P', $info[$k]);
     if (isset($info['pass'])) {
       if ($info['pass'] !== '') $info['pass'] = r\passHash($info['pass']);
-      db\del('device_trust', 'uid', $a->id); // a new password ends every browser's trust
+      db\q('UPDATE app_tokens SET trusted=0, revoked=IFNULL(revoked, :now) WHERE uid=:uid', ['now' => now(), 'uid' => $a->id]); // a new password signs the store app out everywhere and ends MFA trust
+      db\del('device_trust', 'uid', $a->id); // and ends every browser's trust
     }
     if (isset($info['dob']) and !$a->co) { // use new dob to adjust yob and underage flag
       $dob = $info['dob'] ?: ($a->yob ? strtotime("$a->yob-12-31 11:59:59pm") : ($a->created ?: now()));
@@ -991,6 +991,127 @@ EOF;
   }
 
   /**
+   * Say what closing the account at its member's request would do now, changing nothing (for the confirm screens). Return [outcome, subs]:
+   *   closed: already closed; waiting: closing waits for a draw from the bank; unpaid: approved payment requests not yet paid (pay or cancel them first);
+   *   onlymanager: the only manager of an open company (staff decide, so the company is not left with nobody);
+   *   delete: no records the law makes us keep (no transactions), so the account is deleted; close: balance zero;
+   *   refund: positive balance, sent to the bank; nobank: positive balance and no bank (connect one, or donate the rest to Common Good);
+   *   draw: negative balance, drawn from the bank, closing when the draw arrives; nobankneg: negative balance and no bank (connect one first).
+   * subs: balance (the account's own, once a joint account is split), unpaid (how many), last4 (the bank account's last digits, if any),
+   *   companies (the open companies only this account manages)
+   */
+  public function closeOutcome() {
+    $a = $this;
+    $balance = round(($a->jid and $a->jA->ok) ? $a->balance / 2 : $a->balance, 2);
+    $unpaid = db\count('tx_requests', 'payer=:id AND status=:TX_APPROVED', ['id' => $a->id]);
+    $last4 = $a->hasBank ? (string) $a->last4bank : ''; // not from bankAccount, which is encrypted once the account is activated
+    $soloSql = 'SELECT u.fullName FROM u_relations r JOIN users u ON u.uid=r.main WHERE r.other=:id AND r.permission>=:manage AND u.:IS_CO AND u.:IS_OK
+      AND NOT EXISTS (SELECT 1 FROM u_relations r2 WHERE r2.main=r.main AND r2.other<>:id AND r2.permission>=:manage)';
+    $companies = $a->co ? '' : join(', ', db\q($soloSql, ['id' => $a->id, 'manage' => r\perm(B_MANAGE)])->fetchCol());
+    $subs = compact(ray('balance unpaid last4 companies'));
+    $out = $a->closed ? 'closed' : ($a->closing ? 'waiting' : ($unpaid ? 'unpaid' : ($companies ? 'onlymanager'
+    : (($a->balance == 0 and !f('a.deleteBlocker', $a->id)) ? 'delete'
+    : ($balance == 0 ? 'close' : ($balance > 0 ? ($a->hasBank ? 'refund' : 'nobank') : ($a->hasBank ? 'draw' : 'nobankneg')))))));
+    return [$out, $subs];
+  }
+
+  /**
+   * Close the account at its member's request (Unsubscribe page, store app, close-account page), by closeOutcome()'s rules, and tell staff.
+   * A joint account is split first (the partner keeps an account of their own). Bank transfers still waiting to go out to the bank are canceled.
+   * @param string $why: the member's reason, for the account's notes
+   * @param string $choice: donate (no bank: give a positive balance to Common Good) or draw (the member confirmed the bank for a negative balance)
+   * @param mixed $alert: [topic, info] for the staff alert (default: "<name> asks to close the account (<qid>)"), or FALSE to tell nobody (demo)
+   * @return deleted, closed, drawing (the account closes when the draw arrives, see closeWhenFunded()), failed (the gift of the balance failed; staff are told), or closeOutcome()'s answer when nothing was done
+   */
+  public function close($why = '', $choice = '', $alert = []) {
+    $a = $this;
+    list ($out, $subs) = $a->closeOutcome();
+    list ($topic, $info) = ($alert ?: []) + [tr('%nm asks to close the account (%qid)', 'nm qid', $a->fullName, $a->mainQid), []];
+    $info += ray('why outcome', $why, $out) + $subs;
+    $tell = function ($more = []) use ($a, $alert, $topic, &$info) {if ($alert !== FALSE) r\tellCAdmin($topic, $more + $info, $a->id);};
+    if (in($out, 'closed waiting unpaid onlymanager nobankneg') or ($out == 'nobank' and $choice != 'donate') or ($out == 'draw' and $choice != 'draw')) {
+      $tell();
+      return $out;
+    }
+    $a->update('notes', r\stampNote($why === '' ? 'ZAP' : "ZAP \"$why\"") . $a->notes);
+
+    if ($out == 'delete') {
+      list ($to, $mailSubs) = [[$a->email => $a->fullName], ray('qid fullName', $a->mainQid, $a->fullName)];
+      $a->update('zapped', now()); // the daily purgeZapped erases the deleted copy 30 days from now
+      $tell();
+      if (f('a.deleteUid', $a->id)) {r\rMail('acct-deleted', $to, $mailSubs); return 'deleted';}
+      $a->update('zapped', 0);
+    }
+
+    include_once R_ROOT . '/forms/get.inc';
+    if ($xids = w\cancelTransfers($a, 'in')) $info['canceled'] = join(', ', $xids);
+    if ($a->jid) $a->unjoinAllBut();
+    $info['balance'] = $bal = round($a->balance, 2);
+    $done = '';
+    if ($bal > 0 and $a->hasBank) {
+      list ($info['xid']) = $a->bank(-$bal, t('to close the account'));
+      $done = tr('Its balance of %amt is on its way to your bank account.', 'amt', u\fmtAmt($bal));
+    } elseif ($bal > 0 and $choice == 'donate') {
+      $z = $a->payApproved(CGID, $bal, t('donation'), FOR_NONGOODS, ray('for button gift', 'donate', FALSE, TRUE));
+      if (!$z->ok) {$tell(['note' => t('the gift of the balance failed, so the account is still open') . ": $z->msg"]); return 'failed';}
+      $done = tr('Its balance of %amt was donated to %PROJECT. Thank you!', 'amt', u\fmtAmt($bal));
+    } elseif ($bal < 0 and $a->hasBank and $choice == 'draw') {
+      list ($info['xid'], $zot, $completed) = $a->bank(-$bal, t('to close the account'));
+      if (!$completed) {
+        $a->update('closing', now());
+        $tell(['note' => t('closes when the draw arrives; if it bounces, reverse it as usual: the closing stops')]);
+        return 'drawing';
+      }
+    }
+    if ($out == 'draw') $info['note'] = t('if this draw bounces, reverse it as usual: the account reopens');
+    if (round($a->balance, 2) != 0) $info['note'] = t('balance left in the closed account: settle it by hand');
+    if (w\transfersInProcess($a)) $info['note2'] = t('a bank transfer is still on its way: send any money that arrives back by hand');
+    $tell();
+    $a->closeNow($done);
+    return 'closed';
+  }
+
+  /**
+   * Finish closing an account whose closing waited for a draw from the bank (called when the draw arrives). A balance still negative waits for staff.
+   */
+  public function closeWhenFunded($xid = '') {
+    $a = $this;
+    $nm = "$a->fullName ($a->mainQid)";
+    if (round($a->balance, 2) < 0) return r\tellCAdmin(t('Closing waits: the draw arrived but the balance is still negative'), ray('who balance xid', $nm, $a->balance, $xid), $a->id);
+    $a->update('closing', 0);
+    if ($bal = round($a->balance, 2) and $a->hasBank) $a->bank(-$bal, t('to close the account'));
+    r\tellCAdmin(t('Account closed: the draw to bring it to zero arrived'), ray('who xid note', $nm, $xid, t('if this draw bounces, reverse it as usual: the account reopens')), $a->id);
+    $a->closeNow();
+  }
+
+  /**
+   * After staff reverse a bank transfer (a bounce): a closing that waited for the draw stops waiting, and a closed account
+   * left with a balance reopens, because a closed account must never keep a balance. Staff are told either way.
+   */
+  public function bounced($xid) {
+    $a = $this;
+    $info = ray('who balance xid', "$a->fullName ($a->mainQid)", $bal = round($a->balance, 2), $xid);
+    if ($a->closing) {
+      $a->update('closing', 0);
+      return r\tellCAdmin(t('Closing stopped: the draw to bring the account to zero was reversed'), $info, $a->id);
+    }
+    if (!$a->closed or $bal == 0) return;
+    $a->update('notes', r\stampNote('REOPENED (bank transfer reversed)') . $a->notes);
+    $a->setBit(B_OK, TRUE);
+    r\tellCAdmin(t('Account reopened: a bank transfer was reversed after it closed, leaving a balance'), $info, $a->id);
+  }
+
+  /**
+   * Close the account now: tell the member, sign the store app out of it, then turn it off (records stay; see closeOutcome()).
+   */
+  public function closeNow($done = '') {
+    $a = $this;
+    $a->tell('acct-closed', ray('qid fullName done', $a->mainQid, $a->fullName, $done));
+    db\q('UPDATE app_tokens SET revoked=IFNULL(revoked, :now) WHERE :id IN (uid, onlyAcct, lockedTo)', ['now' => now(), 'id' => $a->id]);
+    $a->setBit(B_OK, FALSE);
+  }
+
+  /**
    * De-activate the account for reasons of security or data integrity.
    * @param string $why: the reason for suspending (to tell member and staff)
    */
@@ -1016,6 +1137,7 @@ EOF;
   }
   
   public function cardCode() {return $this->noAgent() ? $this->cardCode : $this->agentA->cardCode2;} // check for agentCode to handle admin acting on behalf of person (as though proSe)
+  public function cardCodeIs($code) {return (string) $code !== '' and hash_equals((string) $this->cardCode(), (string) $code);} // strict and timing-safe: a loose compare takes "1e3" for "1000"
   
   private function noAgent() {return $this->proSe ?: ($this->admin and !r\relation(1, $this->id, $this->agentId));}
 
@@ -1057,11 +1179,6 @@ EOF;
         $a->setBit(B_MEMBER);
         $a->update('tickle', now());
       }
-    } elseif ($nextStep == 'partnerend' and count($a->stepsLeft) > 1) { // parnerend step should always be last
-      $stepsLeft = $a->stepsLeft;
-      unset($stepsLeft['partnerend']);
-      $stepsLeft[] = 'partnerend';
-      $a->update(compact('stepsLeft'));
     }
     return $nextStep;
   }
@@ -1088,7 +1205,7 @@ EOF;
     $a = $this;
     
     if (!$steps = isset($task) ? ray(r\taskSteps($task)) : $a->stepsLeft) return [];
-    $res = []; foreach ($steps as $k) if (!$a->stepIsDone($k)) $res[] = $k;
+    $res = []; foreach ($steps as $k) if (!$a->stepIsDone($k) and !in($k, S_DROPPED)) $res[] = $k;
     if (!isset($task)) $a->update('stepsLeft', $res);
     return $res;
   }
@@ -1122,15 +1239,13 @@ EOF;
         include_once R_ROOT . '/cg-activate.inc';
         r\activate($a, $a->helper ?: 0);
       }
-      $msg = u\joi('|', [$msg, 'success']);
-      if ($a->ok) { // account needs no approval (accounts needing approval get a persistent message on the dashboard)
-        $msg2 = $a->co ? 'co ok|pioneer thanks'
-        : ($task0 == 'person' ? 'member ok|join thanks'
-        : ($task0 == 'card' ? 'card ok'
-        : ($task0 == 'vote' ? 'voter ok|pioneer thanks' : '') ));
-        u\EXPECT($msg2, 'bad task');
+      $signup = ($a->co or $task0 == 'person');
+      $msg = u\joi('|', [$msg, $signup ? $a->signupDone() : 'success']);
+      if ($a->ok) { // account needs no approval
+        $msg2 = $task0 == 'card' ? 'card ok' : ($task0 == 'vote' ? 'voter ok|pioneer thanks' : '');
+        u\EXPECT($signup or $msg2, 'bad task');
 
-        $msg = u\joi('|', [$msg, $msg2]); // show on display, not on done
+        if (!$signup) $msg = u\joi('|', [$msg, $msg2]); // show on display, not on done
         $a->update('stepsLeft task', '', ''); // mark task complete
       }
     }
@@ -1138,6 +1253,21 @@ EOF;
     return '';
   }
 
+  /**
+   * Activate the companies this newly approved person manages that finished their setup steps while waiting for the person
+   * (company-first signup: a company is approved automatically only when its manager's account is).
+   */
+  public function activateWaitingCos() {
+    $where = 'r.other=:id AND r.permission>=:perm AND u.:IS_CO AND NOT u.:IS_OK';
+    foreach (db\col('main', 'u_relations r JOIN users u ON u.uid=r.main', $where, ray('id perm', $this->id, r\perm(B_MANAGE))) as $uid) {
+      if (!$coA = r\acct($uid) or !$coA->member or $coA->nextStep()) continue;
+      include_once R_ROOT . '/cg-activate.inc';
+      r\activate($coA, $this->id);
+      $coA->update('stepsLeft task', '', '');
+    }
+  }
+
+  public function signupDone() {return $this->co ? ($this->ok ? 'co ok|pioneer thanks' : 'co waits') : ($this->ok ? 'member ok|join thanks' : 'member waits');}
   public function setTask($task) {$this->update('task stepsLeft', $task, $this->stepsLeft($task));}
   public function stepIsDone($step) {return (bool) u\getBit($this->steps, nni(r\allSteps(), $step));}
   public function stepsDone($task) {
@@ -1146,18 +1276,6 @@ EOF;
   }
   public function nextStep() {return ($steps = $this->stepsLeft) ? $steps[0] : FALSE;}
   public function stepCount($task = NULL) {return count($this->stepsLeft($task));}
-
-  /**
-   * Check SSN during a signup step (normally on the verifyId step as soon as we get federalId, unless already verified)
-   */
-  public function verifySsnInBackground() {
-    $a = $this;
-    global $base_url;
-    if (!$a->hasFid) return;
-    if ($a->ssnData and !$a->ssnErr) return;
-//      w\jsx('get-ssn');
-    u\post("$base_url/ajax", ray('op sid data', 'ssn', session_id(), ''));
-  }
 
   /**
    * Create a once-use password and return it.
@@ -1183,13 +1301,13 @@ EOF;
     $a = $this;
     if ($a->oneTimePass) {
       extract(just('pass expires', $a->oneTimePass));
-      if ($password == nn($pass)) return ($a->admin or now() < nn($expires)) ?: !($err = 'pass expired');
+      if (strlen($pass = (string) nn($pass)) and hash_equals($pass, (string) $password)) return ($a->admin or now() < nn($expires)) ?: !($err = 'pass expired');
     }
 
     if (!strlen($a->$passFieldName??'')) return !$err = 'password required';
-    require_once DRUPAL_ROOT . '/includes/password.inc';
-    $hash = \_password_crypt('sha512', $password, $a->$passFieldName);
-    return ($hash and $a->$passFieldName == $hash) ?: (!$err = t('bad login', '_a', w\atag('/settings/password')));
+    if (!r\passOk($password, $a->$passFieldName)) return !$err = t('bad login', '_a', w\atag('/settings/password'));
+    if ($passFieldName == 'pass' and r\passStale($a->pass)) r\passRehash($a->id, $a->pass, r\passHash($password));
+    return TRUE;
   }
   
   /**
@@ -1321,6 +1439,7 @@ o;
    *   explicit: <user requested this transfer explicitly>
    *   recursId: the tx_timed ID if this transfer is recurring
    *   cat: the expense category, if this account is sponsored
+   *   txCreated: when the member asked for it, if not now (a request the store app took offline)
    *
    * @return [xid, amtDone, report] where:
    *   xid: the transfer transaction ID
@@ -1331,7 +1450,7 @@ o;
   public function bank($amount, $why, $info = []) {
     $a = $this;
     u\EXPECT($a->hasBank, 'banking with no bank');
-    extract(just('explicit recursId cat', $info, [FALSE, NULL, NULL]));
+    extract(just('explicit recursId cat txCreated', $info, [FALSE, NULL, NULL, NULL]));
 
     $report = '';
     if (!$amount = round($amount, 2)) return [NULL, 0, NULL, NULL]; // no zero requests at this time (to pre-verify bank account)
@@ -1367,7 +1486,7 @@ o;
     if (!$combined) {
       u\setDft($created, $okNow ? now() : strtotime('+7 days')); // delay long enough to identify and address problems
       u\setDft($completed, ($amount < 0 or ($okNow and $amount + $waiting <= -$a->floor)) ? $created : 0);
-      $xid = be\createUsdTransfer($a, $amount, compact(ray('completed created recursId cat')))->xid;
+      $xid = be\createUsdTransfer($a, $amount, compact(ray('completed created recursId cat txCreated')))->xid;
       if ($fuMsg = be\usdTxFollowup($xid, FALSE)) $fuMsg = '|' . $fuMsg; // fuMsg is not needed here (use 'available now' instead)
       u\EXPECT($xid, 'saving usd record');
     }
@@ -1496,6 +1615,7 @@ o;
       LEFT JOIN r_honors h ON h.uid=tm.from
       WHERE tm.action=:ACT_PAY AND tm.from=:id AND tm.to=:CGID
       AND tm.end IS NULL
+      ORDER BY tm.purpose=':STATEMENT_GIFT'
 X;
     if ($res = db\q($sql, $subs)->fetchAssoc()) {
       extract($res);
@@ -1789,19 +1909,6 @@ X;
   }
   
   /**
-   * Call a function for each co-branding partner for whom the current account is a customer.
-   * @param function(coA, custA, custCode) $func: the function to call, with three parameters:
-   *   coA: company account
-   *   custA: customer account
-   *   custCode: the company's identifier for the customer
-   */
-  public function eachPartner($func) {
-    $sql = 'SELECT r.main, r.code FROM u_relations r JOIN users u ON u.uid=r.main WHERE r.other=:id AND r.:IS_CUSTOMER AND u.:IS_PARTNER ORDER BY r.code';
-    $res = db\q($sql, ['id' => $this->id])->fetchAllKeyed();
-    foreach ($res as $main => $code) $func(r\acct($main), $this, $code);
-  }
-  
-  /**
    * Return specified account's profile picture, with markup
    * NOTE: We assume the current user has permission to see this photo
    * @param bool $unique: should the markup force reloading the image
@@ -1836,75 +1943,14 @@ X;
   }
   
   /**
-   * Get and store SSN verification from 3rd party (in the background).
-   * ssn step is marked done if all of the following are true:
-   * . supplied last name (dba or legal) matches
-   * . at least one other piece of name (dba or legal) matches, that has at least 4 letters
-   * . birth date matches
-   * . person is not dead
-   * @param bool $force: redo search
-   * @return the data
+   * Return what the SSN check recorded in ssnData (the cgpay app's Stripe Identity check, or the old lookup service's data),
+   * or a message saying why there is nothing to show.
    */
-  public function ssnCheck($force = FALSE) {
+  public function ssnCheck() {
     $a = $this;
-    if (!$a->hasFid) return t('No SSN yet.');;
-    $fid = $a->vsecure['federalId'];
-    if ($fid == '000000000') return t('Nonmember SSN.');
-    if ($fid == '999999999') return t('SSN is a test.');
-    if ($a->ssnData and !u\starts($a->ssnErr, SSN_TIMEOUT_MSG) and !$force) return $a->ssnData;
-    
-    $max = 5;
-    for ($i = 0; $i < $max; $i++) {
-      if ($ssnData0 = u\ssnLookup($a->federalId) and !mb_strpos($ssnData0, 'RequestTimedOutException')) break;
-    }
-    if ($i == $max) return $a->ssnErr(SSN_TIMEOUT_MSG . t(' on %max tries.', compact('max')));
-
-    if (substr($ssnData0, 0, 1) == '<') try {
-      $xml = simplexml_load_string($ssnData0);
-      $json = u\jsonize($xml);
-      $ssnData = u\dejsonize($json);
-    } catch (\Exception $er) { }
-    
-    if (!nn($ssnData) or !is_array($d = nni($ssnData, 'searchResults')) or nni($ssnData, 'ResultCount') + 0 <= 0) { // 0 for tests, <=0 for failure
-      return $a->ssnErr(t('No SSN data available: ') . pr($ssnData0));
-    }
-    unset($ssnData['searchResults']['ssn']); // has first 5 digits of SSN -- don't store it
-    $a->update(compact('ssnData'));
-    if (nn($d['deathsearchresults'])) return $a->ssnErr(t('The person is dead (?).'), $ssnData);
-    
-    list ($first1, $last1, $mid1) = u\parseName($a->fullName, TRUE);
-    list ($first2, $last2, $mid2) = u\parseName($a->legalName, TRUE);
-    foreach (ray('first1 last1 first2 last2') as $k) $$k = mb_strtolower($$k);
-    
-    $Ls = $Fs = $DOBs = [];
-    $names = nn($d['ssnnames']['ssnname']);
-    if (nni($names, 'lastname')) $names = [$names]; // handle case of just one name
-    
-    foreach ($names as $one) {
-      $one = (object) $one;
-      $name = u\ssnName($one, $F, $M, $L);
-      $Ls[] = mb_strtolower($L);
-      if (mb_strlen($F) > 1) $Fs[] = mb_strtolower($F);
-      if ($M) foreach (explode(' ', mb_strtolower($M)) as $F) {
-        if (mb_strlen($F) > 1) $Fs[] = $F;
-      }
-      if ($dob = nni($one, 'dob')) $DOBs[] = strtotime($dob);
-    }
-    
-    if (!array_intersect([$last1, $last2], $Ls)) return $a->ssnErr(t('Last name does not match.'), $ssnData);
-    if (!array_intersect([$first1, $first2, $mid1, $mid2], $Fs)) return $a->ssnErr(t('First name does not match.'), $ssnData);
-
-    if ($DOBs) {
-      if (!in($a->dob, $DOBs)) return $a->ssnErr(t('bad birthdate'), $ssnData);
-    } else {
-      $a->ssnErr(t('Cannot verify birthdate'), $ssnData);
-      $a->setRisk('dobOff'); // nothing to compare, so don't ask member to retype dob
-    }
-    
-    $a->stepDone('verifyid');
-    $a->stepDone('ssn');
-    return $a->ssnData;
-  } 
+    if ($a->ssnData) return $a->ssnData;
+    return $a->hasFid ? t('The SSN has not been checked.') : t('No SSN yet.');
+  }
     
   /**
    * Try to transfer funds from payer to payee for a pre-approved payment.
@@ -1942,22 +1988,56 @@ X;
   }
 
   /**
+   * Pay a gift to Common Good, with its notices and thanks. For an account not active yet, make an approved invoice instead (paid when it has funds).
+   * @param string $was: description of the recurring gift this one replaces, if any (for the admin)
+   * @return [ok, message for the member]
+   */
+  public function payGift($amount, $period, $item, $recursId = NULL, $was = '', $honor = '', $honored = '') {
+    $a = $this;
+    $z = $a->payApproved(CGID, $amount, $item, FOR_NONGOODS, ray('for button gift', 'donate', FALSE, TRUE), $recursId);
+    if (!$z->ok) return [FALSE, tr($z->index, $z->subs)];
+    if (!$a->ok or !$xid = nni($z->subs, 'xid')) {w\say($k = 'gift transfer later'); return [TRUE, tr($k)];}
+
+    $a->tellOut('gift sent', ray('amount who', u\fmtAmt($amount), r\acct(CGID)->fullName));
+    $info = ray('payer payee amount period created lastTx invoiced', $a->id, CGID, $amount, $period, now(), 0, 0);
+    $honored = $honored ? ray('uid honor honored', $a->id, $honor, $honored) : '';
+    r\tellCAdmin('gift', $info + ray('nm was honored', $a->fullName, $was ?: t('no previous recurring donation'), $honored));
+    return [TRUE, be\thanks($xid, $item)];
+  }
+
+  /**
+   * Return the ID of the running monthly donation (tx_timed) that covers this account's printed statements, if any.
+   */
+  public function statementRule() {
+    return db\get('id', 'tx_timed', 'action=:ACT_PAY AND `from`=:id AND `to`=:CGID AND purpose=\':STATEMENT_GIFT\' AND end IS NULL', ['id' => $this->id]);
+  }
+
+  /**
+   * Start (and pay the first of) or end the account's monthly donation for its printed statements, unless that is already so.
+   * @return [ok, message for the member ('' if nothing changed)]
+   */
+  public function statementGift($on) {
+    $id = $this->statementRule();
+    if ($on == (bool) $id) return [TRUE, ''];
+    if (!$on) {
+      r\endRule('tm', $id);
+      w\say($k = 'statement gift ended');
+      return [TRUE, tr($k)];
+    }
+    [$amount, $period, $purpose] = [R_STATEMENT_COST, 'month', STATEMENT_GIFT];
+    $id = db\insert('tx_timed', ray('action from to amount period purpose duration flags start', ACT_PAY, $this->id, CGID, $amount, $period, $purpose, DUR_1, u\bit(B_GIFT), now()), 'id');
+    $res = $this->payGift($amount, $period, $purpose, $id);
+    if (!$res[0]) r\endRule('tm', $id);
+    return $res;
+  }
+
+  /**
    * Return the account's total gifts to the Common Good.
    */
   function totalGifts() {
     return db\sum('amt', 'txs_noreverse', 'uid1=:id AND uid2=:CGID AND :IS_GIFT', ['id' => $this->id ]);
   }
   
-  /**
-   * Set ssnData to an error message and maybe more
-   * @param string $s: the error message
-   * @param assoc $ssnData: whatever ssn Data we received from the lookup service
-   */
-  public function ssnErr($s, $ssnData = []) {
-    $this->update('ssnData', $res = $ssnData + [SSN_ERR_INDEX => $s]);
-    return $res;
-  }
-
   /**
    * Say whether receiving the given amount will require an SSN where we don't have it yet.
    */
@@ -2042,7 +2122,6 @@ X;
   public function isMe($uid) {return ($uid == $this->id or $uid == $this->jid);} // same account
   public function codeHash() {return u\hash($this->cardCode());}
   public function o($k) {return $this->{'o_' . $k};}
-  public function api($etc = '') {return $this->website ? tr(CO_API_URL, 'website etc', $this->website, $etc) : '';}
   public function lastTx($where = 1, $subs = []) { return r\Tx::lastTx($this->uids, $where, $subs); }
   public function lastTxDesc() {return ($tx = $this->lastTx) ? t(' (Last tx: %dt)', 'dt', fmtDt($tx->created)) : '';}
   public function isBank() {return r\isBank($this->id);}

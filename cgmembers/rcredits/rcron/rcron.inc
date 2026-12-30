@@ -34,8 +34,8 @@ YEARLY
  */
 
 // Calculate risks twice, to take into account connections with scoundrels
-const DAILY_OPS = 'START eachAcct setNear cttyStats trust acctRisk acctRiskFinish txRisk biggies tickle annualGift renewBacking lessOften recurs adjustFS nudges payInvoices getFunds completeUsdTxs notices END'; // getFunds, completeUsdTxs, and notices should probably always be the last 3 things
-const LOGLESS_OPS = 'acctHourly oneAcct whatsUp tickleStep activeWeekly activeMonthly recur'; // don't log these calls
+const DAILY_OPS = 'START checkBalances eachAcct purgeZapped setNear cttyStats trust acctRisk acctRiskFinish txRisk biggies tickle annualGift renewBacking lessOften recurs adjustFS nudges payInvoices getFunds completeUsdTxs notices END'; // getFunds, completeUsdTxs, and notices should probably always be the last 3 things
+const LOGLESS_OPS = 'acctHourly oneAcct whatsUp tickleStep tickleActivate activeWeekly activeMonthly recur'; // don't log these calls
 const POST_DETAIL_MAXLEN = 256; // maximum number of characters to show in post detail
 include_once R_ROOT . '/rcron/rcron-subs.inc';
 
@@ -74,7 +74,7 @@ function run() {
     } catch (\Exception $e) {
       if (isset($DBTX)) $DBTX->rollback(); // if(isset) required (dunno why)
       u\log('cron task failed'); // In case of exception log it and leave the item in the queue to be processed again later.
-      r\tellAdmin('cron task failed id=' . $id . pr($e), $item);
+      r\tellTech('cron task failed id=' . $id . pr($e), $item);
     }
   }
   // Restore the user.
@@ -107,7 +107,7 @@ function doTask($item) {
  */
 function periodic() {
   if ($row = db\q('SELECT * FROM queue WHERE created<:NOW-:DAY_SECS/2 LIMIT 1')->fetchAssoc()) {
-    r\tellAdmin('task timed out', $row); // shouldn't happen. Drupal's queue processing hangs until we delete.
+    r\tellTech('task timed out', $row); // shouldn't happen. Drupal's queue processing hangs until we delete.
     db\q('DELETE FROM queue WHERE id=:id', just('id', $row));
   }
     
@@ -116,12 +116,12 @@ function periodic() {
   
   $sql = <<< X
     SELECT DISTINCT * FROM (
-      SELECT 'users' AS tnm, uid AS id, '' AS address, city, state, zip, latitude, longitude
+      SELECT 'users' AS tnm, uid AS id, '' AS address, city, state, zip, latitude, longitude, NULL AS geoFail
         FROM users WHERE risks&(1<<:K_ADDROFF)=0 AND uid NOT :CANONIC
-      UNION SELECT 'people' AS tnm, pid AS id, address, city, state, zip, latitude, longitude
+      UNION SELECT 'people' AS tnm, pid AS id, address, city, state, zip, latitude, longitude, geoFail
         FROM people
     ) p
-    WHERE latitude=0 AND longitude=0 AND city IS NOT NULL AND state<>0
+    WHERE latitude=0 AND longitude=0 AND city IS NOT NULL AND state<>0 AND NOT geoFail<=>MD5(CONCAT_WS(',', address, city, state, zip))
 X;
   queueEach('geocode', $sql);  
 }
@@ -131,7 +131,7 @@ function everyHour() { // stuff to do every hour
   $hourNum = fmtDt(now(), 'H') + 0;
   if ($hourNum == (R_DAILY_HOUR + 10) % 24) { // if not successfully completed after 10 hours, report to admin
     $lastCron = getV('last_cron_end', []);
-    if (now() - nni($lastCron, 'end', 0) > DAY_SECS) r\tellAdmin('daily cron FAILED');
+    if (now() - nni($lastCron, 'end', 0) > DAY_SECS) r\tellTech('daily cron FAILED');
   }
 
   if ($hourNum % 6 == 0 and now() > nni(getv('qboRefresh') ?: [], 'lastRefresh', 0) + 5 * HOUR_SECS) { // refresh the QBO Refresh Token every 6 hours (at least)
@@ -180,8 +180,8 @@ function geocode($item) {
     } else return $a->setLocus($lat, $lon); // users
   }
   
-  if ($tnm == 'users') $a->setRisk('addrOff');
-  return r\tellAdmin(t('setLocus returned no match in %tnm record %id', 'tnm id', $tnm, $id));
+  if ($tnm == 'users') $a->setRisk('addrOff'); else db\update('people', ray('pid geoFail', $id, md5(join(',', array_filter([$address, $city, $state, $zip], fn($v) => !is_null($v))))), 'pid'); // no retry until the address changes (same hash as the query in periodic())
+  return r\tellTech(t('setLocus returned no match in %tnm record %id', 'tnm id', $tnm, $id));
 }
 
 /**
@@ -199,11 +199,12 @@ function acctHourly($item) {
  */
 function everyDay() {
   if (db\exists('queue')) { // daily tasks already in progress
-    if (date('j') + 0 < 5) r\tellAdmin('Daily cron already in process!'); // not unexpected throughout the hour
+    if (date('j') + 0 < 5) r\tellTech('Daily cron already in process!'); // not unexpected throughout the hour
     return;
   }
   
   queueNext('START'); // eachA seems to interfere with this and processing the queue is vital, so launch it first
+  r\nodePost('/api/tin/daily'); // the node app's IRS TIN Matching: retries, the backfill and the IRS mailbox (it returns at once)
   db\q('DELETE FROM r_do WHERE completed<0 AND :NOW>-completed'); // completed<0 is -expiry time
 
   $cttys = db\q('SELECT uid AS ctty FROM users WHERE uid<0')->fetchCol();
@@ -222,7 +223,7 @@ X;
     r\tellAdmin(t('Not-yet-member %person was in Seedpack; should be (now is) in %cttyName', $row));
   }
   
-  if ($xid = db\get('xid', '(SELECT xid,SUM(amount) AS amt FROM tx_entries GROUP BY xid) t', 'amt<>0')) r\tellAdmin(t('Not all transactions have entries totaling zero (eg xid=%xid).', compact('xid')));
+  if ($xid = db\get('xid', '(SELECT xid,SUM(amount) AS amt FROM tx_entries GROUP BY xid) t', 'amt<>0')) r\tellTech(t('Not all transactions have entries totaling zero (eg xid=%xid).', compact('xid')));
 
   // Notice which bank accounts have been verified
   $where = 'deposit>UNIX_TIMESTAMP(DATE_SUB(NOW(), INTERVAL 7 DAY)) AND deposit<UNIX_TIMESTAMP(DATE_SUB(NOW(), INTERVAL :VERIFICATION_DELAY DAY))  AND (SELECT 1 FROM txs2_bank d2 WHERE d2.txid=-d.txid) IS NULL';
@@ -234,13 +235,47 @@ X;
     unset($DBTX);
   }
   db\q('DELETE FROM x_txs2 WHERE amount=0'); // no need to track these
-  
-  // Nudge accounts that haven't had a transaction recently
-  $qtrAgo = strtotime('today -90 days');
-  foreach (ray('NEWARJ NEWBWN NEWCGO') as $qid) $omitUids[] = r\qo($qid)->id; // people who don't want to see the "whats up" message
-  $omitUids = join(',', $omitUids);
-  
-  queueEach('whatsup', "SELECT DISTINCT uid, u.:IS_CO as co, MAX(t.created) AS lastTx, activated FROM users u LEFT JOIN tx_entries e USING(uid) JOIN tx_hdrs t USING(xid) WHERE uid>:UID_CANON9 AND uid NOT IN ($omitUids) AND u.:IS_OK GROUP BY uid HAVING UNIX_TIMESTAMP(DATE(FROM_UNIXTIME(IFNULL(lastTx, activated)))) = $qtrAgo"); // do this just once per gap: inquire if no tx in 90 days
+  alertDigest();
+}
+
+/**
+ * Forget staff alerts gone quiet, then email each staff address one list of its alerts that kept repeating
+ * during the past day (repeats are not emailed one by one; see r\newAlert).
+ */
+function alertDigest() {
+  db\del('staff_alerts', 'last<:cutoff', ['cutoff' => now() - STAFF_ALERT_GONE]);
+  $rows = db\rows('email,message,first,last,count', 'staff_alerts', 'count>1 AND last>:NOW-:DAY_SECS ORDER BY email,last DESC');
+  foreach ($rows as $row) {
+    extract((array) $row);
+    $lists[$email][] = "$message<br>" . t('(seen %count times, first %first, last %last)', 'count first last', $count, fmtDt($first, 'MM/dd HH:mm'), fmtDt($last, 'MM/dd HH:mm'));
+  }
+  $more = t('<p>Each was emailed only the first time. To dismiss one, see Staff Alerts (sadmin/staff-alerts).</p>');
+  foreach (nn($lists, []) as $email => $list) {
+    $message = '<p>' . join("</p>\n<p>", $list) . "</p>\n$more";
+    r\rMail('tell-staff', $email, ray('topic message noFrame', t('Staff alerts still repeating'), $message, TRUE));
+  }
+}
+
+/**
+ * Fix any account whose cached balance differs from the sum of its transaction entries (both partners' for a joint account),
+ * and send staff one list of what was fixed.
+ */
+function checkBalances() {
+  $sql = <<<X
+    WITH s AS (SELECT uid, SUM(amount) AS amt FROM tx_entries GROUP BY uid)
+    SELECT u.uid, u.balance, ROUND(IFNULL(s1.amt, 0) + IFNULL(s2.amt, 0), 2) AS correct
+    FROM users u LEFT JOIN s s1 ON s1.uid=u.uid LEFT JOIN s s2 ON s2.uid=u.jid
+    HAVING correct<>u.balance
+X;
+  $list = [];
+  foreach (db\q($sql)->fetchAll() as $row) {
+    extract((array) $row);
+    $a = r\acct($uid);
+    db\update('users', ray('uid balance', $uid, $correct), 'uid');
+    $list["$a->fullName ($a->mainQid)"] = tr('was %old, now %new (difference %diff)', 'old new diff', u\fmtAmt($balance), u\fmtAmt($correct), u\fmtAmt($correct - $balance));
+  }
+  if ($list) r\tellTech(t('Balances fixed'), compact('list'));
+  queueNext();
 }
 
 /**
@@ -273,6 +308,19 @@ function oneAcct($item) {
   if ($testOFAC and r\isCriminal($a->fullName, $a->co)) r\tellAdmin(t('Name flagged as criminal by latest OFAC data'), ray('nm qid', $a->fullName, $a->mainQid));
 
   //look at agreement date and first transaction date and last transaction date. queue appropriate funcs
+}
+
+/**
+ * Erase the copies (kept for undeleting) of accounts deleted at their member's request more than 30 days ago (see Acct::close()).
+ */
+function purgeZapped() {
+  $sql = 'SELECT DISTINCT uid FROM x_users WHERE deleted<:cutoff AND data LIKE :zapped AND data NOT LIKE :unzapped';
+  $subs = ['cutoff' => now() - 30 * DAY_SECS, 'zapped' => '%s:6:"zapped";i:%', 'unzapped' => '%s:6:"zapped";i:0;%'];
+  if ($uids = db\q($sql, $subs)->fetchCol()) {
+    foreach (ray('x_users x_company x_photo x_shout') as $t) db\q("DELETE FROM $t WHERE uid IN (:uids)", compact('uids'));
+    db\q('DELETE FROM x_relations WHERE main IN (:uids) OR other IN (:uids)', compact('uids'));
+  }
+  queueNext();
 }
 
 /**
@@ -334,13 +382,13 @@ function recur($template) {
 
   if ($action == 'surtx') { // create rollover surtx (UNUSED as of ~2020)
     if ($shouldStart > now() + WEEK_SECS) return; // rules can be created ahead, but don't do it more than a week in advance
-    $rule = justNot(ray('id period periods duration durations start end lastRecur flags'), $template);
+    $rule = justNot(ray('id period periods duration durations start end lastRecur flags failed'), $template);
     $rule['template'] = $recursId;
     $rule['start'] = $shouldStart;
     $rule['end'] = u\dateIncr($shouldStart, $durations, $duration);
     unset($rule['stripeId']);
     $ok = db\insert('tx_rules', $rule, 'id');
-    if (!$ok) r\tellAdmin(t('Insert rule failed in recur'), $erSubs);
+    if (!$ok) r\tellTech(t('Insert rule failed in recur'), $erSubs);
     return;
   }
 
@@ -351,7 +399,7 @@ function recur($template) {
   if ($shouldStart > now()) return; // don't pay or charge until the right date and time
 
   if ($action == 'pay' and $payerType == REF_PERSON and $pid = $payer) { // recurring (or timed) payment from a non-member
-    if (!$emailAndName = db\get('email, fullName', 'people', compact('pid'))) return r\tellAdmin(t('missing people record for tx_timed'), $template);
+    if (!$emailAndName = db\get('email, fullName', 'people', compact('pid'))) return r\tellTech(t('missing people record for tx_timed'), $template);
     extract($emailAndName);
     $flags |= u\bit(B_SELF);
     $info = compact(ray('pid amount purpose created flags')) + ray('completed recursId', now(), $recursId);
@@ -364,7 +412,7 @@ function recur($template) {
       if (!is_object($erMsg = $paymentIntent) or $erMsg = nn($testCCFail)) {
         include_once R_ROOT . '/forms/code.inc';
         include_once R_ROOT . '/forms/updatecard.inc';
-        r\tellAdmin(t('Stripe charge failed'), $erReport + compact('erMsg'));
+        r\tellTech(t('Stripe charge failed'), $erReport + compact('erMsg'));
 
         $recurs = ($period != PER_1);
         $howOften = $recurs ? r\recurDesc($period, $periods) : '';
@@ -402,7 +450,7 @@ function recur($template) {
       unset($DBTX);
       
     } else { // recurring non-member ACH (legacy)
-      if (!$res = db\get('bankAccount,isSavings,payee AS txs2Payee', 'txs2 x2 JOIN txs_noreverse t USING(xid)', 'pid=:pid ORDER BY x2.created DESC', compact('pid'))) return r\tellAdmin(t('missing previous non-member payment'), $template);
+      if (!$res = db\get('bankAccount,isSavings,payee AS txs2Payee', 'txs2 x2 JOIN txs_noreverse t USING(xid)', 'pid=:pid ORDER BY x2.created DESC', compact('pid'))) return r\tellTech(t('missing previous non-member payment'), $template);
       extract($res);
 
       u\EXPECT($txs2Payee == $to, 'previous recurring non-member payment: payee mismatch');
@@ -447,12 +495,12 @@ function recur($template) {
         } else $toA->bank($amount, $why, $info); // transfer to CG account from bank
       } else { // payment/transfer to another account
         $z = $fromA->payApproved($to, $amount, $purpose, $action == 'pay' ? FOR_GOODS : FOR_USD, $data, $recursId);
-        if (!$z->ok) return r\tellAdmin(t('Pay failed in recur'), $erSubs);
+        if (!$z->ok) return r\tellTech(t('Pay failed in recur'), $erSubs);
         $fromA->tellOut('recur pay', ray('amount when purpose payee', u\fmtAmt($amount), $when, $purpose, $toA->fullName));
       }
     } else { // charge
       $z = be\invoice($toA, $fromA, $amount, $purpose, FOR_GOODS, $data, $recursId);
-      if (!$z->ok) return r\tellAdmin(t('Invoice failed in recur'), $erSubs + just('msg', $z));
+      if (!$z->ok) return r\tellTech(t('Invoice failed in recur'), $erSubs + just('msg', $z));
     }
 
     unset($DBTX);
@@ -460,7 +508,7 @@ function recur($template) {
   }
   
   if ($period == PER_1) r\endRule('tm', $recursId);
-  if (db\count('tx_hdrs', 'recursId=:recursId AND created >= :NOW-:HOUR_SECS', $subs = compact('recursId')) != 1) r\tellAdmin(t('Double-dipped recurrence'), $subs);
+  if (db\count('tx_hdrs', 'recursId=:recursId AND created >= :NOW-:HOUR_SECS', $subs = compact('recursId')) != 1) r\tellTech(t('Double-dipped recurrence'), $subs);
   return [TRUE, $msg]; // this return is used only when called from stripe.inc
 }
 
@@ -559,14 +607,10 @@ X;
 
   queueEach('tickleSignup', $sql);
 
-  $delays = '1,4,9,22'; // delays proposed by staff (ultimately every week)
   $elapsed = str_replace('@DATE', 'access', $timeSince);
-  $sql = <<< X
-    SELECT DISTINCT uid, $elapsed AS elapsed FROM users 
-    WHERE ($elapsed IN ($delays) OR ($elapsed>8 AND $elapsed%7=0))
-    AND uid>:UID_CANON9 AND NOT activated AND NOT :IS_NONUDGE
-X;
-  queueEach('tickleStep', $sql);
+  $sql = "SELECT DISTINCT uid, $elapsed AS elapsed FROM users WHERE @WHEN AND uid>:UID_CANON9 AND NOT activated AND NOT :IS_NONUDGE";
+  queueEach('tickleStep', str_replace('@WHEN', "$elapsed IN (2,7,9)", $sql)); // two reminders, then a note to the inviter
+  queueEach('tickleActivate', str_replace('@WHEN', "($elapsed IN (1,4,9,22) OR ($elapsed>8 AND $elapsed%7=0))", $sql)); // delays proposed by staff (ultimately every week)
 
   $sinceActivated = 'DATEDIFF(CURDATE(), FROM_UNIXTIME(activated))';
   // Do every 30 days after activation date
@@ -606,26 +650,28 @@ function tickleSignup($item) {
 }
 
 /**
- * Remind newb to take another step.
+ * Remind someone who stopped partway through signup, twice since their last visit, naming the next step and linking to it.
+ * The link goes by way of the sign-in page to whatever step is next by then. If they still do not come back, tell whoever invited them, once.
  */
 function tickleStep($item) {
   extract(just('uid elapsed', $item));
-  $a = r\acct($uid);
+  if (!$a = r\acct($uid) or $a->member or !$step = nni($a->stepsLeft(), 0)) return;
+  $step = tr("step $step");
 
-  if (!$a->member and $step = $a->nextStep()) {
-    $msg = ($a->stepCount() >= count(ray(S_PERSON)) - 2) ? 'do step one' : 'take another step';
-    $a->tellMisc("$msg|sign in|daily messages");
-    if ($elapsed >= 9 and $elapsed < 30) {
-      $sql = 'SELECT DISTINCT inviter FROM r_invites i LEFT JOIN users u ON u.uid=i.inviter WHERE invitee=:uid AND u.:IS_OK';
-      $q = db\q($sql, compact('uid'));
-      while ($row = $q->fetchAssoc()) {
-        extract($row);
-        r\acct($inviter)->tellMisc('invitee slow', ray('fullName elapsed step', $a->fullName, $elapsed, $step));
-      }
-    }
-  } elseif ($a->member and !$a->ok) {
-    return r\tellAdmin('activate account', compact('uid'));
+  if ($elapsed < 9) {
+    $msg = 'finish setup|' . ($a->co ? 'co nonpass|' : '') . ($elapsed < 7 ? 'one more reminder' : 'reminder last');
+    return $a->tellMisc($msg, ray('step _a1', $step, 'a href="' . BASE_URL . '/settings/step-done"'));
   }
+  $sql = 'SELECT DISTINCT inviter FROM r_invites i LEFT JOIN users u ON u.uid=i.inviter WHERE invitee=:uid AND u.:IS_OK';
+  foreach (db\q($sql, compact('uid'))->fetchCol() as $inviter) r\acct($inviter)->tellMisc('invitee slow', ray('fullName elapsed step', $a->fullName, $elapsed, $step));
+}
+
+/**
+ * Remind staff to activate an account that is ready for it.
+ */
+function tickleActivate($item) {
+  extract(just('uid', $item));
+  if ($a = r\acct($uid) and $a->member and !$a->ok) r\tellAdmin('activate account', compact('uid'));
 }
 
 /**
@@ -751,7 +797,7 @@ function often($period, $chosen = '') {
   $topic = t('cron period', compact('period'));
   $time = fmtTime();
   $msg = t('Running cron for the %period, at %time', compact('period', 'time'));
-  if ($period != 'hour') r\tellAdmin($msg, compact('topic'));
+  if ($period != 'hour') r\tellTech($msg, compact('topic'));
 
   $lastStart = getV('last_cron_start');
   $lastStart[$period] = now();
@@ -770,6 +816,25 @@ function everyWeek() {
   db\q("UPDATE users SET minimum=IF(ABS($newMin)<.01, .01, $newMin) WHERE $refillable AND minimum<GREATEST(0, floor)"); // crawl out of debt
   db\q("UPDATE users SET minimum=minimum+saveWeekly WHERE $refillable AND saveWeekly>0 AND minimum>=GREATEST(0, floor)"); // build up savings
 //  db\q('UPDATE users SET savingsAdd=GREATEST(0, savingsAdd+saveWeekly) WHERE :IS_OK AND :HAS_BANK AND saveWeekly<>0'); // save or unsave
+  legacyUse();
+}
+
+/**
+ * Email the count of devices that used the old apps in the last 30 days (the old Android app and the legacy web app, apart), and of phones moved to the store app,
+ * so we know when the old apps' API, address and websocket port can go. Main only (and the tests). Stops once both counts are zero, after saying so once.
+ * Both old apps update r_boxes (channel TX_APP) on each call with a device; the legacy web app reports version 4.0.0 or later, the old Android app earlier ones.
+ * The store app's transactions write r_boxes too, with a code that is a token's deviceHash or "app<id>" (see cgpayTx()): those are not old-app use.
+ */
+function legacyUse() {
+  if (!isPRODUCTION and !test()) return;
+  $subs = ['since' => now() - 30 * DAY_SECS, 'store' => '^([0-9a-f]{64}|app[0-9]+)$'];
+  $count = fn($web) => (int) db\count('r_boxes', 'channel=:TX_APP AND access>:since AND code NOT REGEXP :store AND version' . ($web ? '>=' : '<') . '40000', $subs);
+  [$android, $web] = [$count(FALSE), $count(TRUE)];
+  $moved = db\q("SHOW TABLES LIKE 'app_migrations'")->fetchField() ? (int) db\count('app_migrations', 'claimed IS NOT NULL') : 0;
+  $total = $android + $web;
+  if (!$total and !getV('legacyUse', 1)) return; // zero again: said so already
+  setV('legacyUse', $total);
+  r\rMail('legacy-use', [LEGACY_USE_EMAIL => ADMIN_NAME], compact(ray('android web moved total')) + ['noFrame' => 1]); // no frame: it is about no member account
 }
 
 /**
@@ -805,14 +870,7 @@ X;
   if ($col = db\col('uid', 'users', 'NOT :IS_OK AND balance<>0')) r\tellAdmin(t('Closed account(s) with non-zero balance'), ray('uids', join(',', $col)));
 }
 
-/**
- * Ask the member what's up, if they haven't done anything for a month or more.
- */
-function whatsup($item) {
-  extract(just('uid lastTx co', $item));
-  $msg = 'whats up' . ($co ? '|co promo' : '');
-  r\acct($uid)->tellMisc($msg, ray('lastTx', fmtDt($lastTx)));
-}
+function whatsup($item) {} // no longer sent; kept so a task queued before the deploy does not stop the cron queue
 
 /**
  * Yearly
@@ -862,7 +920,7 @@ function crumbs($item) {
   $a = r\acct($uid);
   if ($donate > 0 and $a->ok) {
     $z = $a->payApproved(UID_CRUMBS, $donate, t('crumbs desc', 'pct', u\fmtAmt($a->crumbs, '%')), FOR_NONGOODS, ray('created crumbs gift', $date, TRUE, TRUE));
-    if (!$z->ok) r\tellAdmin($z->msg, $z->subs);
+    if (!$z->ok) r\tellTech($z->msg, $z->subs);
   }
 }
 
@@ -878,7 +936,7 @@ function sweep($item = ['end' => NOW]) {
     $amt = $a->balance - db\sum('amt', 'txs', 'uid2=:uid AND created>:end', compact(ray('uid end'))); // all but what's too new
     if ($amt > 0) {
       $z = be\transfer('payment', $a, $cgA, $amt, $type . t(' donations: ') . fmtDt($end, 'MMM yyyy'), FOR_GOODS, ray('created gift', $end, TRUE));
-      if (!$z->ok) r\tellAdmin($type . t(' sweep failed: ') . $z->msg);
+      if (!$z->ok) r\tellTech($type . t(' sweep failed: ') . $z->msg);
     }
   }
 }  
@@ -894,7 +952,7 @@ function cgc($item) {
     $desc = t('50% share of local donations through %dt', 'dt', fmtDt($end));
     if ($a->ok) {
       $z = be\transfer('payment', $cgA, $a, $kickBack, $desc, FOR_NONGOODS, ray('created gift', u\monthDay1() - 1, TRUE));
-      if (!$z->ok) r\tellAdmin(t('Failed sharing 50% with community ') . "$a->fullName: $z->msg");
+      if (!$z->ok) r\tellTech(t('Failed sharing 50% with community ') . "$a->fullName: $z->msg");
     }
   }
 }  
@@ -1155,6 +1213,7 @@ function completeUsdTx($item) {
   extract(just('xid channel', $item));
   be\completeUsdTx($xid);
   be\usdTxFollowup($xid); // this is just the reporting, so no use enclosing it in a DBTX with completeUsdTx()
+  if ($a = r\acct(db\get('payee', 'txs2', compact('xid'))) and $a->closing) $a->closeWhenFunded($xid); // the member asked to close the account once this draw arrived
 }
 
 /**
@@ -1175,12 +1234,12 @@ function getFunds1($item) {
 
   if ($need > 0) {
     $a->getFunds($need, tr('to pending')); // this should never happen after 9/1/2024 because getFunds happens when the request is approved
-    if (now() > strtotime('9/1/2024')) r\tellAdmin('unexpected "to pending"', compact(ray('uid need')));
+    if (now() > strtotime('9/1/2024')) r\tellTech('unexpected "to pending"', compact(ray('uid need')));
     $need = 0; // positive need no longer relevant
   }
   
   if ($a->balance < 0 and !$a->wentNeg) {
-    r\tellAdmin('missing wentNeg', ray('qid', $a->mainQid)); // shouldn't happen, but always fix it if it does
+    r\tellTech('missing wentNeg', ray('qid', $a->mainQid)); // shouldn't happen, but always fix it if it does
     $a->update('wentNeg', now());
   }
 
@@ -1392,7 +1451,7 @@ X;
 function END() {
   global $mya; $mya = NULL; // don't tell Admin the last current member
 
-  if ($cnt = db\count('queue') - 1 and $cnt > 0) r\tellAdmin(t('queue has %cnt dingleberries', compact('cnt'))); else db\q('TRUNCATE queue'); // reset autoincr
+  if ($cnt = db\count('queue') - 1 and $cnt > 0) r\tellTech(t('queue has %cnt dingleberries', compact('cnt'))); else db\q('TRUNCATE queue'); // reset autoincr
   $lastCron = getV('last_cron_end', []);
   $lastCron['end'] = now();
   setV('last_cron_end', $lastCron);
@@ -1400,5 +1459,5 @@ function END() {
   $time = fmtTime();
   $msg = t('At %time, after %elapsed secs, daily cron ended successfully.', compact(ray('time elapsed')));
   $topic = t('cron end');
-  r\tellAdmin($msg, compact('topic'));
+  r\tellTech($msg, compact('topic'));
 }

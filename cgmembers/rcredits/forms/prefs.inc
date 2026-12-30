@@ -6,8 +6,11 @@ use CG\Backend as be;
 use CG\Util as u;
 use CG\Db as db;
 
+/**
+ * Account Preferences: the node app's page where there is one, else this form.
+ */
 function formPrefs($form, &$sta) {
-  global $base_url;
+  if ($url = w\nodeUrl()) return w\go("$url/settings/preferences");
   global $mya;
   $title = t('Account Preferences');
 
@@ -26,9 +29,14 @@ function formPrefs($form, &$sta) {
   
   $mediumRadios = array(
     t('I will accept electronic statements**.'), 
-    t('I choose to receive printed statements by mail. <div>I agree to pay $%R_STATEMENT_COST per month to cover the postage and handling costs for this service.</div>')
+    t('I choose to receive printed statements by mail.')
   );
   $statements = radiosFld(t('Statements:'), '', dft((int) $mya->paper), $mediumRadios);
+  $paperWay = radiosFld(t('Printed Statements:'), '', dft($mya->paper ? ($mya->statementRule() ? PAPER_DONATE : PAPER_FREE) : NULL), [
+    PAPER_NOT => t('I agree to accept electronic statements**.'),
+    PAPER_DONATE => t('I will donate $%R_STATEMENT_COST per month to cover the postage and handling costs for this service and agree to have this amount be drawn from my bank account.'),
+    PAPER_FREE => t('I choose to receive printed statements by mail, despite the financial and labor cost that must then be covered by donations from my friends and neighbors.')
+  ]);
 
   $showAdvancet = item(t('<a>Show advanced options</a>'), NBSP); // different name from showAdvanced (for CSS)
 
@@ -47,13 +55,14 @@ function formPrefs($form, &$sta) {
   $debtOk = $mya->underage ? NULL : boolFld(t('Debt Okay:'), $desc, $mya->can(B_DEBT), NULL, $extra);
   $balFirst = boolFld(t('Balance 1st:'), t('When making a payment, use your %PROJECT balance as much as possible, pulling as little as possible from your bank account.'), $mya->balFirst);
   
+  $close = ($mya->depends or $mya->stepCount()) ? '' : '<p><small>' . lnk('/settings/close', t('Close this account')) . '</small></p>'; // not during setup
   $posttext = item(t(<<<EOF
 <h4>** Disclaimers required by the IRS:</h4>
 <p>Your choice of how to receive statements applies to all statements you receive from now on. You can change your preference at any time by returning to this Preferences page (on the Settings menu) or by notifying the Regional Administrator by mail: %regName, %regAddr. Any change will be confirmed in writing (electronically if you accept electronic statements, otherwise by US Mail). You may also ask the Regional Administrator for a paper copy without changing your preference for electronic statements in the future.</p>
 <p>To view your electronic statements, you need a typical computer or mobile device connected to the internet, including an email program and a web browser. To print the statements, you need a printer.</p>
 <p>Your annual tax statements will be accessible online from January through December.</p>
 EOF
-  , ray('regName regAddr', r\regionfield('legalName'), r\regionfield('postalAddr'))));
+  , ray('regName regAddr', r\regionfield('legalName'), r\regionfield('postalAddr'))) . $close);
 
   $advancedFields = 'achMin secretBal nosearch debtOk balFirst';
   
@@ -61,20 +70,24 @@ EOF
   
 
   jsx('advanced-prefs', compact('advancedFields'));
-  $info = []; foreach (ray("title roundup snap debtOk statements showAdvancet $advancedFields") as $k) if (isset($$k)) $info[$k] = $$k;
+  $info = []; foreach (ray("title roundup snap debtOk statements paperWay showAdvancet $advancedFields") as $k) if (isset($$k)) $info[$k] = $$k;
   return cgform($info + w\setupFoot() + compact('posttext'));
 }
 
 function formPrefs_validate($form, &$sta) {
-
+  extract(just('statements paperWay', $sta['input'], ''));
+  if ($statements and !in($paperWay, [PAPER_NOT, PAPER_DONATE, PAPER_FREE])) err('choose paper way', [], 'paperWay');
 }
 
 function formPrefs_submit($form, $sta) {
   include_once __DIR__ . '/../admin/admin.inc';
   global $mya;
 
-  extract(just('snap roundup statements nosearch debtOk balFirst secretBal', $sta['input'], NULL));
+  extract(just('snap roundup statements paperWay nosearch debtOk balFirst secretBal', $sta['input'], NULL));
   $fields = 'snap';
+  if ($paperWay == PAPER_NOT) $statements = 0;
+  [$ok, $msg] = $mya->statementGift($statements and $paperWay == PAPER_DONATE);
+  if (!$ok) return softErr($msg);
 
   foreach (ray($fields) as $k) $old["_old $k"] = $mya->$k;
   $old += ['_old flags' => u\bits($mya->flags)];

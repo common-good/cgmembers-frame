@@ -42,3 +42,17 @@ Scenario: a joint account does not need refilling
   | .ZZB |     100 |
   When cron runs "getFunds"
   Then bank transfer count is 0
+
+Scenario: a joint account's cached balance is wrong
+  Given these "txs":
+  | xid | created | amount | payer | payee | purpose | taking |*
+  |   1 | %today  |     50 | ctty  | .ZZA  | setup   | 0      |
+  |   2 | %today  |     20 | ctty  | .ZZB  | setup   | 0      |
+  And members have:
+  | uid  | balance |*
+  | .ZZA | 50      |
+  When cron runs "checkBalances"
+  Then balances:
+  | uid  | balance |*
+  | .ZZA |      70 |
+  | .ZZB |      70 |

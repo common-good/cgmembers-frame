@@ -125,33 +125,16 @@ function lock_acquire($name, $timeout = 30.0) {
     // Optimistically try to acquire the lock, then retry once if it fails.
     // The first time through the loop cannot be a retry.
     $retry = FALSE;
-    
+    $subs = ray('name value expire', $name, _lock_id(), $expire);
+
     do { // We always want to do this code at least once.
-      if (db\exists('semaphore', compact('name'))) {
-        $retry = $retry ? FALSE : lock_may_be_available($name);
-      } else try {
-	      db\insert('semaphore', ray('name value expire', $name, _lock_id(), $expire), 'name');
-        /* db_insert('semaphore')
-          ->fields(array(
-            'name' => $name,
-            'value' => _lock_id(),
-            'expire' => $expire,
-          ))
-          ->execute(); */
-        // We track all acquired locks in the global variable.
-        $locks[$name] = TRUE;
-        // We never need to try again.
+      // IGNORE: another request can take the lock between any check and our insert, and losing that race is normal
+      // (a plain insert failed with a duplicate key, alerted tech and crashed the request).
+      $q = db\q('INSERT IGNORE INTO semaphore (name, value, expire) VALUES (:name, :value, :expire)', $subs);
+      if ($q and $q->rowCount()) {
+        $locks[$name] = TRUE; // We track all acquired locks in the global variable.
         $retry = FALSE;
-      } catch (PDOException $e) {
-        // Suppress the error. If this is our first pass through the loop,
-        // then $retry is FALSE. In this case, the insert must have failed
-        // meaning some other request acquired the lock but did not release it.
-        // We decide whether to retry by checking lock_may_be_available()
-        // Since this will break the lock in case it is expired.
-        $retry = $retry ? FALSE : lock_may_be_available($name);
-      }
-      // We only retry in case the first attempt failed, but we then broke
-      // an expired lock.
+      } else $retry = $retry ? FALSE : lock_may_be_available($name); // retry once, only if we broke an expired lock
     } while ($retry);
   }
   return isset($locks[$name]);
