@@ -142,7 +142,8 @@ function weShowPDFWith($list) {return t\pdfHas($list);}
 /**
  * balances: (ARG)
  *
- * in: BOTH 1099s Setup
+ * in: TEST anonymize WhatMakesTheCopyUsefulIsKept
+ *     BOTH 1099s Setup
  *     TEST checks AdminPrintsChecks
  */
 function balances($list) {return t\balances($list);}

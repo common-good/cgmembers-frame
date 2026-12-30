@@ -72,7 +72,10 @@ const ANON_FIXED = '^(donation|donation for printed statements|roundup donation|
 /**
  * Say whether this server's data may be anonymized: only staging and a developer's own database.
  */
-function mayAnonymize() {return ((isSTAGE and in_array(SERVER_ENV, ['staging', ''])) or mayReset());}
+function mayAnonymize() {
+  $devCli = (drupal_is_cli() and SERVER_ENV === '' and isDEV); // (a command line has no address to say it is local)
+  return ((isSTAGE and in_array(SERVER_ENV, ['staging', ''])) or $devCli or mayReset());
+}
 
 /**
  * Anonymize the whole database, then check it. The site stays down until the check finds nothing (see r\up).
@@ -295,7 +298,10 @@ function anonPhone() {return '+1700' . mt_rand(2, 9) . randDigits(6);}
  */
 function anonPlace($zip, $city) {
   static $zips;
-  if (!$zips) foreach (db\rows("LPAD(zip,5,'0') AS zip, primary_city AS city, latitude, longitude", 'zips', "type='STANDARD' AND decommissioned=0") as $row) $zips[substr($row->zip, 0, 3)][] = $row;
+  if (!isset($zips)) {
+    $zips = [];
+    foreach (db\rows("LPAD(zip,5,'0') AS zip, primary_city AS city, latitude, longitude", 'zips', "type='STANDARD' AND decommissioned=0") as $row) $zips[substr($row->zip, 0, 3)][] = $row;
+  }
   $ray = $zips[$zip3 = substr((string) $zip, 0, 3)] ?? [];
   if (!$ray) return [$zip ? $zip3 : NULL, $city ? wordName() : NULL, 41 + mt_rand(0, 30000) / 10000, -70 - mt_rand(0, 30000) / 10000]; // in or near Massachusetts
   $one = $ray[array_rand($ray)];
