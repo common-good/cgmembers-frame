@@ -1221,7 +1221,7 @@ function getFunds1($item) {
   $uids = $a->uids;
 
   $requests = db\sum('amount', 'tx_requests', 'payer IN (:uids) AND status=:TX_APPROVED', compact('uids'));
-  $pendingIn = db\sum('amount', 'txs2', 'payee IN (:uids) AND completed=0', compact('uids')); // uids (not uid) in case joint account formed recently
+  $pendingIn = db\sum('amount', 'txs2', 'payee IN (:uids) AND completed=0 AND amount>0', compact('uids')); // uids (not uid) in case joint account formed recently
   $need = $requests - $pendingIn;
 
   if ($need > 0) {
