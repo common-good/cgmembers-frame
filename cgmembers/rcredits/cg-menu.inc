@@ -91,6 +91,7 @@ function menu($submenu = '', $server = '') {
     'community/graphs' => ['sub', t('%PROJECT Graphs'), 'Graphs 2', 'admin', '', t(), 'stats'], // should be ANY, but there are bugs
     'community/balance-sheet' => ['sub', t('Balance Sheet'), 'BalanceSheet 2', ANY, '', t(), 'pause'],
     'community/flags' => ['sub', t('Risk Flags'), 'Flags 2', ANY, '', t(), 'flag'],
+    'community/chart' => ['call', t('Chart'), '2', ANY, 'showChart'], // shown in an iframe (see chartFrame)
     'community/chart-data' => ['call', t('Chart Data'), '2', ANY, 'chartData'],
     'community/list' => ['call', t('Community List'), '', ANY, 'cttyList'], // for charts/graphs
     'community/covid' => ['call', t('COVID-19 Response'), 'Covid', ANY],
@@ -161,7 +162,6 @@ function menu($submenu = '', $server = '') {
     
     'sadmin' => ['norm', t('Admin'), 'Admin', isDEV ? ANY : 'admin'],
     'sadmin/panel' => ['sub', t('Panel'), 'AdminPanel 2', 'admPanel'],
-    'sadmin/hours' => ['sub', t('Hours'), 'Hours 2', 'admRegion'], // we use Region for all staff (not including local organizers)
     'sadmin/followup' => ['sub', t('Admin Action Page'), 'Followup', 'admFollowup'],
     'sadmin/member-list' => ['sub', t('Member List'), 'MemberList', 'admExport'],
     'sadmin/export-list' => ['sub', t('Export'), 'DownloadMemberList 2', 'admExport'],
@@ -198,10 +198,8 @@ function menu($submenu = '', $server = '') {
     'sadmin/show-reconciled' => ['call', t('Show Reconciled'), 'ShowReconciled', 'read'],
     'sadmin/test-results' => ['call', t('Test Results'), 'TestResults', 'dev'], // also go here manually, if needed
     'sadmin/summary' => ['call', t('Summary'), 'Summary', 'admin'],
-    'sadmin/print-cards' => ['call', t('Print Cards'), 'PrintCards 2', 'admPrintCards'],
     'sadmin/stats' => ['call', t('Stats'), 'Stats 2', 'admRegion'],
     'sadmin/iereport' => ['call', t('Income/Expense Report'), 'IEReport 2', 'admRegion'],
-    'sadmin/cef-billing' => ['call', t('CEF Billing'), 'CEFBilling 2', 'read'],
     'sadmin/tx-entry' => ['call', t('TxEntry'), 'TxEntry 2', 'admEditTx'],
     'sadmin/merge-accounts' => ['call', t('Merge Accounts'), 'MergeAccts', 'admDeleteAcct'],
     'sadmin/our-accounts' => ['call', t('Our Accounts'), 'OurAccounts', 'admRegion admSeeAccts'],
@@ -242,7 +240,6 @@ function menu($submenu = '', $server = '') {
     'accounts' => isDEV ? ['call', 'Account Choices', 'Accounts', 'manage'] : NULL,
     'mailus' => ['call', t('Mail %PROJECT'), 'MailUs 1', ANY],
     'unsubscribe' => ['call', t('Unsubscribe'), 'Unsubscribe 1', ANY],  
-    'cef' => ['call', t('CEF Dashboard'), 'CEF 1', ANY],
     'do' => ['call', 'Do', '1 2', ANY, 'rdo'],
 
     'get' => ['call', t('Bank'), 'Get 1', 'manage ok'],

@@ -95,7 +95,7 @@ function strip(&$v) {
   } else $v = preg_replace('~<[!/a-z][^>]*(>|$)~i', '', $v); // not strip_tags, which zaps <3, etc.
 }
 
-define('FRAME_SOURCES', "https://cg4.us/chart.php $base_url/rcredits/misc/chart.php $base_url/sadmin/export-list/ $base_url/show-doc/ https://js.stripe.com/"); // base_url not self, because we use this to sanitize page too
+define('FRAME_SOURCES', "$base_url/community/chart/ $base_url/sadmin/export-list/ $base_url/show-doc/ https://js.stripe.com/"); // base_url not self, because we use this to sanitize page too
 
 /** Set Content-Security-Policy
  * We might want to use require-sri-for eventually for even our own scripts and style sheets
@@ -147,6 +147,5 @@ function setCSP() {
   );
 
   header('X-Frame-Options: DENY');
-  // Use <iframe sandbox="allow-scripts" ...> for cg4.us frame showing charts
 
 }

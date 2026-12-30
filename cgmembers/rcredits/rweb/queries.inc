@@ -218,8 +218,6 @@ if ($mya and $mya->admin) {
             SUM(IF(:IS_CO, 1, 0)) AS companies
       FROM users u WHERE activated BETWEEN $qtrDt1 AND $qtrDt2",
       
-  1 . t('CEF Billing') => 'cef-billing',
-  
   1 . t('App Users') =>
     "SELECT u.fullName, MAX(b.version) AS version, FROM_UNIXTIME(MAX(h.created)) AS lastTx, IF(u.:IS_CO, 'co', '') AS isCo
      FROM users u JOIN tx_hdrs h ON h.actorId=u.uid

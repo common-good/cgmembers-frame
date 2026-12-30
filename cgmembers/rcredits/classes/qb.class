@@ -58,6 +58,7 @@ class QB {
   private $ds = NULL;
   private $helper = NULL;
   private $refreshed = FALSE;
+  private $acctNames = []; // cached by acctNames()
   
   /**
    * Return a new QB object.
@@ -218,17 +219,9 @@ class QB {
     $txs = be\getTxs($uids, $start, $end, ray('omitBankTxs includeSelfTxs catsOnly omitAux', $omitBankTxs, TRUE, TRUE, FALSE));
 
     foreach ($txs as $entries) {
-      extract(just('xid description created banking cat2 uif2 uid2 name', $entries[0]));
+      $xid = $entries[0]['xid'];
       if (!$this->isNew("cg#$xid")) {$ok = FALSE; break;}
-
-      if ($banking) {
-        if (r\acct($uid2)->sponsored) $description .= ': ' . strtolower(u\word9(db\get('category', 'tx_cats', ray('id', $cat2)), ': '));
-      } else $description = strip_tags("$description [$name]"); // strip hyperlinked "various" transactions dumping buckets into CGID
-
-      $info = ray('DocNumber PrivateNote TxnDate', "cg#$xid", $description, fmtDt($created, 'yyyy-MM-dd'));
-      $qbTx = new qbData\IPPJournalEntry($info);
-
-      foreach ($entries as $e) $this->addTxLine($qbTx, $e, $description);
+      $qbTx = $this->cgTx($entries);
 
       if (QSEND_TEST) {
 /**/    debug($qbTx);
@@ -245,6 +238,56 @@ class QB {
   }
 
   /**
+   * Return the QBO journal entry object for a CG transaction.
+   * @param array $entries: the transaction's entries, from be\getTxs()
+   */
+  private function cgTx($entries) {
+    extract(just('xid description created banking cat2 uid2 name', $entries[0]));
+
+    if ($banking) {
+      if (r\acct($uid2)->sponsored) $description .= ': ' . strtolower(u\word9(db\get('category', 'tx_cats', ray('id', $cat2)), ': '));
+    } else $description = strip_tags("$description [$name]"); // strip hyperlinked "various" transactions dumping buckets into CGID
+
+    $qbTx = new qbData\IPPJournalEntry(ray('DocNumber PrivateNote TxnDate', "cg#$xid", $description, fmtDt($created, 'yyyy-MM-dd')));
+    foreach ($entries as $e) $this->addTxLine($qbTx, $e, $description);
+    return $qbTx;
+  }
+
+  /**
+   * Return a query for the batches of CG bank transfers that go to QBO, one row for each batch.
+   * @param string $where: which transfers
+   */
+  private function batchQ($where, $subs) {
+    $sql = <<< X
+      SELECT deposit, bankTxId, (MIN(txid)<0 AND SUM(1)=1) AS reversal, SUM(amount) AS amt, SUM(1) AS txCnt,
+      SUM(IF(amount<0, 0, amount)) AS amtIn, SUM(IF(amount<0, 0, 1)) AS cntIn,
+      SUM(IF(amount<0, amount, 0)) AS amtOut, SUM(IF(amount<0, 1, 0)) AS cntOut
+      FROM txs2 x2 JOIN tx_hdrs h USING (xid)
+      WHERE $where AND bankAccount IS NOT NULL AND bankTxId IS NOT NULL
+      GROUP BY deposit, bankTxId
+X;
+    return db\q($sql, $subs);
+  }
+
+  /**
+   * Return the QBO journal entry object for a batch of CG bank transfers.
+   * @param assoc $row: the batch, from batchQ()
+   */
+  private function batchTx($row) {
+    extract($row);
+    $PrivateNote = $reversal ? t('reversal') : ($txCnt > 1 ? t('ACH batch') : t('single bank transfer'));
+    
+    if ($txCnt > 1) $PrivateNote .= t(': IN %in (%cntIn), OUT %out (%cntOut)', 'in out cntIn cntOut', 
+        u\fmtAmt($amtIn), u\fmtAmt($amtOut), $cntIn, $cntOut);
+    $effectiveDt = $bankTxId ? substr($bankTxId, 0, 10) : u\nextBizDay(u\nextBizTm($deposit)); // at some point all relevant bankTxIds will be set and this will be simpler
+    $TxnDate = fmtDt($effectiveDt, 'yyyy-MM-dd');
+    $qbTx = new qbData\IPPJournalEntry(ray('DocNumber', "cgFund#$deposit") + compact(ray('PrivateNote TxnDate')));
+    $tx0 = ray('uid1 cat1 uid2 cat2', '', '', UID_BANK, db\get('id', 'tx_cats', "nick='POOL'")); // same asset and liability categories for all entries
+    $this->addTxLine($qbTx, $tx0 + ray('amt pid', $amtIn + $amtOut, NULL), $PrivateNote);
+    return $qbTx;
+  }
+
+  /**
    * Send the latest batches of CG bank transfers to QBO.
    * Then send all other transactions up to the latest deposit date (and no further! lest a transaction get marked done before it gets transferred as a deposit)
    */
@@ -253,36 +296,14 @@ class QB {
     
     $start = strtotime('7/1/2021');
     $this->refresh();
-    $tx0 = ray('uid1 cat1 uid2 cat2', '', '', UID_BANK, db\get('id', 'tx_cats', "nick='POOL'")); // same asset and liability categories for all entries
     $cnt = 0;
-
-    $sql = <<< X
-      SELECT deposit, bankTxId, (MIN(txid)<0 AND SUM(1)=1) AS reversal, SUM(amount) AS amt, SUM(1) AS txCnt,
-      SUM(IF(amount<0, 0, amount)) AS amtIn, SUM(IF(amount<0, 0, 1)) AS cntIn,
-      SUM(IF(amount<0, amount, 0)) AS amtOut, SUM(IF(amount<0, 1, 0)) AS cntOut
-      FROM txs2 x2 JOIN tx_hdrs h USING (xid)
-      WHERE deposit BETWEEN :start AND :end AND bankAccount IS NOT NULL
-      AND NOT h.:IS_QBOK AND bankTxId IS NOT NULL
-      GROUP BY deposit, bankTxId
-X;
-
-    $q = db\q($sql, compact(ray('start end')));
+    $q = $this->batchQ('deposit BETWEEN :start AND :end AND NOT h.:IS_QBOK', compact(ray('start end')));
 
     while ($row = $q->fetchAssoc()) {
-      extract($row);
+      $deposit = $row['deposit'];
       if ($cnt == 0) $dt1 = $deposit;
-      $DocNumber = "cgFund#$deposit";
-      $have = $this->inQbo($DocNumber); // QBO already has it when an earlier export stopped partway through this deposit
-      
-      $PrivateNote = $reversal ? t('reversal') : ($txCnt > 1 ? t('ACH batch') : t('single bank transfer'));
-      
-      if ($txCnt > 1) $PrivateNote .= t(': IN %in (%cntIn), OUT %out (%cntOut)', 'in out cntIn cntOut', 
-          u\fmtAmt($amtIn), u\fmtAmt($amtOut), $cntIn, $cntOut);
-      $effectiveDt = $bankTxId ? substr($bankTxId, 0, 10) : u\nextBizDay(u\nextBizTm($deposit)); // at some point all relevant bankTxIds will be set and this will be simpler
-      $TxnDate = fmtDt($effectiveDt, 'yyyy-MM-dd');
-      $qbTx = new qbData\IPPJournalEntry(compact(ray('DocNumber PrivateNote TxnDate')));
-
-      $this->addTxLine($qbTx, $tx0 + ray('amt pid', $amtIn + $amtOut, NULL), $PrivateNote);
+      $have = $this->inQbo("cgFund#$deposit"); // QBO already has it when an earlier export stopped partway through this deposit
+      $qbTx = $this->batchTx($row);
       
       if (QSEND_TEST) {
 /**/    debug($qbTx);
@@ -454,6 +475,333 @@ X;
   }    
   
   /**
+   * Show one QBO journal entry, with its lines numbered (editJE() goes by those numbers).
+   * In the PHP box, first load this class, then make the object and call it. The same goes for editJE(), newJE() and delJE():
+   *   require_once R_ROOT . '/classes/qb.class'; $qb = new QB(QBO_CREDS, FALSE);
+   *   $qb->showJE('cg#12345'); // by its number in QBO (DocNumber)
+   *   $qb->showJE(27587); // by QBO Id (anything all digits is an Id, never a DocNumber)
+   * @return FALSE if there is no such entry, or more than one with that DocNumber (then we list their Ids)
+   */
+  public function showJE($id) {
+    return $this->tryJE(function () use ($id) {return $this->sayJE(t('QBO journal entry'), $this->findJE($id));});
+  }
+
+  /**
+   * Change one QBO journal entry. Unless the last argument is FALSE, just show it before and after, and send nothing.
+   *   $qb->editJE('cg#12345', ['date' => '6/30/2024', 'memo' => 'June rent']); // dry run
+   *   $qb->editJE('cg#12345', ['date' => '6/30/2024', 'memo' => 'June rent'], FALSE); // do it
+   *   $qb->editJE(15061, ['doc' => 'cg#182165'], FALSE); // renumber it
+   *   $qb->editJE(27590, [2 => ['account' => 'FBO-PROCESSOR']], FALSE); // move line 2 to another account
+   *   $qb->editJE(21203, [1 => ['amount' => 25], 2 => ['amount' => 20], 3 => FALSE, 'add' => [
+   *     ['account' => 'Office: Supplies', 'type' => 'credit', 'amount' => 5, 'description' => 'pens']]], FALSE); // delete line 3, add a line
+   * This changes only QBO, not cg. So for an entry that came from cg (numbered cg#... or cgFund#...) it refuses any new difference
+   * from what cg would send (date, accounts or amounts), and says what differs. To do it anyway, add another TRUE:
+   *   $qb->editJE('cg#12345', ['date' => '6/30/2024'], FALSE, TRUE);
+   * If you change the cg transaction's category, date or amount later, cg replaces the entry in QBO.
+   * @param int/string $id: QBO Id or DocNumber
+   * @param array $changes: any of these (whatever is not mentioned stays as it is)
+   *   date, doc (DocNumber), memo
+   *   a line number (from showJE) => what to change in that line, or FALSE to delete the line
+   *   add => a list of lines to add, each with an account, type and amount (and maybe description)
+   *   A line's account is a QBO account name (full, or just the last part if only one account has it), a QBO account Id,
+   *   or a cg category nickname in capitals, such as POOL-A (NOT a cg category number). Its type is debit or credit.
+   * @param bool $dry: just show what would happen
+   * @param bool $mismatch: let QBO differ from cg
+   * @return the entry's QBO Id (FALSE if anything is wrong, in which case nothing is sent)
+   */
+  public function editJE($id, $changes, $dry = TRUE, $mismatch = FALSE) {
+    return $this->tryJE(function () use ($id, $changes, $dry, $mismatch) {
+      $old = $this->findJE($id);
+      $tx = $this->changeJE(unserialize(serialize($old)), $changes); // change a deep copy
+      $this->sayJE(t('BEFORE'), $old);
+      return $this->sendJE('Update', $tx, $dry, $mismatch, $old);
+    });
+  }
+
+  /**
+   * Create a QBO journal entry. Unless the last argument is FALSE, just show it, and send nothing.
+   *   $qb->newJE(['date' => '6/30/2025', 'doc' => 'fy25volvo', 'memo' => 'Depreciation', 'add' => [
+   *     ['account' => 'Depreciation', 'type' => 'debit', 'amount' => 100],
+   *     ['account' => 'Fixed Assets: Volvo', 'type' => 'credit', 'amount' => 100, 'description' => 'half a year']]], FALSE);
+   * If doc is a cg number (cg#... or cgFund#...), it refuses unless the entry is what cg would send, or you add another TRUE.
+   * If cg has not sent that transaction yet, also mark it sent, or the next export will stop there: r\setQbOk(12345);
+   * @param array $info: date, doc, memo and add, as in editJE()
+   * @return the new entry's QBO Id (TRUE for a dry run, FALSE if anything is wrong)
+   */
+  public function newJE($info, $dry = TRUE, $mismatch = FALSE) {
+    return $this->tryJE(function () use ($info, $dry, $mismatch) {
+      u\EXPECT(!empty($info['date']), t('A new entry needs a date.'));
+      return $this->sendJE('Add', $this->changeJE(new qbData\IPPJournalEntry(['Line' => []]), $info), $dry, $mismatch);
+    });
+  }
+
+  /**
+   * Delete one QBO journal entry. Unless the last argument is FALSE, just show it, and delete nothing.
+   *   $qb->delJE(24997, FALSE);
+   * Unlike delQbTx(), this can delete one of two entries with the same DocNumber (by Id).
+   * cg still counts a deleted "cg#" entry as sent, so it does not send it again. So this refuses to delete an entry cg would send
+   * (unless it is an extra copy). To do it anyway, add another TRUE: $qb->delJE('cg#12345', FALSE, TRUE);
+   */
+  public function delJE($id, $dry = TRUE, $mismatch = FALSE) {
+    return $this->tryJE(function () use ($id, $dry, $mismatch) {
+      $old = $this->findJE($id);
+      return $this->sendJE('Delete', $old, $dry, $mismatch, $old);
+    });
+  }
+
+  /**
+   * Do one of the journal entry jobs above. If something is wrong with the request, or QBO rejects it, say so and return FALSE.
+   */
+  private function tryJE($job) {
+    try {return $job();} catch (\Exception $e) {return w\err('%msg', ray('msg', htmlspecialchars_decode($e->getMessage(), ENT_QUOTES)), 'ERR');} // decode because t() already escaped our own messages; ERR shows every error, not just the first
+  }
+
+  /**
+   * Return the QBO journal entries whose given field (Id or DocNumber) has the given value.
+   */
+  private function getJEs($fld, $id) {
+    global $testQbTxs;
+    $txs = test() ? array_filter($testQbTxs ?: [], function ($tx) use ($fld, $id) {return $tx->$fld == $id;})
+    : ($this->getRows('*', 'JournalEntry', "$fld='" . addcslashes($id, "\\'") . "'") ?: []);
+    foreach ($txs as $tx) if (!is_array($tx->Line)) $tx->Line = $tx->Line ? [$tx->Line] : [];
+    return array_values($txs);
+  }
+
+  private function findJE($id) {
+    $txs = $this->getJEs(ctype_digit("$id") ? 'Id' : 'DocNumber', $id);
+    u\EXPECT(!empty($txs), t('QBO has no journal entry %id.', compact('id')));
+    $ids = join(', ', array_column($txs, 'Id'));
+    u\EXPECT(count($txs) == 1, t('QBO has more than one journal entry %id. Use one of these Ids instead: %ids', compact(ray('id ids'))));
+    return $txs[0];
+  }
+
+  /**
+   * Make the given changes (see editJE) to a journal entry object, and check the result.
+   */
+  private function changeJE($tx, $changes) {
+    u\EXPECT(is_array($changes) and $changes, t('Say what to change, as an array.'));
+    foreach ($changes as $k => $v) u\EXPECT(is_int($k) ? isset($tx->Line[$k - 1]) : in($k, 'date doc memo add'), t('There is no line or field "%k" to change.', compact('k')));
+
+    if (isset($changes['date'])) { // do this first, because which bank account a nickname means depends on the date
+      extract(date_parse($v = $changes['date']));
+      u\EXPECT($year and $month and $day and !$error_count and !$warning_count, t('"%v" is not a date.', compact('v')));
+      $tx->TxnDate = sprintf('%04d-%02d-%02d', $year, $month, $day);
+    }
+
+    if (isset($changes['doc']) and $changes['doc'] != $tx->DocNumber) {
+      $doc = $tx->DocNumber = $changes['doc'];
+      u\EXPECT(strlen($doc) <= 21, t('DocNumber "%doc" is longer than 21 characters.', compact('doc')));
+      u\EXPECT($doc == '' or !$this->getJEs('DocNumber', $doc), t('QBO already has a journal entry %doc.', compact('doc')));
+    }
+
+    if (isset($changes['memo'])) $tx->PrivateNote = $changes['memo'];
+
+    foreach ($changes as $k => $v) if (is_int($k)) {
+      if ($v === FALSE) unset($tx->Line[$k - 1]); else $this->changeJLine($tx->Line[$k - 1], $v, $tx->TxnDate);
+    }
+
+    foreach (nn($changes['add'], []) as $info) {
+      u\EXPECT(is_array($info) and count(just('account type amount', $info)) == 3, t('Each line to add needs an account, type and amount.'));
+      $DetailType = 'JournalEntryLineDetail';
+      $line = new qbData\IPPLine([$DetailType => new qbData\IPPJournalEntryLineDetail()] + compact('DetailType'));
+      $this->changeJLine($line, $info, $tx->TxnDate);
+      $tx->Line[] = $line;
+    }
+
+    $tx->Line = array_values($tx->Line);
+    $tx->TotalAmt = $tx->HomeTotalAmt = NULL; // QBO figures these
+    $this->checkJE($tx);
+    return $tx;
+  }
+
+  /**
+   * Make the given changes to one line of a journal entry.
+   */
+  private function changeJLine($line, $info, $date) {
+    u\EXPECT(is_array($info) and $info, t('Say what to change in the line, as an array (or FALSE to delete the line).'));
+    $detail = $line->JournalEntryLineDetail; // missing if the line is just a description
+
+    foreach ($info as $k => $v) {
+      u\EXPECT(in($k, 'account type amount description'), t('A line has no "%k" to change.', compact('k')));
+      u\EXPECT($detail or $k == 'description', t('That line is just a description.'));
+      if ($k == 'account') $detail->AccountRef = $this->acctId($v, $date);
+      if ($k == 'description') $line->Description = $v;
+      if ($k == 'type') {
+        $detail->PostingType = ucfirst(strtolower($v));
+        u\EXPECT(in($detail->PostingType, 'Debit Credit'), t('A line\'s type must be debit or credit, not "%v".', compact('v')));
+      }
+      if ($k == 'amount') {
+        u\EXPECT(is_numeric($v) and $v > 0 and abs($v - round($v, 2)) < .00001, t('"%v" is not a positive amount in dollars and cents.', compact('v')));
+        $line->Amount = number_format($v, 2, '.', '');
+      }
+    }
+  }
+
+  /**
+   * Fail unless the journal entry has at least two lines and its debits equal its credits.
+   */
+  private function checkJE($tx) {
+    $Debit = $Credit = $cnt = 0; // in cents
+    foreach ($tx->Line as $line) if ($detail = $line->JournalEntryLineDetail) {
+      ${$detail->PostingType} += (int) round($line->Amount * 100);
+      $cnt++;
+    }
+    u\EXPECT($cnt >= 2, t('A journal entry needs at least two lines.'));
+    foreach (ray('Debit Credit') as $k) $$k = number_format($$k / 100, 2);
+    u\EXPECT($Debit == $Credit, t('Debits (%Debit) do not equal credits (%Credit).', compact(ray('Debit Credit'))));
+  }
+
+  /**
+   * Fail if a change to an entry would make QBO differ from cg in a way it does not differ already.
+   * @param object $old: the entry as it is in QBO now (NULL if new)
+   * @param object $new: the entry as it would be (NULL if deleted)
+   */
+  private function checkCg($old, $new) {
+    $diffs = [];
+    foreach (array_unique([$old->DocNumber ?? '', $new->DocNumber ?? '']) as $doc) if (preg_match('/^(cg|cgFund)#(\d+)$/', $doc, $m)) {
+      $want = $m[1] == 'cg' ? $this->cgTxs($m[2]) : array_map([$this, 'batchTx'], $this->batchQ('deposit=:deposit', ray('deposit', $m[2]))->fetchAll(\PDO::FETCH_ASSOC));
+      $before = $this->getJEs('DocNumber', $doc); // sometimes more than one
+      $after = array_filter($before, function ($tx) use ($old) {return !$old or $tx->Id != $old->Id;});
+      if ($new and $new->DocNumber == $doc) $after[] = $new;
+      foreach (array_diff($this->cgDiffs($want, $after), $this->cgDiffs($want, $before)) as $diff) $diffs[] = "$doc: $diff";
+    }
+    u\EXPECT(!$diffs, t('REFUSED: this would make QBO differ from cg. To do it anyway, add TRUE as another argument, after FALSE. ') . join('; ', $diffs));
+  }
+
+  /**
+   * Return what cg would send to QBO for the given transaction, whether or not it has been sent: an array of one journal entry (or none).
+   */
+  private function cgTxs($xid) {
+    $uids = array_unique(array_merge(db\col('uid2', 'txs', 'uid1=:UID_OUTER AND xid=:xid', compact('xid')), r\catUids())); // as in sendTxs()
+    return array_map([$this, 'cgTx'], be\getTxs($uids, NULL, NULL, ray('includeSelfTxs catsOnly hideFees onlyXid', TRUE, TRUE, TRUE, $xid)));
+  }
+
+  /**
+   * Describe the differences between what cg would send to QBO under one number and what QBO has, in total, under that number.
+   * @param array $want: the journal entries cg would send
+   * @param array $got: the ones QBO has
+   */
+  private function cgDiffs($want, $got) {
+    if (!$want and !$got) return [];
+    if (!$got) return [t('cg has it and QBO would not')];
+    if (!$want) return [t('cg would not send it')];
+
+    foreach (ray('want got') as $k) {
+      $sums = [];
+      foreach ($$k as $tx) {
+        $sums['date'][$tx->TxnDate] = $tx->TxnDate;
+        foreach ($tx->Line as $line) if ($detail = $line->JournalEntryLineDetail) {
+          $id = $detail->AccountRef;
+          $sums[$id] = nn($sums[$id], 0) + ($detail->PostingType == 'Debit' ? 1 : -1) * (int) round($line->Amount * 100);
+        }
+      }
+      sort($sums['date']);
+      $sums['date'] = join(', ', $sums['date']);
+      $$k = $sums;
+    }
+
+    $names = $this->acctNames();
+    $show = function ($v) {return !$v ? t('nothing') : (is_int($v) ? ($v < 0 ? t('credit ') : t('debit ')) . number_format(abs($v) / 100, 2) : $v);};
+    $diffs = [];
+    foreach ($want + $got as $k => $v) {
+      list ($cg, $qbo) = [nn($want[$k], 0), nn($got[$k], 0)];
+      if ($cg !== $qbo) $diffs[] = t('%what - cg has %cg, QBO would have %qbo', 'what cg qbo', $k === 'date' ? $k : nn($names[$k], '?') . " ($k)", $show($cg), $show($qbo));
+    }
+    return $diffs;
+  }
+
+  /**
+   * Return the QBO Id of the account with the given QBO name, QBO Id, or cg category nickname (see editJE).
+   * @param string $date: the transaction date (a bank account's nickname means the bank we had then)
+   */
+  private function acctId($acct, $date) {
+    $names = $this->acctNames();
+    if (ctype_digit("$acct")) $ids = isset($names[$acct]) ? [$acct] : []; else {
+      $norm = function ($s) {return mb_strtolower(preg_replace('/\s*:\s*/', ':', trim($s)));};
+      $ids = array_keys(array_map($norm, $names), $norm($acct));
+      $id = $acct == strtoupper($acct) ? r\qbCat(r\bankNick($acct, strtotime($date))) : NULL; // MySQL would ignore case, and take "Accounting" for a nickname
+      if ($id and isset($names[$id])) $ids[] = $id;
+      if (!$ids) foreach ($names as $id => $name) if (u\ends(':' . $norm($name), ':' . $norm($acct))) $ids[] = $id;
+    }
+
+    $ids = array_values(array_unique($ids));
+    u\EXPECT(!empty($ids), t('QBO has no account "%acct".', compact('acct')));
+    $list = join('; ', array_map(function ($id) use ($names) {return "$names[$id] ($id)";}, $ids));
+    u\EXPECT(count($ids) == 1, t('"%acct" could be any of these accounts (use the Id): %list', compact(ray('acct list'))));
+    return $ids[0];
+  }
+
+  /**
+   * Return the full names of all QBO accounts, including inactive ones, keyed by Id.
+   */
+  private function acctNames() {
+    if (!$this->acctNames) {
+      if (test()) {
+        foreach (db\keyed('externalId, category', 'tx_cats', 'externalId>0') as $id => $name) $this->acctNames[$id] = substr($name, 3); // omit "A: " or whatever
+      } else foreach ($this->getRows('*', 'Account', 'Active IN (TRUE, FALSE)') ?: [] as $a) $this->acctNames[$a->Id] = $a->FullyQualifiedName;
+    }
+    return $this->acctNames;
+  }
+
+  /**
+   * Add, update or delete a journal entry in QBO and show the result as QBO has it. For a dry run just show what would be sent.
+   * @param string $func: what to do (Add, Update or Delete)
+   * @param bool $mismatch: let QBO differ from cg
+   * @param object $old: the entry as it is in QBO now (NULL if new)
+   */
+  private function sendJE($func, $tx, $dry, $mismatch, $old = NULL) {
+    $verb = ray('Add Update Delete', t('add'), t('change'), t('delete'))[$func];
+    if ($dry) $this->sayJE($func == 'Update' ? t('AFTER') : t('TO %verb', 'verb', strtoupper($verb)), $tx);
+    if (!$mismatch) $this->checkCg($old, $func == 'Delete' ? NULL : $tx);
+    if ($dry) {
+      w\say(t('DRY RUN: nothing was sent to QBO. To %verb the entry, make the $dry argument FALSE.', compact('verb')));
+      return $tx->Id ?: TRUE;
+    }
+
+    if ($func == 'Delete') $this->sayJE(t('DELETING'), $tx); // show it first, in case someone needs to enter it again
+    $res = test() ? $this->testSendJE($func, $tx) : $this->ds->$func($tx);
+    u\EXPECT($res and !($res instanceof \Exception), t('QBO gave no clear answer. Look at the entry in QBO before trying again.'));
+    if ($func == 'Delete') return w\say(t('QBO entry %id deleted.', 'id', $tx->Id)) ?: $tx->Id;
+    w\say(t('QBO accepted the entry, with Id %id.', 'id', $res->Id)); // say so even if we can't read it back
+    $this->sayJE(t('NOW IN QBO'), $this->findJE($res->Id));
+    return $res->Id;
+  }
+
+  /**
+   * Stand in for QBO in tests: $testQbTxs is what QBO has.
+   */
+  private function testSendJE($func, $tx) {
+    global $testQbTxs, $testQbReject;
+    u\EXPECT(!nn($testQbReject) or $tx->DocNumber != $testQbReject, t('rejected'));
+    if ($func == 'Add') $tx->Id = max(array_column($testQbTxs, 'Id')) + 1;
+    $testQbTxs = array_values(array_filter($testQbTxs ?: [], function ($one) use ($tx) {return $one->Id != $tx->Id;}));
+    if ($func != 'Delete') $testQbTxs[] = $tx;
+    return $tx;
+  }
+
+  /**
+   * Display a journal entry readably.
+   * @return the entry's QBO Id
+   */
+  private function sayJE($title, $tx) {
+    $names = $this->acctNames();
+    $text = "$title: Id " . ($tx->Id ?: t('(new)')) . ', SyncToken ' . ($tx->SyncToken ?? '-') . ", $tx->TxnDate, DocNumber $tx->DocNumber\nMemo: $tx->PrivateNote";
+
+    foreach ($tx->Line as $i => $line) {
+      $text .= "\n" . ($i + 1) . '. ';
+      if ($detail = $line->JournalEntryLineDetail) {
+        $id = $detail->AccountRef;
+        $text .= "$detail->PostingType " . number_format($line->Amount, 2) . ' ' . nn($names[$id], '?') . " ($id)";
+        if ($who = $detail->Entity) $text .= " [$who->Type $who->EntityRef " . (test() ? '' : $this->get('DisplayName', $who->Type, "Id='$who->EntityRef'")) . ']';
+      }
+      if ($line->Description) $text .= " - $line->Description";
+    }
+
+    w\say('<pre>%text</pre>', compact('text'));
+    return $tx->Id;
+  }
+
+  /**
    * Return a field value from one QB record.
    */
   public function get($fld, $tnm, $where = '') {
@@ -479,7 +827,7 @@ X;
     if (!$cnt = $this->ds->query("SELECT COUNT(*) FROM $tnm $where")) return NULL;
     $rows = [];
     for ($i = 1; $i <= min($max, $cnt); $i += QB_CHUNK) {
-      $rows += $this->ds->query("SELECT * FROM $tnm $where", $i, min(QB_CHUNK, $max - sizeOf($rows)));
+      $rows = array_merge($rows, $this->ds->query("SELECT * FROM $tnm $where", $i, min(QB_CHUNK, $max - sizeOf($rows))));
     }
     if ($flds != '*') foreach ($rows as $i => $row) $rows[$i] = just($flds, $row); // QBO API doesn't handle field list
     return $rows;

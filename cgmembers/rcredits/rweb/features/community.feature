@@ -110,6 +110,11 @@ Scenario: cron calculates the statistics
   | crumbs       |      0.00 |
   | invites      |         0 |
  
+  # the total for all communities leaves out the communities' own accounts too
+  And these "r_stats":
+  | ctty | created   | balsPos | balsNeg | topN    | botN    |*
+  |    0 | %daystart | 6003.00 |    0.00 | 6002.00 | 3040.00 |
+
   When member ".ZZA" visits page "community/graphs"
   Then we show "Statistics" with:
 #  | Community: | Seedpack |
@@ -136,3 +141,23 @@ Scenario: cron calculates the statistics
 #  | b2b             | 1 ($1) / mo = $0.50 / acct |
 #  | b2p             | 1 ($100) / mo = $50 / acct |
 #  | Velocity        | 4.0% per month |
+
+# Rule: the member site draws its own charts, so they do not depend on any other site
+
+Scenario: someone looks at a chart
+  When someone visits "community/chart/ctty=0&chart=growth&selectable=1"
+  Then we exit with a page that has:
+  | <option value="growth" selected>Growth</option> |
+  | id="ctty"                                       |
+  | data-chart="growth"                             |
+  | "growthData":[[                                 |
+  | Download by Month                               |
+
+Scenario: someone asks for a chart that does not exist
+  When someone visits "community/chart/ctty=junk&chart=junk&selectable=junk"
+  Then we exit with a page that has:
+  | data-ctty="0" data-chart="success" data-selectable="1" |
+
+Scenario: a help page includes a chart
+  When someone visits "help/velocity"
+  Then the page includes the chart "velocity"

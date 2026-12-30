@@ -35,27 +35,7 @@ function formFollowup($form, &$sta, $args = []) {
   $by = !empty($recent)
     ? "notes IS NULL OR notes='' OR MID(notes,1,6)='knows ', (MID(notes,6,4)*37+LOCATE(MID(notes,3,3),'JanFebMarAprMayJunJulAugSepOctNovDec'))*32+MID(notes,1,2) DESC"
     : "($todayEnd - IF(tickle>0, tickle, u.created)) * IF(tickle>$todayEnd, -5 * 366 * :DAY_SECS, 1)"; // today's calls first, then yesterday, 2 days ago etc., then tomorrow, the next day, etc.
-  if ($mya->admPrintCards) {
-    $wantsCardP = 0; foreach (ray(S_CARD) as $step) $wantsCardP |= u\bit(r\allSteps()[$step]);
-    $wantsCardCo = 0; foreach (ray(S_CO) as $step) $wantsCardCo |= u\bit(r\allSteps()[$step]);
-    $wantsCardQ = "IF(:IS_CO, $wantsCardCo, $wantsCardP)";
-    $sql = <<<X
-      SELECT DISTINCT u.uid
-      FROM users u
-      WHERE u.uid>:UID_CANON9
-      AND :IS_OK AND NOT :IS_CARDED AND (steps & $wantsCardQ)=$wantsCardQ
-      AND NOT :IS_NONUDGE AND NOT (activated and NOT :IS_OK)
-      AND NOT IFNULL(notes LIKE '%ZAP%' AND BINARY notes LIKE '%ZAP%', FALSE)
-      ORDER BY :IS_CO, fullName
-X;
-    if ($ids = db\q($sql)->fetchCol()) {
-      $cnt = count($ids);
-      $ids = join(',', $ids);
-      $subtext .= ' &nbsp; ' . btn('/sadmin/print-cards/ids=' . $ids, t('Print Cards (%cnt)', compact('cnt')));
-      $where2 .= " AND uid NOT IN ($ids)";
-    }
-    $by = "(!activated AND u.:IS_MEMBER) DESC, (notes LIKE '%ZAP%' AND BINARY notes LIKE '%ZAP%') DESC, " . $by;
-  }
+  if ($mya->admPrintCards) $by = "(!activated AND u.:IS_MEMBER) DESC, (notes LIKE '%ZAP%' AND BINARY notes LIKE '%ZAP%') DESC, " . $by;
   
   $sql = <<<EOF
     SELECT DISTINCT u.uid, community, tickle, fullName, phone, u.steps, u.created, activated, notes, :IS_CO AS co, t.created AS lastTxTime, :IS_MEMBER AS member, :IS_OK AS ok, :IS_CARDED AS carded

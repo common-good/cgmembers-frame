@@ -1084,7 +1084,7 @@ function getStats($ctty, $created, $cttyCrit, $do = NULL) {
   $creCrit = 'created<=:created';
   $subs = compact('created');
   $cttysCrit = $ctty ? "(u.$cttyCrit OR u2.$cttyCrit)" : '1';
-  $nonCtty = $ctty < 0 ? 'uid>:UID_CANON9' : 'uid=0'; // nonCtty does not apply to overall, nor to the region
+  $nonCtty = 'uid>:UID_CANON9'; // omit the communities' own accounts
   $accounts = "(SELECT uid,jid,community,flags FROM users)";
   $isMaster = '(jid=0 OR uid<jid)';
   
