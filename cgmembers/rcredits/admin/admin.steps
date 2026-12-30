@@ -895,7 +895,7 @@ function weRecoverAccount($id) {
 /**
  * Call showJE, editJE, newJE or delJE in the QB class, with changes given as rows like: 2 amount | 15 or 3 | delete or add | debit 7 POOL
  */
-function doQbo($func, $id, $rows, $dry) {
+function doQbo($func, $id, $rows, $dry, $mismatch = FALSE) {
   global $testOnly; if ($testOnly) return FALSE;
   $info = [];
   foreach ($rows as $row) {
@@ -907,7 +907,7 @@ function doQbo($func, $id, $rows, $dry) {
     else $info[$k][$fld] = $value;
   }
 
-  $args = ray('showJE editJE newJE delJE', [$id], [$id, $info, $dry], [$info, $dry], [$id, $dry])[$func];
+  $args = ray('showJE editJE newJE delJE', [$id], [$id, $info, $dry, $mismatch], [$info, $dry, $mismatch], [$id, $dry, $mismatch])[$func];
   (new \QB(QBO_CREDS, FALSE))->$func(...$args);
   return TRUE;
 }
@@ -1023,4 +1023,13 @@ function qBOHasEntries($cnt) {
  */
 function weTryToQBOEntry($func, $id) {
   return doQbo($func, $id, [], TRUE);
+}
+
+/**
+ * we insist on (ARG) to QBO entry (ARG) with: (ARG)
+ *
+ * in: MAKE qboedit WeChangeAnEntryThatCameFromCg
+ */
+function weInsistOnToQBOEntryWith($func, $id, $rows) {
+  return doQbo($func, $id, $rows, FALSE, TRUE);
 }
