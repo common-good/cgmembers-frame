@@ -27,6 +27,26 @@ ready() {
   echo "  main is $(git -C "$d" log -1 --format='%h %s' origin/main)"
 }
 
+# Deploy one repo to one stage. Ruby's logger locks a log file that it has to create, and on the WSL share that
+# fails (rb_file_flock), so make the file first; should that error still come, try once more. Cap's error
+# output is held until the stage ends, to be searched for it.
+deploy() {
+  local r=$1 s=$2 err rc try
+  err=$(mktemp) || die "cannot make a temporary file"
+  for try in 1 2; do
+    # Nothing to type: CAP_MAIN makes config/deploy.rb take main without asking, and with no input an older
+    # deploy.rb takes the default of its branch prompt, which is main
+    (cd "../$r-deploy" && mkdir -p log && touch log/capistrano.log &&
+      CAP_MAIN=1 bundle exec cap "$s" deploy </dev/null 2>"$err")
+    rc=$?
+    cat "$err" >&2
+    [ $rc != 0 ] && [ $try = 1 ] && grep -q rb_file_flock "$err" || break
+    printf '\nThe log file could not be locked; trying %s to %s once more.\n' "$r" "$s"
+  done
+  rm -f "$err"
+  return $rc
+}
+
 main() {
   cd "$(dirname "${0//\\//}")" || die "cannot find my own folder"
   local dry= what=both from repos r s started=
@@ -48,9 +68,7 @@ main() {
     for r in $repos; do
       printf '\n==========  %s to %s  ==========\n' "$r" "$s"
       [ "$dry" ] && continue
-      # Nothing to type: CAP_MAIN makes config/deploy.rb take main without asking, and with no input an older
-      # deploy.rb takes the default of its branch prompt, which is main
-      (cd "../$r-deploy" && mkdir -p log && CAP_MAIN=1 bundle exec cap "$s" deploy </dev/null) ||
+      deploy "$r" "$s" ||
         die "$r $s failed; nothing after it was deployed. Fix it, then rerun from there with these arguments: $what $s"
     done
   done
