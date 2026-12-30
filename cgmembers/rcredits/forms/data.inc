@@ -203,9 +203,6 @@ X;
     $colClasses[0] = '';
     
     return w\item(w\makeTable(nn($rows), $heads, $colClasses));
-    
-  } elseif ($nm == 'cef-billing') {
-    w\go('/sadmin/cef-billing');
   }
 }
 
