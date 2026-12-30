@@ -1071,3 +1071,14 @@ function personIsNamed($pid, $fullName) {
 function checkingForFinds($name, $problem) {
   return t\eq('problems', $problem, join('; ', a\anonProblems([$name])));
 }
+
+function thisServerIsStaging() {
+  global $testOnly, $testOnline; if ($testOnly) return FALSE;
+  return $testOnline = 'staging';
+}
+
+function theConfigGivesAdministratorsPassword($pass) {
+  global $testOnly, $testAdminLogin; if ($testOnly) return FALSE;
+  $testAdminLogin = [$pass, ''];
+  return TRUE;
+}

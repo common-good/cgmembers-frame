@@ -46,12 +46,14 @@ function extraSetup($feature) {
  *     MAKE eachacct Setup
  *     MAKE invoices Setup
  *     MAKE cashout Setup
+ *     MAKE staffalerts Setup
  *     MAKE monthly Setup
  *     MAKE aaSeldomNotices Setup
  *     MAKE aaSeldomNotices ItsTimeToWarnAboutAnUpcomingAnnualDonationToCG
  *     BOTH aaSeldomNotices ItsTimeToRenewBacking
  *     MAKE sweep Setup
  *     MAKE tickle Setup
+ *     MAKE tickle ACompanysSetupStoppedAWeekAgo
  *     MAKE weekly Setup
  *     MAKE risk Setup
  *     MAKE notices Setup
@@ -103,6 +105,7 @@ function members($list) {return t\members($list);}
  *     MAKE joint AJointAccountDoesNotNeedRefilling
  *     TEST joint AJointAccountsCachedBalanceIsWrong
  *     TEST recurs Setup
+ *     TEST recurs TheMonthlyDonationForPrintedStatementsIsDrawnFromTheBankAccountOfAMemberWithNoBalance
  *     TEST adjustsponsor Setup
  */
 function balances($list) {return t\balances($list);}
@@ -124,7 +127,9 @@ function bankTransferCountIs($count) {return (t\usdTransferCount() == $count);}
 /**
  * we notice (ARG) to member (ARG) with subs: (ARG)
  *
- * in: TEST tickle ANewbieHasTakenOnlyTheFirstStep
+ * in: TEST tickle ANewbieStoppedTwoDaysAgo
+ *     TEST tickle ACompanysSetupStoppedAWeekAgo
+ *     TEST tickle AnInvitedNewbieStoppedNineDaysAgo
  *     TEST tickle ANonmemberHasNotAcceptedTheInvitation
  */
 function weNoticeToMemberWithSubs($notice, $id, $subs) {return t\notice($notice, $id, $subs);}
@@ -132,17 +137,17 @@ function weNoticeToMemberWithSubs($notice, $id, $subs) {return t\notice($notice,
 /**
  * we notice (ARG) to member (ARG)
  *
- * in: TEST tickle ANewbieHasTakenOnlyTheFirstStep
- *     TEST tickle ANewbieHasTakenSomeStepsButNotAll
+ * in: 
  */
 function weNoticeToMember($notice, $id) {return t\notice($notice, $id);}
 
 /**
  * we tell admin (ARG) with subs: (ARG)
  *
- * in: TEST monthly PaperStatementWarningsAreSent
- *     TEST daily AMembersCachedBalanceIsWrong
- *     TEST recurs ASecondRecurringPaymentFromANonmemberByCardFails
+ * in: TEST staffalerts AnAlertAboutAMemberGoesToSupportAndToTheMembersCommunityAdmin
+ *     TEST staffalerts AnAlertAboutAMemberGoesOnlyToSupportWhenTheCommunityHasNoAdminAddressOfItsOwn
+ *     TEST monthly PaperStatementWarningsAreSent
+ *     TEST tickle AMemberWaitsToBeActivated
  *     TEST recurs APausedRecurringPaymentFromANonmemberByCardEndsWhenTheCardupdateLinkExpires
  */
 function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs);}
@@ -150,7 +155,8 @@ function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs)
 /**
  * we tell (ARG) CO (ARG) with subs: (ARG)
  *
- * in: TEST communitybits CommunityBansSpendingBelowZero
+ * in: TEST staffalerts AnAlertAboutAMemberGoesToSupportAndToTheMembersCommunityAdmin
+ *     TEST communitybits CommunityBansSpendingBelowZero
  */
 function weTellCOWithSubs($id, $topic, $subs) {return t\weTellAdmin($topic, $subs, t\uid($id));}
 
@@ -237,6 +243,10 @@ function weMessageMemberWithTopicAndSubs($id, $topic, $subs) {
  *     MAKE invoices AnInvoiceGetsHandledForAnAccountThatRoundsUp
  *     MAKE cashout AMemberCompanyCashesOutMonthly
  *     MAKE cashout AMemberCompanyCashesOutWeekly
+ *     MAKE tickle NewbiesGetNoReminderOnOtherDays
+ *     MAKE tickle AnInvitedNewbieStoppedMoreThanNineDaysAgo
+ *     MAKE tickle AMemberWaitsToBeActivated
+ *     MAKE tickle ANonmemberHasNotAcceptedTheInvitationFromANotyetactiveMember
  *     BOTH tickle MemberHasNegativeBalanceForSeveralMonths
  *     MAKE weekly AMemberBuildsUpSavings
  *     MAKE weekly AMemberCashesOutAutomatically
@@ -266,8 +276,11 @@ function thatHasLinkResults($thing, $info) {return t\hasLinkResults($thing, $inf
 /**
  * member (ARG) has done step (ARG)
  *
- * in: MAKE tickle ANewbieHasTakenOnlyTheFirstStep
- *     MAKE tickle ANewbieHasTakenSomeStepsButNotAll
+ * in: MAKE tickle ANewbieStoppedTwoDaysAgo
+ *     MAKE tickle ACompanysSetupStoppedAWeekAgo
+ *     MAKE tickle NewbiesGetNoReminderOnOtherDays
+ *     MAKE tickle AnInvitedNewbieStoppedNineDaysAgo
+ *     MAKE tickle AnInvitedNewbieStoppedMoreThanNineDaysAgo
  */
 function memberHasDoneStep($id, $step) {return t\doneStep($id, $step);}
 
@@ -310,7 +323,10 @@ function memberHasNoPhotoIDRecorded($id) {return t\noPhotoId($id);}
 /**
  * community email for member (ARG) is (ARG)
  *
- * in: MAKE aaSeldomNotices Setup
+ * in: MAKE staffalerts AnAlertAboutAMemberGoesToSupportAndToTheMembersCommunityAdmin
+ *     MAKE staffalerts AnAlertAboutAMemberGoesOnlyToSupportWhenTheCommunityHasNoAdminAddressOfItsOwn
+ *     MAKE staffalerts ATechnicalAlertGoesOnlyToTheTechTeam
+ *     MAKE aaSeldomNotices Setup
  *     MAKE notices Setup
  *     MAKE notices AMemberGetsSomeNotices
  *     MAKE notices AMemberGetsSomeWeeklyNotices
@@ -357,7 +373,11 @@ function oftennessWorks() {
 /**
  * we do not notice to member (ARG)
  *
- * in: TEST tickle ANonmemberHasNotAcceptedTheInvitationFromANotyetactiveMember
+ * in: TEST tickle NewbiesGetNoReminderOnOtherDays
+ *     TEST tickle AnInvitedNewbieStoppedNineDaysAgo
+ *     TEST tickle AnInvitedNewbieStoppedMoreThanNineDaysAgo
+ *     TEST tickle AMemberWaitsToBeActivated
+ *     TEST tickle ANonmemberHasNotAcceptedTheInvitationFromANotyetactiveMember
  */
 function weDoNotNoticeToMember($id) {return t\noNotice($id);}
 
@@ -413,6 +433,13 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *     MAKE cashout Setup
  *     TEST cashout AMemberCompanyCashesOutMonthly
  *     TEST cashout AMemberCompanyCashesOutWeekly
+ *     MAKE staffalerts Setup
+ *     TEST staffalerts ARepeatingAlertIsEmailedOnlyTheFirstTime
+ *     TEST staffalerts ACronTaskThatKeepsFailingIsEmailedOnlyTheFirstTime
+ *     TEST staffalerts AnAlertThatWentQuietIsEmailedAgainWhenItReturns
+ *     TEST staffalerts AnAddressThatCannotBeGeocodedIsTriedOnceUntilItChanges
+ *     TEST staffalerts AnAlertAboutAMemberGoesToSupportAndToTheMembersCommunityAdmin
+ *     TEST staffalerts ATechnicalAlertGoesOnlyToTheTechTeam
  *     MAKE posts Setup
  *     MAKE monthly Setup
  *     TEST monthly CrumbAndRoundupDonationsAreMade
@@ -420,7 +447,8 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *     MAKE aaSeldomNotices AWeeklyNoticeMemberDoesntGetNoticesOnOtherDays
  *     MAKE aaSeldomNotices ItsTimeToWarnAboutAnUpcomingAnnualDonationToCG
  *     BOTH sweep CronSweepsCGsBatchDonationAccountsIntoItsMainAccount
- *     MAKE tickle ANewbieHasTakenOnlyTheFirstStep
+ *     MAKE tickle AnInvitedNewbieStoppedNineDaysAgo
+ *     MAKE tickle AnInvitedNewbieStoppedMoreThanNineDaysAgo
  *     MAKE tickle ANonmemberHasNotAcceptedTheInvitation
  *     MAKE tickle ANonmemberHasNotAcceptedTheInvitationFromANotyetactiveMember
  *     MAKE tickle ANonmemberHasAcceptedTheInvitation
@@ -478,6 +506,7 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *     MAKE recurs ADelayedPaymentDoesNotHappenImmediately
  *     BOTH recurs ARecurringPaymentCannotBeCompleted
  *     BOTH recurs ARecurringTransactionCannotBeCompletedBecauseTargetAccountIsClosed
+ *     BOTH recurs TheMonthlyDonationForPrintedStatementsIsDrawnFromTheBankAccountOfAMemberWithNoBalance
  *     MAKE adjustsponsor Setup
  *     TEST adjustsponsor ASponsoredMemberViewsTheirTransactionHistory
  */
@@ -493,6 +522,7 @@ function these($thing, $list) {return t\these($thing, $list);}
  *     TEST invoices UnpaidInvoicesGetHandled
  *     TEST invoices UnpaidInvoicesGetHandledForAMemberWhoOptedForBalanceFirst
  *     TEST invoices NonmemberUnpaidInvoiceDoesNotGenerateATransferRequest
+ *     TEST staffalerts DifferentAlertsAreEachEmailed
  *     TEST monthly CrumbAndRoundupDonationsAreMade
  *     TEST monthly CrumbsAreInvoiced
  *     TEST rules RulesGetInstantiated
@@ -567,6 +597,9 @@ function riskThresholdPercentIs($pct) {
  *     MAKE invoices AnInvoiceGetsHandledForAnAccountThatRoundsUp
  *     MAKE cashout AMemberCompanyCashesOutMonthly
  *     MAKE cashout AMemberCompanyCashesOutWeekly
+ *     MAKE staffalerts StaffGetOneDailyListOfTheAlertsStillRepeating
+ *     MAKE staffalerts TheDailyRunForgetsAlertsThatWentQuiet
+ *     MAKE staffalerts AnAddressThatCannotBeGeocodedIsTriedOnceUntilItChanges
  *     MAKE posts AParticipantGetsANoticeAboutAnExpiringPost
  *     MAKE monthly PaperStatementWarningsAreSent
  *     MAKE monthly CrumbAndRoundupDonationsAreMade
@@ -575,8 +608,12 @@ function riskThresholdPercentIs($pct) {
  *     MAKE aaSeldomNotices ItsTimeToWarnAboutAnUpcomingAnnualDonationToCG
  *     MAKE aaSeldomNotices ItsTimeToRenewBacking
  *     MAKE sweep CronSweepsCGsBatchDonationAccountsIntoItsMainAccount
- *     MAKE tickle ANewbieHasTakenOnlyTheFirstStep
- *     MAKE tickle ANewbieHasTakenSomeStepsButNotAll
+ *     MAKE tickle ANewbieStoppedTwoDaysAgo
+ *     MAKE tickle ACompanysSetupStoppedAWeekAgo
+ *     MAKE tickle NewbiesGetNoReminderOnOtherDays
+ *     MAKE tickle AnInvitedNewbieStoppedNineDaysAgo
+ *     MAKE tickle AnInvitedNewbieStoppedMoreThanNineDaysAgo
+ *     MAKE tickle AMemberWaitsToBeActivated
  *     MAKE tickle ANonmemberHasNotAcceptedTheInvitation
  *     MAKE tickle ANonmemberHasNotAcceptedTheInvitationFromANotyetactiveMember
  *     MAKE tickle ANonmemberHasAcceptedTheInvitation
@@ -640,6 +677,7 @@ function riskThresholdPercentIs($pct) {
  *     MAKE recurs ADelayedPaymentDoesNotHappenImmediately
  *     MAKE recurs ARecurringPaymentCannotBeCompleted
  *     MAKE recurs ARecurringTransactionCannotBeCompletedBecauseTargetAccountIsClosed
+ *     MAKE recurs TheMonthlyDonationForPrintedStatementsIsDrawnFromTheBankAccountOfAMemberWithNoBalance
  *     MAKE adjustsponsor ASponsoredMemberViewsTheirTransactionHistory
  */
 function cronRuns($op) {return t\cronRuns($op);}
@@ -669,7 +707,8 @@ function weDoNotMessageToMemberWithSubs($index, $id, $subs) {return !t\weMessage
 /**
  * not these (ARG): (ARG)
  *
- * in: TEST aaSeldomNotices AWeeklyNoticeMemberDoesntGetNoticesOnOtherDays
+ * in: TEST staffalerts TheDailyRunForgetsAlertsThatWentQuiet
+ *     TEST aaSeldomNotices AWeeklyNoticeMemberDoesntGetNoticesOnOtherDays
  */
 function notThese($things, $list) {return !t\these($things, $list);}
 
@@ -735,7 +774,8 @@ function nextCcPaymentWillFail() {
 /**
  * we do not tell admin (ARG)
  *
- * in: TEST daily EveryCachedBalanceIsRight
+ * in: TEST staffalerts TheDailyRunForgetsAlertsThatWentQuiet
+ *     TEST daily EveryCachedBalanceIsRight
  */
 function weDoNotTellAdmin($topic) {return !t\staffEmails($topic);}
 
@@ -767,9 +807,14 @@ function staffAreAlertedTimes($msg, $n) {
  * we email staff (ARG) (ARG) times
  *
  * in: TEST staffalerts ARepeatingAlertIsEmailedOnlyTheFirstTime
+ *     TEST staffalerts ACronTaskThatKeepsFailingIsEmailedOnlyTheFirstTime
+ *     TEST staffalerts CronTasksThatFailDifferentlyAreEachEmailed
  *     TEST staffalerts DifferentAlertsAreEachEmailed
  *     TEST staffalerts AnAlertThatWentQuietIsEmailedAgainWhenItReturns
  *     TEST staffalerts AnAddressThatCannotBeGeocodedIsTriedOnceUntilItChanges
+ *     TEST staffalerts AnAlertAboutAMemberGoesToSupportAndToTheMembersCommunityAdmin
+ *     TEST staffalerts AnAlertAboutAMemberGoesOnlyToSupportWhenTheCommunityHasNoAdminAddressOfItsOwn
+ *     TEST staffalerts ATechnicalAlertGoesOnlyToTheTechTeam
  */
 function weEmailStaffTimes($topic, $n) {return count(t\staffEmails($topic)) == $n;}
 

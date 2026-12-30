@@ -90,7 +90,7 @@ Scenario: What makes the copy useful is kept
   | uid  | fullName           |*
   | cgf  | %PROJECT           |
 
-# Rule: administrators keep their permissions, but not production's keys, and everyone signs in with the same password
+# Rule: administrators keep their permissions, but not production's keys, and nobody keeps a real password
 
 Scenario: Staff sign in to the copy
   When the database is anonymized
@@ -99,6 +99,23 @@ Scenario: Staff sign in to the copy
   And member ".ZZA" can sign in with password "k"
   And member ".ZZB" can sign in with password "k"
   And member ".ZZB" needs no code to sign in
+
+Scenario: Administrators on staging get the private password in its config
+  Given this server is staging
+  And the config gives administrators password "Qx7!mmRt2#"
+  When the database is anonymized
+  Then no problems are found
+  And member ".ZZA" has admin permission "code"
+  And member ".ZZA" can sign in with password "Qx7!mmRt2#"
+  And member ".ZZB" can sign in with password "k"
+
+Scenario: Staging has no private password for administrators
+  Given this server is staging
+  When the database is anonymized
+  Then the only problem is "Set testAdminPass in this site's config first: administrators keep their permissions, so they need a private password."
+  And members have:
+  | uid  | fullName       |*
+  | .ZZA | Abigail Zimmer |
 
 # Rule: anything the code does not know is removed
 

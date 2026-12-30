@@ -19,5 +19,5 @@ $op = $argv[1] ?? '';
 if ($op == 'empty') die(str_replace(' ', "\n", CG\Admin\ANON_EMPTY) . "\n");
 if ($op != 'go') die("usage: php anonymize.php go|empty\n");
 $errs = CG\Admin\anonymize(function ($s) {echo date('H:i:s') . " $s\n";});
-echo $errs ? ("NOT DONE" . (CG\up() ? '' : ' (the site stays down until this succeeds)') . ". Problems:\n  " . join("\n  ", $errs) . "\n") : "Done: nothing personal found. Everyone's password is now \"" . CG\Admin\ANON_PASS . "\".\n";
+echo $errs ? ("NOT DONE" . (CG\up() ? '' : ' (the site stays down until this succeeds)') . ". Problems:\n  " . join("\n  ", $errs) . "\n") : "Done: nothing personal found. Everyone's password is now \"" . CG\Admin\ANON_PASS . "\" (administrators: testAdminPass in the config, if set).\n";
 exit($errs ? 1 : 0);

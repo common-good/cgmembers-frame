@@ -62,20 +62,36 @@ const ANON_FLDS = [ // rules for the text fields of all other tables: keep, blan
 const ANON_VARS = 'cgf_uid last_cron_end last_cron_start menuSig menu_expanded menu_masks riskThresholds up version'; // site settings to keep (the rest may be keys or names)
 const ANON_DATA = 'closing fundBy fyEnd giftCoupons giftPot isSavings moves pinThreshold tenure wentNeg zapped achMin'; // numbers to keep in a user's data field
 const ANON_STEPS = 'task stepsDone stepsLeft'; // lists of signup steps to keep there
-const ANON_PASS = 'k'; // everyone's new password, administrators' too
+const ANON_PASS = 'k'; // everyone's new password, except administrators' on an online server (see anonAdminPass)
 const ANON_ACCT = 'USkk211870281'; // start of every bank account number (as in T_BANK_ACCT)
 const ANON_PURPOSES = "'groceries','lunch','hardware','books','repairs','consulting','rent','garden supplies','firewood','childcare','a class','farm share'";
 const ANON_WORDS = "'A sample text for testing','Neighbors helping neighbors','Fresh food for everyone','A place to meet and learn','Tools to share','Better roads and paths','Music for all ages','Clean water project'";
 const ANON_FIXED = '^(donation|donation for printed statements|roundup donation|crumbs donation: [0-9.]+% of past month receipts|gift|grant|loan|loan repayment|investment'
   . '|store credit|food donation|purchase|fs fee adjust|fiscal sponsorship fee \\([0-9.]+%\\))$'; // purposes the program itself writes, which name nobody
 
-/**
- * Say whether this server's data may be anonymized: only staging and a developer's own database.
- */
-function mayAnonymize() {
-  $devCli = (drupal_is_cli() and SERVER_ENV === '' and isDEV); // (a command line has no address to say it is local)
-  return ((isSTAGE and in_array(SERVER_ENV, ['staging', ''])) or $devCli or mayReset());
+/** Say whether this is the staging site (both its config and the folder it is installed in must say so). */
+function onStaging() {
+  global $testOnline;
+  return test() ? nn($testOnline) === 'staging' : (isSTAGE and SERVER_ENV === 'staging');
 }
+
+/** Say whether this server's data may be anonymized: only staging and a developer's own database. */
+function mayAnonymize() {
+  $devCli = (!test() and drupal_is_cli() and SERVER_ENV === '' and isDEV); // (a command line has no address to say it is local)
+  return (onStaging() or $devCli or mayReset());
+}
+
+/**
+ * Return the new password for administrators. They keep their permissions, so on an online server it must not be one that anyone can
+ * read here: it is testAdminPass in the site's own config, as for the standard test administrator (see adminLogin).
+ */
+function anonAdminPass() {
+  global $testAdminLogin; // (tests only) as the config would give it
+  return (test() ? ($testAdminLogin[0] ?? '') : TEST_ADMIN_PASS) ?: (onStaging() ? '' : ANON_PASS);
+}
+
+/** Say whether the account is an administrator. */
+function anonIsAdmin($uid, $flags) {return ($uid == UID_SUPER or u\getBit($flags, 'admin') or db\exists('admins', compact('uid')));}
 
 /**
  * Anonymize the whole database, then check it. The site stays down until the check finds nothing (see r\up).
@@ -84,6 +100,7 @@ function mayAnonymize() {
  */
 function anonymize($say = NULL) {
   if (!mayAnonymize()) return [t('Only the staging site or a developer\'s own database may be anonymized.')];
+  if (!anonAdminPass()) return [t('Set testAdminPass in this site\'s config first: administrators keep their permissions, so they need a private password.')];
   if (!$say) $say = function ($s) {};
   \set_time_limit(0);
   r\up(FALSE);
@@ -205,7 +222,7 @@ function anonNoTrigger($tnm, $func) {
  * Common Good and the accounts it owns keep its own legal name and tax ID.
  */
 function anonUsers() {
-  $pass = r\passHash(ANON_PASS); // the same hash for all, since hashing is slow on purpose
+  list ($pass, $adminPass) = [r\passHash(ANON_PASS), r\passHash(anonAdminPass())]; // the same hash for all, since hashing is slow on purpose
   $catUids = r\catUids();
   $flds = 'uid jid name fullName flags risks city state zip country created activated signedBy email phone data latitude longitude';
 
@@ -246,7 +263,7 @@ function anonUsers() {
 
     u\setBit($flags, 'mfa', FALSE); // no server but production can deliver the codes
     $ok = db\update('users', [
-      'pass' => ($uid == UID_SUPER or (!$co and $uid > UID_CANON9)) ? $pass : NULL,
+      'pass' => anonIsAdmin($uid, $flags) ? $adminPass : ((!$co and $uid > UID_CANON9) ? $pass : NULL),
       'email' => $email ? u\cry('P', $email) : NULL,
       'phone' => $phone ? u\cry('P', $phone) : NULL,
       'signedBy' => $signedBy ? $fullName : NULL,
@@ -329,7 +346,7 @@ function anonProblems($names) {
     }
   }
   $hashes = array_values(array_filter(db\q('SELECT DISTINCT pass FROM users')->fetchCol()));
-  foreach ($hashes as $one) if (!r\passOk(ANON_PASS, $one)) {$errs[] = 'users.pass has a real password'; break;}
+  foreach ($hashes as $one) if (!r\passOk(ANON_PASS, $one) and !r\passOk(anonAdminPass(), $one)) {$errs[] = 'users.pass has a real password'; break;}
   foreach (db\rows('uid, email, secure, vsecure', 'users', '1') as $row) try {
     if ($row->email and !preg_match('/@example\.com$/', u\decry('P', $row->email))) $errs[] = "users.email of $row->uid is real";
     foreach (ray('secure vsecure') as $k) if ($row->$k and !unserialize(u\decry('S', $row->$k))) $errs[] = "users.$k of $row->uid is unreadable";
