@@ -196,6 +196,10 @@ function with($content) {return t\weShow($content);}
  *     BOTH rules AdminSeesAndClearsAPausedCardDonation
  *     MAKE cats Setup
  *     BOTH cats AdminSetsMostCategoriesAndSendsToQBO
+ *     BOTH cats RecurringPaymentsFollowTheirSeries
+ *     BOTH cats PaymentsForTheSamePurposeGetTheSameCategory
+ *     BOTH cats ACategorySetByHandStays
+ *     BOTH cats CommonGoodPaysASponsoredProject
  *     MAKE cats TheRegionMakesAnInvestment
  *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
  *     BOTH cats QBORejectsATransaction
@@ -243,6 +247,7 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *     TEST newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
  *     TEST newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
  *     TEST newServer ADevelopersNewDatabaseGetsTheTestAccountsToo
+ *     MAKE cats CommonGoodPaysASponsoredProject
  *     MAKE changes AMemberChangesSomeSettings
  */
 function membersHave($list) {return t\membersHave($list);}
@@ -396,6 +401,9 @@ function weSayWith($type, $index, $subs) {return t\weSayWithSubs($type, $index, 
  *     MAKE changeUid AdminMergesTwoCompanyAccounts
  *     MAKE changeUid VotingDuplicationPreventsMergingAccounts
  *     MAKE cats AdminSetsMostCategoriesAndSendsToQBO
+ *     MAKE cats RecurringPaymentsFollowTheirSeries
+ *     MAKE cats PaymentsForTheSamePurposeGetTheSameCategory
+ *     MAKE cats ACategorySetByHandStays
  *     MAKE cats TheRegionMakesAnInvestment
  *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
  *     MAKE cats QBORejectsATransaction
@@ -412,6 +420,8 @@ function memberSubmitsWith($id, $page, $values) {return t\completeForm($id, $pag
  *     TEST irsTin AnAdminQueuesTheMembersNotYetCheckedForTheIRSAPI
  *     TEST changeUid VotingDuplicationPreventsMergingAccounts
  *     TEST cats AdminSetsMostCategoriesAndSendsToQBO
+ *     TEST cats RecurringPaymentsFollowTheirSeries
+ *     TEST cats PaymentsForTheSamePurposeGetTheSameCategory
  *     TEST staffalerts StaffDismissAnAlert
  */
 function weSay($type, $index) {return t\weSayWithSubs($type, $index, array());}
@@ -542,7 +552,8 @@ function bankData($list) {
 /**
  * cron runs (ARG)
  *
- * in: MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
+ * in: MAKE cats CommonGoodPaysASponsoredProject
+ *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
  */
 function cronRuns($op) {return t\cronRuns($op);}
 

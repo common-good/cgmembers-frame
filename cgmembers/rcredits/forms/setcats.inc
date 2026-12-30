@@ -61,16 +61,14 @@ function setMostCats($start) {
     $e = db\rows('*', 'tx_entries', 'xid=:xid ORDER BY ABS(id), id<0', just('xid', $tx)); // id<0 is essential
     for ($i = 0; $i < count($e); $i++) {
       extract(just('uid cat', (array) $e[$i]), EXTR_PREFIX_ALL, 'x');
-      if (!r\hasCats($x_uid)) continue; // ignore entries that don't deserve a cat (don't use $ei here)
+      if ($x_cat or !r\hasCats($x_uid)) continue; // ignore entries that already have a cat (maybe chosen by hand) or don't deserve one (don't use $ei here)
       be\setCat($e, $tx, $i); // everything else gets a cat -- automatically or manually
       $ei = $e[$i];
       $ej = $e[be\i2j($i)];
 
       if ($ei->cat) {
-        if ($ei->cat != nn($x_cat)) {
-          db\update('tx_entries', just('id cat', (array) $ei));
-          $cnt++;
-        }
+        foreach ($ei->cat == CAT_CG2CG ? [$ei, $ej] : [$ei] as $one) db\update('tx_entries', just('id cat', (array) $one)); // CG2CG goes on both
+        $cnt++;
       } else {
         $iA = r\acct($ei->uid);
         $jA = r\acct($ej->uid);
