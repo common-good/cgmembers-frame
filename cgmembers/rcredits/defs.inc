@@ -284,9 +284,9 @@ const PARTNER_PROJECT = "name IN ('cooperativeenergyfutures')"; // for Project T
 const CANONIC = 'BETWEEN 0 AND ' . UID_CANON9; // see definition of BUCKET_UIDS in bootstrap.inc
 define('STEPUP_PURPOSE', t('donation'));
 const STATEMENT_GIFT = 'donation for printed statements'; // purpose of the monthly gift that covers an account's paper statements: tells it from the member's other gifts to CG, so not translated
-const PAPER_NOT = 1; // choices for an account that asks for printed statements: electronic after all,
-const PAPER_DONATE = 2; // printed, with a monthly donation for the cost,
-const PAPER_FREE = 3; // or printed at no charge
+const PAPER_DONATE = 2; // printed statements, with a monthly donation for the cost (not 1: older copies of the preferences form send that for printed)
+const PAPER_FREE = 3; // printed statements at no charge
+const PAPER_NOT = 4; // electronic statements (not 0: the form shows an option 0 as selected when nothing is)
 define('STORE_CREDIT', t('store credit'));
 
 const R_TEMP_NAME_PREFIX = 'unknown ';
