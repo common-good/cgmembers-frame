@@ -73,14 +73,23 @@ function run() {
       unset($DBTX);
     } catch (\Exception $e) {
       if (isset($DBTX)) $DBTX->rollback(); // if(isset) required (dunno why)
-      u\log('cron task failed'); // In case of exception log it and leave the item in the queue to be processed again later.
-      r\tellTech('cron task failed id=' . $id . pr($e), $item);
+      cr\taskFailed($id, $item, $e); // leave the item in the queue to be processed again later
     }
   }
   // Restore the user.
   $GLOBALS['user'] = $original_user;
   \drupal_save_session($original_session_saving);
   \lock_release('cron');
+}
+
+/**
+ * Log a failed task and tell the tech team. The queue ID and the trace go only in the log, so a task that keeps failing
+ * makes the same alert every time and is emailed just once (see r\newAlert).
+ */
+function taskFailed($id, $item, $e) {
+  u\log('cron task failed', 'state', compact('id'));
+  flog($e->getTraceAsString());
+  r\tellTech('cron task failed: ' . nni($item, 'op'), $item + ['err' => $e->getMessage()]);
 }
 
 /**

@@ -19,6 +19,20 @@ Scenario: A repeating alert is emailed only the first time
   | message          | email          | count |*
   | Disk almost full | %SUPPORT_EMAIL | 3     |
 
+Scenario: A cron task that keeps failing is emailed only the first time
+  When cron task "oneAcct" for member ".ZPA" fails with "Duplicate entry in SELECT %now-10n AS deleted"
+  And cron task "oneAcct" for member ".ZPA" fails with "Duplicate entry in SELECT %now-5n AS deleted"
+  And cron task "oneAcct" for member ".ZPA" fails with "Duplicate entry in SELECT %now AS deleted"
+  Then we email staff "cron task failed: oneAcct" "1" times
+  And these "staff_alerts":
+  | message                   | email       | count |*
+  | cron task failed: oneAcct | %TECH_EMAIL | 3     |
+
+Scenario: Cron tasks that fail differently are each emailed
+  When cron task "oneAcct" for member ".ZPA" fails with "Duplicate entry"
+  And cron task "oneAcct" for member ".ZPA" fails with "Unknown column"
+  Then we email staff "cron task failed: oneAcct" "2" times
+
 Scenario: Different alerts are each emailed
   When staff are alerted "Disk almost full" "2" times
   And staff are alerted "Backup failed" "2" times

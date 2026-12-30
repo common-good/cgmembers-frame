@@ -851,3 +851,17 @@ function memberHasANoticeLinkingTo($id, $page) {
   $msgs = db\col('message', 'r_notices', 'uid=:uid AND NOT sent', ['uid' => t\uid($id)]);
   return strhas(join(' ', $msgs), '<a href="' . BASE_URL . "/$page\">") ?: t\output('No such link in: ' . pr($msgs));
 }
+
+/**
+ * cron task (ARG) for member (ARG) fails with (ARG)
+ *
+ * in: MAKE staffalerts ACronTaskThatKeepsFailingIsEmailedOnlyTheFirstTime
+ *     MAKE staffalerts CronTasksThatFailDifferentlyAreEachEmailed
+ */
+function cronTaskForMemberFailsWith($op, $id, $err) {
+  global $testOnly; if ($testOnly) return FALSE;
+  static $queueId = 0;
+  include_once R_ROOT . '/rcron/rcron.inc';
+  cr\taskFailed(++$queueId, ['op' => $op, 'uid' => t\uid($id)], new \Exception($err));
+  return TRUE;
+}
