@@ -33,8 +33,10 @@ function formSeeChanges($form, &$sta, $args = '') {
     $date = fmtDt($created);
     foreach (ray('oldValue newValue') as $k) {
       $type = u\crypted($$k);
-      $$k = w\formatField($field, $type ? decryChange($type, $$k) : $$k);
+      $$k = $type ? decryChange($type, $$k) : $$k;
+      $$k = $table == 'txs' ? txChange($field, $$k) : w\formatField($field, $$k);
     }
+    if ($table == 'txs') $field = nni(ray(TX_FLD_NAMES), $field, $field);
     $changedBy = $changerName ?: "($changedBy)";
     if ($table == 'txs') $rid = lnk("/history/transaction/xid=$rid", $rid);
     
@@ -52,6 +54,18 @@ function formSeeChanges($form, &$sta, $args = '') {
   
   jsx('seeChanges', 'qid', $a->mainQid);
   return cgform(compact(ray('title table list')), 'nolabs');
+}
+
+const TX_FLD_NAMES = 'amt:amount, created:date, cat1:category (payer), cat2:category (payee), for1:description (payer), for2:description (payee), recursId:recurs ID, reversesXid:reverses tx';
+
+/**
+ * Return the displayable value of a changed transaction field.
+ */
+function txChange($k, $v) {
+  if (in($k, 'cat1 cat2')) return $v ? (db\get('category', 'tx_cats', ray('id', $v)) ?: $v) : '';
+  if (in($k, 'for1 for2')) return htmlspecialchars($v ?: '');
+  if ($k == 'type') return is_numeric($v) ? nni(ray(E_TYPES), $v, $v) : '';
+  return w\formatField($k, $v, TX_FLAGS);
 }
 
 function decryChange($type, $v) {global $mya; return ($type == 'V' and !$mya->admV) ? t('(secret)') : u\decry($type, $v);}

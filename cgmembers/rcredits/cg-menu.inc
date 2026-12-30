@@ -91,6 +91,7 @@ function menu($submenu = '', $server = '') {
     'community/graphs' => ['sub', t('%PROJECT Graphs'), 'Graphs 2', 'admin', '', t(), 'stats'], // should be ANY, but there are bugs
     'community/balance-sheet' => ['sub', t('Balance Sheet'), 'BalanceSheet 2', ANY, '', t(), 'pause'],
     'community/flags' => ['sub', t('Risk Flags'), 'Flags 2', ANY, '', t(), 'flag'],
+    'community/chart' => ['call', t('Chart'), '2', ANY, 'showChart'], // shown in an iframe (see chartFrame)
     'community/chart-data' => ['call', t('Chart Data'), '2', ANY, 'chartData'],
     'community/list' => ['call', t('Community List'), '', ANY, 'cttyList'], // for charts/graphs
     'community/covid' => ['call', t('COVID-19 Response'), 'Covid', ANY],
