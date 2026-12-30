@@ -68,10 +68,6 @@ EOF
   return cgform($info + w\setupFoot() + compact('posttext'));
 }
 
-function formPrefs_validate($form, &$sta) {
-
-}
-
 function formPrefs_submit($form, $sta) {
   include_once __DIR__ . '/../admin/admin.inc';
   global $mya;
