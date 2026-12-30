@@ -686,7 +686,7 @@ function crud($tnm, $args, $idFld, $flds, $order = NULL, $callback = NULL) {
   $btns = crudBtns();
 
   $id = $$idFld;
-  $title = ucwords(strtr($tnm, ray('u_ tx_ cu_', 'Account ', 'Tx ', 'Clickup ')));
+  $title = ucwords(strtr($tnm, ray('u_ tx_', 'Account ', 'Tx ')));
   if ($id != 'add') $title .= $btns->add;
   if ($id) $title .= $btns->lst; 
   if (is_numeric($id)) $title .= $btns->del;

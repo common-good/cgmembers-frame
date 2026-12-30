@@ -155,23 +155,6 @@ function everyHour() { // stuff to do every hour
     if (!is_numeric($flnm)) continue;
     if ($flnm + 0 < now()) u\deleteFile(MSG_DIR . "/$flnm"); else break;
   }
-  
-  clickup();
-}
-
-/**
- * Bring our local clickup data up to date.
- */
-function clickup() {
-  if (test()) return; // no tests for this yet
-  require_once R_ROOT . '/classes/clickup.class';
-  $cu = new \Clickup();
-  $start = strtotime('-14 days'); // nobody should be adding or editing any times before that
-  $end = strtotime('-2 hours'); // give people time to edit or delete mistakes
-  $cu->updateMost();
-  $cu->updateTimes($start, $end);
-  $cu->updateTasks($start, NOW); // no harm in adding all possible tasks
-  $cu->updateTasks('SELECT DISTINCT parent AS task FROM cu_tasks WHERE parent IS NOT NULL'); // add parent tasks
 }
 
 function geocode($item) {
