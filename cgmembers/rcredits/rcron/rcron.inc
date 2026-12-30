@@ -88,7 +88,7 @@ function run() {
  */
 function taskFailed($id, $item, $e) {
   u\log('cron task failed', 'state', compact('id'));
-  flog($e->getTraceAsString());
+/**/flog($e->getTraceAsString());
   r\tellTech('cron task failed: ' . nni($item, 'op'), $item + ['err' => $e->getMessage()]);
 }
 
