@@ -154,9 +154,9 @@ Scenario: someone looks at a chart
   | Download by Month                               |
 
 Scenario: someone asks for a chart that does not exist
-  When someone visits "community/chart/ctty=junk&chart=junk&selectable=0"
+  When someone visits "community/chart/ctty=junk&chart=junk&selectable=junk"
   Then we exit with a page that has:
-  | data-ctty="0" data-chart="success" |
+  | data-ctty="0" data-chart="success" data-selectable="1" |
 
 Scenario: a help page includes a chart
   When someone visits "help/velocity"

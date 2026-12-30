@@ -400,6 +400,7 @@ function showChart($args = '') {
   $charts = ray('success:Success Metrics, funds:Dollar Pool, growth:Growth, banking:Bank Transfers, volume:Transaction Volume, velocity:Circulation Velocity');
   $periods = ray('d:Days, w:Weeks, m:Months, q:Quarters, y:Years');
   $cttys = r\cttyList();
+  $selectable = (int) (bool) $selectable;
   if (!isset($charts[$chart])) $chart = 'success';
   if (!isset($cttys[$ctty])) $ctty = 0;
   $data = showAllCharts($ctty);
@@ -415,7 +416,7 @@ function showChart($args = '') {
     $help = t('More information');
   }
 
-  if (!test()) {
+  if (!test()) { // Google Charts needs inline styles
     header('X-Frame-Options: SAMEORIGIN');
     header("Content-Security-Policy: base-uri 'self';default-src 'self';object-src 'none';script-src 'self' https://www.gstatic.com/charts/;"
       . "style-src 'self' 'unsafe-inline' https://www.gstatic.com/charts/;img-src 'self' data:;form-action 'self';frame-ancestors 'self';");
@@ -430,14 +431,7 @@ function showChart($args = '') {
   <base target="_parent">
   <title>Charts</title>
   <link rel="stylesheet" href="$rUrl/css/x/bootstrap.min.css">
-  <style>
-    .form-control {width:auto; margin-left:30px;}
-    #download {display:block; margin:5px 0 0 30px;}
-    #ctty, #atom {display:inline-block;}
-    #chart {font-size:200%; font-weight:bold; height:auto; margin-top:10px; color:darkgreen;}
-    #onechart {margin-left:-50px;}
-    #help-line {margin-left:190px;}
-  </style>
+  <link rel="stylesheet" href="$rUrl/css/charts.css">
 </head>
 <body>
 $controls
