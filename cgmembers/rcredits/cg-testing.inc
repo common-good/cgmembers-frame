@@ -1797,9 +1797,13 @@ function SERVER($key, $value = NULL) {
 function configFlnm($name) {return sys_get_temp_dir() . "/cg-test-config-$name.json";}
 
 /**
- * Set a config.json value for the rest of the scenario (clear() puts the file's values back).
+ * Set a config value for the rest of the scenario, in a local config file, so the code has to read it from there (see setting()).
  */
-function configIs($k, $v) {global $configRay; $configRay[$k] = $v; return TRUE;}
+function configIs($k, $v) {
+  global $testOnly, $testLocalConfig; if ($testOnly) return FALSE;
+  $ray = $testLocalConfig ? json_decode(file_get_contents($testLocalConfig), TRUE) : [];
+  return file_put_contents($testLocalConfig = configFlnm('setting'), json_encode([$k => $v] + $ray)) !== FALSE;
+}
 
 /**
  * Fake $_POST params for testing
@@ -1827,9 +1831,8 @@ function clear($ch = 0) {
   global $newThresholds; unset($newThresholds);
   global $testRewardStep; $testRewardStep = 500;
   global $T_POST; $T_POST = $_POST = []; // setting $_GET=[] makes things go kaflooey
-  global $configRay; static $config0; $configRay = $config0 ??= $configRay; // undo a scenario's config changes (see configIs)
 
-  $vars = 'lastGo formOut formArray formSta testOp testConfirmation testLink tChecked tRadios testEmails rAPIResult testWho nextCode testSeq testFirst testThen testQr testVars testRecs boxId testShowAux testDemo testOnline testNoMail testAdminLogin';
+  $vars = 'lastGo formOut formArray formSta testOp testConfirmation testLink tChecked tRadios testEmails rAPIResult testWho nextCode testSeq testFirst testThen testQr testVars testRecs boxId testShowAux testDemo testOnline testNoMail testLocalConfig testAdminLogin';
   foreach (ray($vars) as $k) { global $$k; $$k = NULL; }
 
   $formOut['text'] = '';
