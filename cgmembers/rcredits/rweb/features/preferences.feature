@@ -28,6 +28,26 @@ Scenario: A member visits the preferences page
   And without:
   | Food Fund |  |
 
+Scenario: A member finds the link to close the account on the preferences page
+  Given the node app is off
+  When member ".ZZA" visits page "settings/preferences"
+  Then we show "Account Preferences" with:
+  | Close this account |
+  When member ".ZZA" visits page "settings/close"
+  Then we show "Unsubscribe"
+
+Scenario: A member closes the account on the node app
+  When member ".ZZA" visits page "settings/close"
+  Then we redirect to "%CGPAY_URL/close-account"
+
+Scenario: A new member sees no link to close the account during setup
+  Given the node app is off
+  And member ".ZZA" has "person" steps done: "signup agree verifyid contact"
+  When member ".ZZA" visits page "settings/preferences"
+  Then we show "Account Preferences"
+  And without:
+  | Close this account |
+
 Scenario: A company agent visits the preferences page
   Given the node app is off
   When member "C:A" visits page "settings/preferences"

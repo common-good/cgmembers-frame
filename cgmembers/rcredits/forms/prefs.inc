@@ -50,13 +50,14 @@ function formPrefs($form, &$sta) {
   $debtOk = $mya->underage ? NULL : boolFld(t('Debt Okay:'), $desc, $mya->can(B_DEBT), NULL, $extra);
   $balFirst = boolFld(t('Balance 1st:'), t('When making a payment, use your %PROJECT balance as much as possible, pulling as little as possible from your bank account.'), $mya->balFirst);
   
+  $close = ($mya->depends or $mya->stepCount()) ? '' : '<p><small>' . lnk('/settings/close', t('Close this account')) . '</small></p>'; // not during setup
   $posttext = item(t(<<<EOF
 <h4>** Disclaimers required by the IRS:</h4>
 <p>Your choice of how to receive statements applies to all statements you receive from now on. You can change your preference at any time by returning to this Preferences page (on the Settings menu) or by notifying the Regional Administrator by mail: %regName, %regAddr. Any change will be confirmed in writing (electronically if you accept electronic statements, otherwise by US Mail). You may also ask the Regional Administrator for a paper copy without changing your preference for electronic statements in the future.</p>
 <p>To view your electronic statements, you need a typical computer or mobile device connected to the internet, including an email program and a web browser. To print the statements, you need a printer.</p>
 <p>Your annual tax statements will be accessible online from January through December.</p>
 EOF
-  , ray('regName regAddr', r\regionfield('legalName'), r\regionfield('postalAddr'))));
+  , ray('regName regAddr', r\regionfield('legalName'), r\regionfield('postalAddr'))) . $close);
 
   $advancedFields = 'achMin secretBal nosearch debtOk balFirst';
   
