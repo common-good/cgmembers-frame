@@ -86,6 +86,7 @@ function anonymize($say = NULL) {
   r\up(FALSE);
 
   $names = array_merge(db\col('fullName', 'users', 'uid>:UID_CANON9 AND uid<>:CGID'), db\col('fullName', 'people', '1')); // remember these, for the check
+  foreach ($names as $nm) anonName(FALSE, $nm);
   $txt = anonTextFlds();
   foreach (anonTables() as $tnm) if (anonEmpties($tnm)) {
     $say("empty $tnm" . (in($tnm, ANON_EMPTY) ? '' : ' (not in any list)'));
@@ -270,9 +271,14 @@ function anonPeople() {
   }
 }
 
-/** Return a made-up full name nobody else has yet, and the short name that goes with it. */
-function anonName($co = FALSE) {
+/**
+ * Return a made-up full name nobody has, and the short name that goes with it.
+ * @param bool $co: whether it is for a company
+ * @param string $real: (instead) just remember this real name, so nobody gets it
+ */
+function anonName($co = FALSE, $real = '') {
   static $used = [];
+  if ($real) return $used[u\shortName($real)] = 1;
   do {$name = u\shortName($fullName = $co ? (wordName(2) . ' Co') : wordName(2));} while (isset($used[$name]));
   $used[$name] = 1;
   return [$fullName, $name];
@@ -313,7 +319,7 @@ function anonProblems($names) {
       $where = $tnm == 'users' ? 'uid>:UID_CANON9' : '1';
       $all = mb_strtolower(join("\n", array_filter(db\q("SELECT DISTINCT `$k` AS v FROM `$tnm` WHERE $where")->fetchCol(), 'strlen')));
       if (preg_match('/@(?!example\.com)[\w\-]+\.\w/', $all)) $errs[] = "$tnm.$k has a real email address";
-      foreach ($names as $nm) if (strpos($all, mb_strtolower($nm)) !== FALSE) {$errs[] = "$tnm.$k has a real name"; break;}
+      foreach ($names as $nm) if (strpos($all, $nm = mb_strtolower($nm)) !== FALSE and preg_match('/\b' . preg_quote($nm, '/') . '\b/', $all)) {$errs[] = "$tnm.$k has a real name"; break;}
     }
   }
   $hashes = array_values(array_filter(db\q('SELECT DISTINCT pass FROM users')->fetchCol()));
