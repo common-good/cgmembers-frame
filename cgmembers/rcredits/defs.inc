@@ -27,8 +27,7 @@ const PW_COMMON = 'password passw0rd p4ssword passwd pass1234 letmein welcome ad
   . 'arsenal chelsea barcelona madrid samsung google january february april june july august september october '
   . 'november december summer winter spring autumn commongood common cgpay cgmembers rcredits rcredit'; // words that count as one character inside a password (see u\pwScore)
 const PW_MIN_SCORE_ADMIN = 5.42; // for an administrator: 10 characters with all four kinds (or 17 with three kinds)
-const TEST_ANON = FALSE; // set this to TRUE (in development) to test a\anonymize() -- then start by recreating the db
-$configFlnm = TEST_ANON ? (R_ROOT . '/misc/config-models/config-anon.json') : (SHARED_DIR . '/config/config.json');
+$configFlnm = SHARED_DIR . '/config/config.json';
 /**/ if (is_string($configRay = configRead($configFlnm, SHARED_DIR . '/config-local.json'))) die($configRay);
 
 /**/ if (!$stage = config('stage')) die('There is no valid config file ' . $configFlnm);
