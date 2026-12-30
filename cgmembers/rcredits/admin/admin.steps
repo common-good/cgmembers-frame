@@ -244,6 +244,7 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  * members have: (ARG)
  *
  * in: TEST anonymize WhatMakesTheCopyUsefulIsKept
+ *     TEST anonymize StagingHasNoPrivatePasswordForAdministrators
  *     TEST anonymize SomeoneTriesToAnonymizeAnOnlineServer
  *     MAKE newServer Setup
  *     TEST newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
@@ -905,6 +906,8 @@ function weRecoverAccount($id) {
  * in: MAKE anonymize ACopyOfTheProductionDatabaseIsAnonymized
  *     MAKE anonymize WhatMakesTheCopyUsefulIsKept
  *     MAKE anonymize StaffSignInToTheCopy
+ *     MAKE anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
+ *     MAKE anonymize StagingHasNoPrivatePasswordForAdministrators
  *     MAKE anonymize TheDatabaseHasATableAndAFieldNobodyListed
  *     MAKE anonymize SomeoneTriesToAnonymizeAnOnlineServer
  *     MAKE anonymize TheCheckFindsPersonalDataThatWasLeft
@@ -920,6 +923,7 @@ function theDatabaseIsAnonymized() {
  * no problems are found
  *
  * in: TEST anonymize ACopyOfTheProductionDatabaseIsAnonymized
+ *     TEST anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
  *     TEST anonymize TheDatabaseHasATableAndAFieldNobodyListed
  */
 function noProblemsAreFound() {
@@ -973,6 +977,7 @@ function memberHasAZipCodeThatStartsWith($id, $start) {
  * member (ARG) has admin permission (ARG)
  *
  * in: TEST anonymize StaffSignInToTheCopy
+ *     TEST anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
  */
 function memberHasAdminPermission($id, $perm) {
   return r\acct(t\uid($id))->adminCan($perm);
@@ -991,6 +996,7 @@ function countOfAdminsWithAKeyIs($count) {
  * member (ARG) can sign in with password (ARG)
  *
  * in: TEST anonymize StaffSignInToTheCopy
+ *     TEST anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
  */
 function memberCanSignInWithPassword($id, $pass) {
   return r\passOk($pass, db\get('pass', 'users', ['uid' => t\uid($id)]));
@@ -1046,7 +1052,8 @@ function theTableAndFieldNobodyListedAreEmpty() {
 /**
  * the only problem is (ARG)
  *
- * in: TEST anonymize SomeoneTriesToAnonymizeAnOnlineServer
+ * in: TEST anonymize StagingHasNoPrivatePasswordForAdministrators
+ *     TEST anonymize SomeoneTriesToAnonymizeAnOnlineServer
  */
 function theOnlyProblemIs($problem) {
   global $anonErrs;
@@ -1072,11 +1079,22 @@ function checkingForFinds($name, $problem) {
   return t\eq('problems', $problem, join('; ', a\anonProblems([$name])));
 }
 
+/**
+ * this server is staging
+ *
+ * in: MAKE anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
+ *     MAKE anonymize StagingHasNoPrivatePasswordForAdministrators
+ */
 function thisServerIsStaging() {
   global $testOnly, $testOnline; if ($testOnly) return FALSE;
   return $testOnline = 'staging';
 }
 
+/**
+ * the config gives administrators password (ARG)
+ *
+ * in: MAKE anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
+ */
 function theConfigGivesAdministratorsPassword($pass) {
   global $testOnly, $testAdminLogin; if ($testOnly) return FALSE;
   $testAdminLogin = [$pass, ''];
