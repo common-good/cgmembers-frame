@@ -27,8 +27,9 @@ function formPrefs($form, &$sta) {
   $backingEnd = $mya->backing > 0 ? t(' until ') . fmtDt($mya->backingDate + YEAR_SECS) : '';
 //  $backing = item($backing0, t('Backing:'), t('Backing allows you and your community to make investments. For the next 12 months, if there is a cash crunch, you agree to buy this much more %PROJECT credit. If the system fails utterly in that time, your %backing0 credit becomes a contribution.', compact('backing0')), suffix(" $backingEnd <small>[$backingLink]</small>"));
   
-  $statements = radiosFld(t('Statements**:'), '', dft($mya->paper ? ($mya->statementRule() ? PAPER_DONATE : PAPER_FREE) : 0), [
-    0 => t('I will accept electronic statements'),
+  $way = $mya->paper ? ($mya->statementRule() ? PAPER_DONATE : PAPER_FREE) : ($mya->stepIsDone('preferences') ? PAPER_NOT : NULL); // NULL: not chosen yet (no default)
+  $statements = radiosFld(t('Statements**:'), '', dft($way) + ['attributes' => ray('required', 'required')], [
+    PAPER_NOT => t('I will accept electronic statements'),
     PAPER_DONATE => t('I choose to receive printed statements by mail and will donate $%R_STATEMENT_COST per month to cover the postage and handling costs for this service and agree to have this amount be drawn from my bank account.'),
     PAPER_FREE => t('I choose to receive printed statements by mail and decline to make a donation for this service, despite the financial and labor cost that must then be covered by donations from my friends and neighbors.')
   ]);
@@ -69,21 +70,26 @@ EOF
   return cgform($info + w\setupFoot() + compact('posttext'));
 }
 
+function formPrefs_validate($form, &$sta) {
+  if (!nni($sta['input'], 'statements')) err('choose statements', [], 'statements');
+}
+
 function formPrefs_submit($form, $sta) {
   include_once __DIR__ . '/../admin/admin.inc';
   global $mya;
 
   extract(just('snap roundup statements nosearch debtOk balFirst secretBal', $sta['input'], NULL));
   $fields = 'snap';
+  $paper = in($statements, [PAPER_DONATE, PAPER_FREE]);
   [$ok, $msg] = $mya->statementGift($statements == PAPER_DONATE);
   if (!$ok) return softErr($msg);
 
   foreach (ray($fields) as $k) $old["_old $k"] = $mya->$k;
   $old += ['_old flags' => u\bits($mya->flags)];
-  $bits = ray('roundup paper secret debt balFirst nosearch', $roundup, (int) (bool) $statements, $secretBal, $debtOk, $balFirst, $nosearch);
+  $bits = ray('roundup paper secret debt balFirst nosearch', $roundup, (int) $paper, $secretBal, $debtOk, $balFirst, $nosearch);
   $info = compact(ray($fields)) + $bits;
 
-  if ($statements) r\tellAdmin(t('%who wants paper statements', 'who', $mya->fullName), ['topic' => t('paper')]);
+  if ($paper) r\tellAdmin(t('%who wants paper statements', 'who', $mya->fullName), ['topic' => t('paper')]);
   if ($snap) r\tellAdmin(t('%who has SNAP', 'who', $mya->fullName), ['topic' => t('SNAP')]);
   
   $mya->update($info);

@@ -50,6 +50,7 @@ Scenario: A new member sees no link to close the account during setup
 
 Scenario: A company agent visits the preferences page
   Given the node app is off
+  And member ".ZZC" has "co" steps done: "signup preferences"
   When member "C:A" visits page "settings/preferences"
   Then we show "Account Preferences" with:
   | Statements |     |
@@ -88,6 +89,36 @@ Scenario: A new member does the preferences step where the node app is off
   |       0 | electronic |        0 |         0 |    0 |
   Then we redirect to "community/donate"
   And member ".ZZA" steps left "donate fund verifyemail"
+
+# Rule: A member who has not chosen how to get statements must choose
+
+Scenario: A new member must choose before saving, and then sees that choice
+  Given the node app is off
+  And members have:
+  | uid  | flags        |*
+  | .ZZA | ok,confirmed |
+  And member ".ZZA" has "person" steps done: "signup agree verifyid contact"
+  When member ".ZZA" visits page "settings/preferences"
+  Then radio "statements" is ""
+  And radio "secretBal" is "No"
+
+  When member ".ZZA" completes form "settings/preferences" with values:
+  | roundup | nosearch | secretBal | snap |*
+  |       1 |        0 |         0 |    0 |
+  Then we say "error": "choose statements"
+  And members:
+  | uid  | flags        |*
+  | .ZZA | ok,confirmed |
+
+  When member ".ZZA" completes form "settings/preferences" with values:
+  | roundup | statements | nosearch | secretBal | snap |*
+  |       1 | electronic |        0 |         0 |    0 |
+  Then members:
+  | uid  | flags                |*
+  | .ZZA | ok,confirmed,roundup |
+
+  When member ".ZZA" visits page "settings/preferences"
+  Then radio "statements" is "accept electronic"
 
 # Rule: A member who wants printed statements donates the monthly cost or declines to
 
