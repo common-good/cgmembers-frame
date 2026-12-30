@@ -56,6 +56,7 @@ function extraSetup() {
  *     TEST changeUid AdminMergesTwoCompanyAccounts
  *     TEST changeUid VotingDuplicationPreventsMergingAccounts
  *     MAKE deletion Setup
+ *     MAKE deletion ACompanyIsDeletedRecoveredAndDeletedAgain
  *     MAKE rules Setup
  *     MAKE cats Setup
  *     MAKE staffalerts Setup
@@ -189,11 +190,16 @@ function with($content) {return t\weShow($content);}
  *     TEST deletion ADeletedbyviewRecordIsDeleted
  *     TEST deletion ATrackdeletedRecordIsDeleted
  *     TEST deletion AMemberRecordIsDeleted
+ *     BOTH deletion ACompanyIsDeletedRecoveredAndDeletedAgain
  *     MAKE deletion ARecordIsDeletedFromAnUntrackedTable
  *     MAKE rules Setup
  *     BOTH rules AdminSeesAndClearsAPausedCardDonation
  *     MAKE cats Setup
  *     BOTH cats AdminSetsMostCategoriesAndSendsToQBO
+ *     BOTH cats RecurringPaymentsFollowTheirSeries
+ *     BOTH cats PaymentsForTheSamePurposeGetTheSameCategory
+ *     BOTH cats ACategorySetByHandStays
+ *     BOTH cats CommonGoodPaysASponsoredProject
  *     MAKE cats TheRegionMakesAnInvestment
  *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
  *     BOTH cats QBORejectsATransaction
@@ -241,6 +247,7 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *     TEST newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
  *     TEST newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
  *     TEST newServer ADevelopersNewDatabaseGetsTheTestAccountsToo
+ *     MAKE cats CommonGoodPaysASponsoredProject
  *     MAKE changes AMemberChangesSomeSettings
  */
 function membersHave($list) {return t\membersHave($list);}
@@ -296,6 +303,7 @@ function weDownloadWithRecords($flnm, $fileType, $rows) {
  *     TEST deletion ADeletedbyviewRecordIsDeleted
  *     TEST deletion ATrackdeletedRecordIsDeleted
  *     TEST deletion AMemberRecordIsDeleted
+ *     TEST deletion ACompanyIsDeletedRecoveredAndDeletedAgain
  *     TEST deletion ARecordIsDeletedFromAnUntrackedTable
  *     TEST staffalerts StaffDismissAnAlert
  */
@@ -307,6 +315,7 @@ function countIs($what, $count) {return t\count($what, $count);}
  * in: MAKE deletion ADeletedbyviewRecordIsDeleted
  *     MAKE deletion ATrackdeletedRecordIsDeleted
  *     MAKE deletion AMemberRecordIsDeleted
+ *     MAKE deletion ACompanyIsDeletedRecoveredAndDeletedAgain
  *     MAKE deletion ARecordIsDeletedFromAnUntrackedTable
  */
 function weDeleteTableRecord($tnm, $record) {
@@ -392,6 +401,9 @@ function weSayWith($type, $index, $subs) {return t\weSayWithSubs($type, $index, 
  *     MAKE changeUid AdminMergesTwoCompanyAccounts
  *     MAKE changeUid VotingDuplicationPreventsMergingAccounts
  *     MAKE cats AdminSetsMostCategoriesAndSendsToQBO
+ *     MAKE cats RecurringPaymentsFollowTheirSeries
+ *     MAKE cats PaymentsForTheSamePurposeGetTheSameCategory
+ *     MAKE cats ACategorySetByHandStays
  *     MAKE cats TheRegionMakesAnInvestment
  *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
  *     MAKE cats QBORejectsATransaction
@@ -408,6 +420,8 @@ function memberSubmitsWith($id, $page, $values) {return t\completeForm($id, $pag
  *     TEST irsTin AnAdminQueuesTheMembersNotYetCheckedForTheIRSAPI
  *     TEST changeUid VotingDuplicationPreventsMergingAccounts
  *     TEST cats AdminSetsMostCategoriesAndSendsToQBO
+ *     TEST cats RecurringPaymentsFollowTheirSeries
+ *     TEST cats PaymentsForTheSamePurposeGetTheSameCategory
  *     TEST staffalerts StaffDismissAnAlert
  */
 function weSay($type, $index) {return t\weSayWithSubs($type, $index, array());}
@@ -538,7 +552,8 @@ function bankData($list) {
 /**
  * cron runs (ARG)
  *
- * in: MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
+ * in: MAKE cats CommonGoodPaysASponsoredProject
+ *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
  */
 function cronRuns($op) {return t\cronRuns($op);}
 
@@ -862,4 +877,15 @@ function theDatabaseMayBeWipedAsFollows($rows) {
     if (!t\eq('wipe with ' . json_encode($row), $row['wipe'], \localDb($row['stage'], (string) $row['folder'], $server) ? 'yes' : 'no')) return FALSE;
   }
   return TRUE;
+}
+
+/**
+ * we recover account (ARG)
+ *
+ * in: MAKE deletion ACompanyIsDeletedRecoveredAndDeletedAgain
+ */
+function weRecoverAccount($id) {
+  global $testOnly; if ($testOnly) return FALSE;
+  f('a.unDeleteUid', $uid = t\uid($id));
+  return db\exists('users', compact('uid'));
 }

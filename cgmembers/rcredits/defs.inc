@@ -10,6 +10,7 @@ define('SHARED_DIR', R_ROOT . '/../..'); // for logs and other protected info, p
 
 global $db_name, $cryHows;
 global $configRay; // the configuration array currently being examined -- used only in this file
+global $configFlnm; // the main configuration file (see setting())
 
 const PW_MIN_SCORE = 5.14; // minimum password score for a member (u\pwScore): 8 characters with capital, lower case, digit and punctuation
 const PW_COMMON = 'password passw0rd p4ssword passwd pass1234 letmein welcome admin administrator login root toor guest '
@@ -283,9 +284,9 @@ const PARTNER_PROJECT = "name IN ('cooperativeenergyfutures')"; // for Project T
 const CANONIC = 'BETWEEN 0 AND ' . UID_CANON9; // see definition of BUCKET_UIDS in bootstrap.inc
 define('STEPUP_PURPOSE', t('donation'));
 const STATEMENT_GIFT = 'donation for printed statements'; // purpose of the monthly gift that covers an account's paper statements: tells it from the member's other gifts to CG, so not translated
-const PAPER_NOT = 1; // choices for an account that asks for printed statements: electronic after all,
-const PAPER_DONATE = 2; // printed, with a monthly donation for the cost,
-const PAPER_FREE = 3; // or printed at no charge
+const PAPER_DONATE = 2; // printed statements, with a monthly donation for the cost (not 1: older copies of the preferences form send that for printed)
+const PAPER_FREE = 3; // printed statements at no charge
+const PAPER_NOT = 4; // electronic statements (not 0: the form shows an option 0 as selected when nothing is)
 define('STORE_CREDIT', t('store credit'));
 
 const R_TEMP_NAME_PREFIX = 'unknown ';
@@ -934,6 +935,15 @@ function configRead($flnm, $localFlnm = '') {
   if (!is_object($local = $read($localFlnm))) return 'The local config file is not valid JSON: ' . $localFlnm;
   if (property_exists($local, 'stage')) return 'The local config file may not change the stage: ' . $localFlnm;
   return array_replace($res, (array) $local);
+}
+
+/**
+ * Return a top-level config setting at any time, read afresh from the config files (config() works only while this file loads).
+ */
+function setting($k, $default = NULL) {
+  global $configFlnm, $testLocalConfig;
+  $ray = configRead($configFlnm, $testLocalConfig ?: SHARED_DIR . '/config-local.json');
+  return is_array($ray) ? ($ray[$k] ?? $default) : $default;
 }
 
 /**

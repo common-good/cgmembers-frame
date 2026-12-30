@@ -88,6 +88,7 @@ function agentAsksDeviceToIdentify($agent, $device, $qr) {
  *     TEST time TheDeviceAsksForTheTime
  *     TEST time ACashierSignsIn
  *     TEST time TheDeviceIsToldToMoveToTheNewApp
+ *     TEST time TheNewAppIsNotOnGooglePlayYet
  *     TEST undo AnAgentAsksToUndoARefundTooLate
  */
 function weRespondWith($args) {
@@ -530,6 +531,7 @@ function withMessageWithSubs($msg, $subs) {
  *
  * in: MAKE time TheDeviceAsksForTheTime
  *     MAKE time TheDeviceIsToldToMoveToTheNewApp
+ *     MAKE time TheNewAppIsNotOnGooglePlayYet
  */
 function agentOnDeviceAsksForTheTime($agent, $device) {
   global $testOnly; if ($testOnly) return FALSE;
@@ -778,5 +780,6 @@ function cronRuns($op) {return t\cronRuns($op);}
  * config (ARG) is (ARG)
  *
  * in: MAKE time TheDeviceIsToldToMoveToTheNewApp
+ *     MAKE time TheNewAppIsNotOnGooglePlayYet
  */
 function configIs($k, $v) {return t\configIs($k, $v);}

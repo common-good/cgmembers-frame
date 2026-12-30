@@ -46,3 +46,10 @@ Scenario: The device is told to move to the new app
   Then we respond with:
   | ok | time | message |*
   | 1  | %now | new app |
+
+Scenario: The new app is not on Google Play yet
+  Given config "storeAppLive" is "0"
+  When agent ".ZZC" on device "devC" asks for the time
+  Then we respond with:
+  | ok | time | message |*
+  | 1  | %now |         |

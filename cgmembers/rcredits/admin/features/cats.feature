@@ -245,6 +245,90 @@ Scenario: admin sets most categories and sends to QBO
   | 709 Credit .ZZC  | 709 Debit FBO-LABOR    |
   And QBO gets nothing else
 
+# Rule: a recurring payment takes the category of the last categorized payment in its series, whichever side the account is on.
+Scenario: Recurring payments follow their series
+  Given these "txs":
+  | eid | xid | created | amount | payer | payee | purpose   | type  | recursId | cat1       | cat2   |*
+  | 101 |  11 | %now-4m |    101 | .ZZB  | .ZZC  | repay     | prime |       71 |            | D-FBO  |
+  | 102 |  12 | %now-3m |    101 | .ZZB  | .ZZC  | repay     | prime |       71 |            | INVEST |
+  | 103 |  13 | %now-2m |    101 | .ZZB  | .ZZC  | repay     | prime |       71 |            |        |
+  | 104 |  14 | %now-3m |     50 | cgf   | .ZZF  | web host  | prime |       72 | ACCOUNTING |        |
+  | 105 |  15 | %now-2m |     50 | cgf   | .ZZF  | hosting   | prime |       72 |            |        |
+  | 106 |  16 | %now-2m |     60 | .ZZB  | .ZZC  | regular   | prime |       73 |            |        |
+  | 107 |  17 | %now-1m |     50 | .ZZF  | cgf   | refund    | prime |       72 |            |        |
+  | 108 |  18 | %now-3m |     70 | .ZZC  | .ZZB  | loan 2000 | prime |       74 | CG2CG      | CG2CG  |
+  | 109 |  19 | %now-2m |     70 | .ZZC  | .ZZB  | loan 2000 | prime |       74 |            |        |
+  | 110 |  20 | %now-3m |     70 | .ZZB  | .ZZC  | borrow    | prime |       75 | CG2CG      | CG2CG  |
+  | 111 |  21 | %now-2m |     70 | .ZZB  | .ZZC  | borrow    | prime |       75 |            |        |
+  When member ".ZZA" submits "sadmin/set-cats" with:
+  | start | %now-9m |**
+  Then we say "status": "Set 5 cats."
+  And these "txs":
+  | eid | cat1       | cat2   |*
+  | 103 |            | INVEST |
+  | 105 | ACCOUNTING |        |
+  | 106 |            | D-FBO  |
+  | 107 |            |        |
+  | 109 | CG2CG      | CG2CG  |
+  | 111 | CG2CG      | CG2CG  |
+
+# Rule: a payment takes the category of the last year's payments from the same payer to the same payee for the same purpose,
+# apart from dates and amounts, if those all agree.
+Scenario: Payments for the same purpose get the same category
+  Given these "txs":
+  | eid | xid | created  | amount | payer | payee | purpose                    | type  | cat1       |*
+  | 201 |  21 | %now-3m  |     40 | cgf   | .ZZF  | Cell & Internet 10/2026    | prime | ACCOUNTING |
+  | 202 |  22 | %now-2m  |     41 | cgf   | .ZZF  | cell & internet, Nov. 2026 | prime | ACCOUNTING |
+  | 203 |  23 | %now-1m  |     42 | cgf   | .ZZF  | Cell & Internet ($42.50)   | prime |            |
+  | 204 |  24 | %now-1m  |     43 | cgf   | .ZZF  | Cell phone                 | prime |            |
+  | 205 |  25 | %now-1m  |     44 | cgf   | .ZZB  | Cell & Internet            | prime |            |
+  | 206 |  26 | %now-3m  |     45 | .ZZC  | .ZZB  | supplies 10/1              | prime | FBO-LABOR  |
+  | 207 |  27 | %now-2m  |     46 | .ZZC  | .ZZB  | supplies 11/1              | prime | ACCOUNTING |
+  | 208 |  28 | %now-1m  |     47 | .ZZC  | .ZZB  | supplies 12/1              | prime |            |
+  | 209 |  29 | %now-13m |     48 | cgf   | .ZZB  | printing                   | prime | ACCOUNTING |
+  | 210 |  30 | %now-1m  |     49 | cgf   | .ZZB  | printing                   | prime |            |
+  | 211 |  31 | %now-3m  |     50 | cgf   | .ZZB  | 10/2026                    | prime | ACCOUNTING |
+  | 212 |  32 | %now-1m  |     51 | cgf   | .ZZB  | 12/2026                    | prime |            |
+  | 213 |  33 | %now-3m  |     52 | .ZZC  | .ZZF  | $2000.50 loan              | prime | CG2CG      |
+  | 214 |  34 | %now-1m  |     53 | .ZZC  | .ZZF  | $3000 loan                 | prime |            |
+  When member ".ZZA" submits "sadmin/set-cats" with:
+  | start | %now-9m |**
+  Then we say "status": "Set 2 cats."
+  And these "txs":
+  | eid | cat1       | cat2  |*
+  | 203 | ACCOUNTING |       |
+  | 204 |            |       |
+  | 205 |            |       |
+  | 208 |            |       |
+  | 210 |            |       |
+  | 212 |            |       |
+  | 214 | CG2CG      | CG2CG |
+
+# Rule: setting categories never changes one that is already set.
+Scenario: A category set by hand stays
+  Given these "txs":
+  | eid | xid | created | amount | payer | payee | purpose  | type  | cat1 | cat2       |*
+  | 301 |  41 | %now-1m |     60 | .ZZC  | cgf   | transfer | prime |      | ACCOUNTING |
+  When member ".ZZA" submits "sadmin/set-cats" with:
+  | start | %now-9m |**
+  Then these "txs":
+  | eid | cat1  | cat2       |*
+  | 301 | CG2CG | ACCOUNTING |
+
+# Rule: a sponsorship fee is a fee even when Common Good is the payer.
+Scenario: Common Good pays a sponsored project
+  Given members have:
+  | uid | balance |*
+  | cgf |    1000 |
+  And these "tx_timed":
+  | id | action | from | to   | amount | purpose | payerType | payer | payeeType | start   | period | periods |*
+  | 8  | pay    | cgf  | .ZZC | 100    | support | anybody   |       | anybody   | %now-1d | month  | 1       |
+  When cron runs "recurs"
+  Then these "txs":
+  | xid | type  | amount | payer | payee | purpose  | cat1  | cat2   |*
+  | 1   | prime |    100 | cgf   | .ZZC  | support  | CG2CG | CG2CG  |
+  | 1   | aux   |      5 | .ZZC  | cgf   | %FS_NOTE | D-FBO | FS-FEE |
+
 Scenario: The region makes an investment
   Given these "txs":
   | eid | xid | created | amount | payer      | payee | purpose | rule | type  | recursId | flags   | cat2   |*

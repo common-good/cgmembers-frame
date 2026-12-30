@@ -1741,7 +1741,8 @@ function radioIs($k, $v) {
   global $testOnly; if (!$testOnly) return FALSE;
   global $tRadios;
 
-  return (mb_strpos(nni($tRadios, $k), $v) !== FALSE);  
+  $now = nni($tRadios, $k, '');
+  return $v == '' ? $now == '' : (mb_strpos($now, $v) !== FALSE); // "" means none is selected
 }
 
 /**
