@@ -119,7 +119,6 @@ function menu($submenu = '', $server = '') {
     'settings/backing' => ['sub', t('Backing Promise'), 'Backing', 'manage linkable', '', t(), 'knight'],
 // DISABLE FOR now()    'settings/boxes' => ['sub', t('Devices'), 'Boxes', 'manage -depends', '', t(), 'phone'],
     'settings/proxies' => ['sub', t('Proxies'), 'Proxies', 'manage -co -depends linkable', '', t(), 'thumbs-up'],
-    'settings/close' => ['sub', t('Close Account'), 'CloseAccount', 'manage -depends', '', t(), 'remove'],
 
     'reset' => ['call', t('Choose New Password'), 'ResetPassword 1', ANY],
     'settings/step-done' => ['call', t('Step Done'), '', 'manage -depends', 'goStepDone'], // the node app saved a step; go to the next one (or finish the task)
@@ -138,6 +137,7 @@ function menu($submenu = '', $server = '') {
     'settings/proxy' => ['call', 'Proxy', 'Proxy 2', 'manage -co linkable'],
     'settings/verifyid' => ['call', 'Correct SSN', 'VerifyId 2', 'manage'],
     'settings/verifyemail' => ['call', 'Verify Email', 'VerifyEmail 2', ANY],
+    'settings/close' => ['call', t('Close Account'), 'CloseAccount', 'manage -depends'], // linked from the Preferences page
     'settings/work' => ['call', 'Work Life', 'Work 2', 'manage'],
     'settings/resend' => ['call', 'Resend Email', 'Resend', 'manage'],
 // UNUSED FOR NOW    'settings/food' => ['call', 'Food Fund', 'Food 2', ANY],
