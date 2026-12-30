@@ -1052,3 +1052,204 @@ function without($content) {
   foreach ((array) $content as $one) if (t\weShow([$one], FALSE)) return FALSE;
   return TRUE;
 }
+
+/**
+ * the database is anonymized
+ *
+ * in: MAKE anonymize ACopyOfTheProductionDatabaseIsAnonymized
+ *     MAKE anonymize WhatMakesTheCopyUsefulIsKept
+ *     MAKE anonymize StaffSignInToTheCopy
+ *     MAKE anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
+ *     MAKE anonymize StagingHasNoPrivatePasswordForAdministrators
+ *     MAKE anonymize TheDatabaseHasATableAndAFieldNobodyListed
+ *     MAKE anonymize SomeoneTriesToAnonymizeAnOnlineServer
+ *     MAKE anonymize TheCheckFindsPersonalDataThatWasLeft
+ */
+function theDatabaseIsAnonymized() {
+  global $testOnly, $anonErrs; if ($testOnly) return FALSE;
+  require_once __DIR__ . '/anonymize.inc';
+  $anonErrs = a\anonymize();
+  return TRUE;
+}
+
+/**
+ * no problems are found
+ *
+ * in: TEST anonymize ACopyOfTheProductionDatabaseIsAnonymized
+ *     TEST anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
+ *     TEST anonymize TheDatabaseHasATableAndAFieldNobodyListed
+ */
+function noProblemsAreFound() {
+  global $anonErrs;
+  return t\eq('problems', '', join('; ', $anonErrs));
+}
+
+/**
+ * no text in the database contains any of: (ARG)
+ *
+ * in: TEST anonymize ACopyOfTheProductionDatabaseIsAnonymized
+ */
+function noTextInTheDatabaseContainsAnyOf($rows) {
+  foreach (a\anonTextFlds() as $tnm => $flds) {
+    if (!in($tnm, a\anonTables()) or in($tnm, a\ANON_SAFE)) continue; // a view, the test results or reference data
+    foreach ($rows as $row) foreach ($flds as $k => $zot) {
+      if (!t\eq("$row[text] in $tnm.$k", 0, db\count("`$tnm`", "INSTR(`$k`, :text)", ['text' => $row['text']]))) return FALSE;
+    }
+  }
+  return TRUE;
+}
+
+/**
+ * account secrets are all made up
+ *
+ * in: TEST anonymize ACopyOfTheProductionDatabaseIsAnonymized
+ */
+function accountSecretsAreAllMadeUp() {
+  global $mya; $mya = r\acct(UID_SUPER); // only an admin with the key can read the very secure fields
+  r\setCryptCook('vKeyPw', u\b64decode(t\setDevVKey()));
+  foreach (ray('A B C') as $i) {
+    $a = r\acct(t\uid(".ZZ$i"));
+    if (preg_match('/^12345678/', (string) $a->federalId)) return t\eq('federalId', 'made up', $a->federalId);
+    if (!preg_match('/@example\.com$/', $a->email)) return t\eq('email', 'made up', $a->email);
+    if ($a->phone and !u\starts($a->phone, '+1700')) return t\eq('phone', 'made up', $a->phone);
+    if (!$a->co and in(date('Y-m-d', $a->dob), '1980-02-01 1980-01-02 1981-03-01 1981-01-03')) return t\eq('dob', 'made up', date('Y-m-d', $a->dob));
+  }
+  return u\starts((string) r\acct(t\uid('.ZZA'))->bankAccount, a\ANON_ACCT);
+}
+
+/**
+ * member (ARG) has a zip code that starts with (ARG)
+ *
+ * in: TEST anonymize WhatMakesTheCopyUsefulIsKept
+ */
+function memberHasAZipCodeThatStartsWith($id, $start) {
+  return t\eq('zip', $start, substr((string) r\acct(t\uid($id))->zip, 0, strlen($start)));
+}
+
+/**
+ * member (ARG) has admin permission (ARG)
+ *
+ * in: TEST anonymize StaffSignInToTheCopy
+ *     TEST anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
+ */
+function memberHasAdminPermission($id, $perm) {
+  return r\acct(t\uid($id))->adminCan($perm);
+}
+
+/**
+ * count of admins with a key is (ARG)
+ *
+ * in: TEST anonymize StaffSignInToTheCopy
+ */
+function countOfAdminsWithAKeyIs($count) {
+  return t\eq('admins with a key', $count, db\count('admins', 'vKeyE IS NOT NULL'));
+}
+
+/**
+ * member (ARG) can sign in with password (ARG)
+ *
+ * in: TEST anonymize StaffSignInToTheCopy
+ *     TEST anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
+ */
+function memberCanSignInWithPassword($id, $pass) {
+  return r\passOk($pass, db\get('pass', 'users', ['uid' => t\uid($id)]));
+}
+
+/**
+ * member (ARG) needs no code to sign in
+ *
+ * in: TEST anonymize StaffSignInToTheCopy
+ */
+function memberNeedsNoCodeToSignIn($id) {
+  return !u\getBit(db\get('flags', 'users', ['uid' => t\uid($id)]), 'mfa');
+}
+
+/**
+ * every text field in the database is in an anonymizing list
+ *
+ * in: TEST anonymize EveryTableAndTextFieldIsInAList
+ */
+function everyTextFieldInTheDatabaseIsInAnAnonymizingList() {
+  require_once __DIR__ . '/anonymize.inc';
+  return t\eq('unlisted (say how to treat them in anonymize.inc)', '', join(' ', a\anonUnlisted()));
+}
+
+/**
+ * a table and a field nobody listed, holding (ARG)
+ *
+ * in: MAKE anonymize TheDatabaseHasATableAndAFieldNobodyListed
+ */
+function aTableAndAFieldNobodyListedHolding($text) {
+  global $testOnly; if ($testOnly) return FALSE;
+  db\q('DROP TABLE IF EXISTS zz_new');
+  db\q('ALTER TABLE u_groups DROP COLUMN IF EXISTS zzNew');
+  db\q('CREATE TABLE zz_new (id INT, note TEXT)');
+  db\q('ALTER TABLE u_groups ADD COLUMN zzNew TEXT');
+  db\q('INSERT INTO zz_new VALUES (1, :text)', compact('text'));
+  db\q("INSERT INTO u_groups (id, name, zzNew) VALUES (1, 'x', :text)", compact('text'));
+  return TRUE;
+}
+
+/**
+ * the table and field nobody listed are empty
+ *
+ * in: TEST anonymize TheDatabaseHasATableAndAFieldNobodyListed
+ */
+function theTableAndFieldNobodyListedAreEmpty() {
+  $n = [db\count('zz_new'), db\count('u_groups', 'zzNew IS NOT NULL')];
+  db\q('DROP TABLE zz_new');
+  db\q('ALTER TABLE u_groups DROP COLUMN zzNew');
+  return t\eq('rows with text', [0, 0], array_map('intval', $n));
+}
+
+/**
+ * the only problem is (ARG)
+ *
+ * in: TEST anonymize StagingHasNoPrivatePasswordForAdministrators
+ *     TEST anonymize SomeoneTriesToAnonymizeAnOnlineServer
+ */
+function theOnlyProblemIs($problem) {
+  global $anonErrs;
+  return t\eq('problems', $problem, join('; ', $anonErrs));
+}
+
+/**
+ * person (ARG) is named (ARG)
+ *
+ * in: MAKE anonymize TheCheckFindsPersonalDataThatWasLeft
+ */
+function personIsNamed($pid, $fullName) {
+  global $testOnly; if ($testOnly) return FALSE;
+  return db\update('people', compact('pid', 'fullName'), 'pid');
+}
+
+/**
+ * checking for (ARG) finds: (ARG)
+ *
+ * in: TEST anonymize TheCheckFindsPersonalDataThatWasLeft
+ */
+function checkingForFinds($name, $problem) {
+  return t\eq('problems', $problem, join('; ', a\anonProblems([$name])));
+}
+
+/**
+ * this server is staging
+ *
+ * in: MAKE anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
+ *     MAKE anonymize StagingHasNoPrivatePasswordForAdministrators
+ */
+function thisServerIsStaging() {
+  global $testOnly, $testOnline; if ($testOnly) return FALSE;
+  return $testOnline = 'staging';
+}
+
+/**
+ * the config gives administrators password (ARG)
+ *
+ * in: MAKE anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
+ */
+function theConfigGivesAdministratorsPassword($pass) {
+  global $testOnly, $testAdminLogin; if ($testOnly) return FALSE;
+  $testAdminLogin = [$pass, ''];
+  return TRUE;
+}

@@ -872,7 +872,7 @@ function cry($type, $data, $de = FALSE, $pwInstead = '') {
     }
   }
 
-  return $de ? $data : (CRYPT_FLAG . strtoupper($type) . nn($nonce) . $data); // strtoupper is for the rare day when we change the passwords (for example in a\anonymize())
+  return $de ? $data : (CRYPT_FLAG . strtoupper($type) . nn($nonce) . $data); // strtoupper is for the rare day when we change the passwords
 }
 
 /**
