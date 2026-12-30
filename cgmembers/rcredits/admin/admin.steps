@@ -21,12 +21,14 @@ use CG\Testing as t;
 use CG\Util as u;
 use CG\Backend as be;
 use CG\Admin as a;
+use QuickBooksOnline\API\Data as qbData;
 
 require_once __DIR__ . '/../defs.inc';
 
 if (basename($_SERVER['SCRIPT_FILENAME']) != 'compile.php') {
   require_once __DIR__ . '/../cg.inc';
   require_once __DIR__ . '/../cg-testing.inc';
+  require_once __DIR__ . '/../classes/qb.class';
 }
 
 /**
@@ -888,6 +890,148 @@ function weRecoverAccount($id) {
   global $testOnly; if ($testOnly) return FALSE;
   f('a.unDeleteUid', $uid = t\uid($id));
   return db\exists('users', compact('uid'));
+}
+
+/**
+ * Call showJE, editJE, newJE or delJE in the QB class, with changes given as rows like: 2 amount | 15 or 3 | delete or add | debit 7 POOL
+ */
+function doQbo($func, $id, $rows, $dry, $mismatch = FALSE) {
+  global $testOnly; if ($testOnly) return FALSE;
+  $info = [];
+  foreach ($rows as $row) {
+    extract(just('field value', $row));
+    list ($k, $fld) = explode(' ', "$field ");
+    if ($k == 'add') $info['add'][] = array_combine(ray('type amount account'), explode(' ', $value, 3));
+    elseif (!is_numeric($k)) $info[$k] = $value;
+    elseif ($value == 'delete') $info[$k] = FALSE;
+    else $info[$k][$fld] = $value;
+  }
+
+  $args = ray('showJE editJE newJE delJE', [$id], [$id, $info, $dry, $mismatch], [$info, $dry, $mismatch], [$id, $dry, $mismatch])[$func];
+  (new \QB(QBO_CREDS, FALSE))->$func(...$args);
+  return TRUE;
+}
+
+/**
+ * QBO has these entries: (ARG)
+ *
+ * in: MAKE qboedit Setup
+ *     TEST qboedit WeTryOutAChange
+ *     TEST qboedit WeChangeAJournalEntry
+ *     TEST qboedit WeTryToSendABadChange
+ *     TEST qboedit QBORejectsAChange
+ *     TEST qboedit WeCreateAJournalEntry
+ */
+function qBOHasTheseEntries($rows) {
+  global $testOnly, $testQbTxs;
+  if (!$testOnly) $testQbTxs = [];
+
+  foreach ($rows as $row) {
+    extract(just('id doc date memo', $row));
+    $lines = array_values(array_filter(just('line1 line2 line3', $row)));
+    foreach ($lines as $i => $line) $lines[$i] = [$type, $amt, $acct] = explode(' ', $line); // for example: Debit 25 POOL
+    if ($testOnly) {
+      if (!$tx = nni(array_column($testQbTxs, NULL, 'Id'), $id, NULL)) return t\output(t('QBO has no entry %id', compact('id')));
+      if (t\badEq("entry $id", "$doc $date $memo " . count($lines), "$tx->DocNumber $tx->TxnDate $tx->PrivateNote " . count($tx->Line))) return FALSE;
+    } else $tx = $testQbTxs[] = new qbData\IPPJournalEntry(ray('Id SyncToken DocNumber TxnDate PrivateNote TotalAmt', $id, 0, $doc, $date, $memo, 99));
+
+    foreach ($lines as $i => list ($type, $amt, $acct)) {
+      $want = ray('PostingType AccountRef', $type, is_numeric($acct) ? $acct : r\qbCat($acct));
+      if ($testOnly) {
+        $got = $tx->Line[$i];
+        if (t\badEq("entry $id line $i", join(' ', $want) . ' ' . $amt * 100, join(' ', just('PostingType AccountRef', $got->JournalEntryLineDetail)) . ' ' . $got->Amount * 100)) return FALSE;
+      } else $tx->Line[] = new qbData\IPPLine(ray('Description Amount JournalEntryLineDetail', 'old', $amt, new qbData\IPPJournalEntryLineDetail($want)));
+    }
+  }
+  return TRUE;
+}
+
+/**
+ * we do (ARG) to QBO entry (ARG)
+ *
+ * in: MAKE qboedit WeShowAJournalEntry
+ *     MAKE qboedit WeDeleteOneOfTwoEntriesWithTheSameNumber
+ */
+function weDoToQBOEntry($func, $id) {
+  return doQbo($func, $id, [], FALSE);
+}
+
+/**
+ * QBO output includes (ARG)
+ *
+ * in: TEST qboedit WeShowAJournalEntry
+ *     TEST qboedit WeTryOutAChange
+ *     TEST qboedit WeChangeAJournalEntry
+ *     TEST qboedit WeTryToSendABadChange
+ *     TEST qboedit QBORejectsAChange
+ *     TEST qboedit WeCreateAJournalEntry
+ *     TEST qboedit WeDeleteOneOfTwoEntriesWithTheSameNumber
+ */
+function qBOOutputIncludes($text) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  $all = htmlspecialchars_decode(strip_tags(join("\n", db\col('value', 'test', 'type IN (:types) AND test=:test', ray('types test', ray('status error'), \sceneId())))), ENT_QUOTES);
+  return strhas($all, $text) ?: t\output(t('"%text" is not in: ', compact('text')) . $all);
+}
+
+/**
+ * we try (ARG) to QBO entry (ARG) with: (ARG)
+ *
+ * in: MAKE qboedit WeTryOutAChange
+ *     MAKE qboedit WeCreateAJournalEntry
+ */
+function weTryToQBOEntryWith($func, $id, $rows) {
+  return doQbo($func, $id, $rows, TRUE);
+}
+
+/**
+ * we do (ARG) to QBO entry (ARG) with: (ARG)
+ *
+ * in: MAKE qboedit WeChangeAJournalEntry
+ *     MAKE qboedit WeTryToSendABadChange
+ *     MAKE qboedit QBORejectsAChange
+ *     MAKE qboedit WeCreateAJournalEntry
+ */
+function weDoToQBOEntryWith($func, $id, $rows) {
+  return doQbo($func, $id, $rows, FALSE);
+}
+
+/**
+ * QBO rejects entry (ARG)
+ *
+ * in: MAKE qboedit QBORejectsAChange
+ */
+function qBORejectsEntry($doc) {
+  global $testOnly; if ($testOnly) return FALSE;
+  global $testQbReject; $testQbReject = $doc; // leaves $testQbTxs alone, unlike qBORejectsTx()
+  return TRUE;
+}
+
+/**
+ * QBO has (ARG) entries
+ *
+ * in: TEST qboedit WeCreateAJournalEntry
+ *     TEST qboedit WeDeleteOneOfTwoEntriesWithTheSameNumber
+ */
+function qBOHasEntries($cnt) {
+  global $testQbTxs; return t\eq('QBO entries', $cnt, count($testQbTxs));
+}
+
+/**
+ * we try (ARG) to QBO entry (ARG)
+ *
+ * in: MAKE qboedit WeDeleteOneOfTwoEntriesWithTheSameNumber
+ */
+function weTryToQBOEntry($func, $id) {
+  return doQbo($func, $id, [], TRUE);
+}
+
+/**
+ * we insist on (ARG) to QBO entry (ARG) with: (ARG)
+ *
+ * in: MAKE qboedit WeChangeAnEntryThatCameFromCg
+ */
+function weInsistOnToQBOEntryWith($func, $id, $rows) {
+  return doQbo($func, $id, $rows, FALSE, TRUE);
 }
 
 /**

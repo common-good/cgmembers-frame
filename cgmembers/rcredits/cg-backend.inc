@@ -30,12 +30,13 @@ require_once R_ROOT . '/classes/txentry.class';
  *     NOTE: usually cats are set manually or by be\setCat(),
  *       but CC donations are handled differently and cat1 gets set here in Qb::sendCCTx()
  *   omitAux: <include only the main transaction>
+ *   onlyXid: <include only the transaction with this xid> (with catsOnly, include it even if its B_QBOK flag is on)
  *   hideFees: (for CGID only) <hide fee-only entries (especially transaction fees and FS fees from sponsees)>
  * @return an array of transactions each element of which is a single entry associated with the transaction.  Note that tx_hdrs data is in each of the entries. If there's a failure return [].
  */
 function getTxs($uids, $starting = NULL, $ending = NULL, $extra = []) {
   if (is_integer($uids)) $uids = [$uids];
-  extract(just('omitBankTxs includeSelfTxs catsOnly omitAux hideFees', $extra, FALSE));
+  extract(just('omitBankTxs includeSelfTxs catsOnly omitAux hideFees onlyXid', $extra, FALSE));
   global $testShowAux; if (isset($testShowAux)) $omitAux = !$testShowAux;
 
   $fromMe = 'x.uid1 IN (:uids)';
@@ -45,11 +46,12 @@ function getTxs($uids, $starting = NULL, $ending = NULL, $extra = []) {
   $where .= ' AND !(x.amt=0 AND x.type=:E_BANK)'; // hides bank account verifications
   if (is_integer($starting)) $where .= " AND x.created>=$starting";
   if (is_integer($ending)) $where .= " AND x.created<=$ending";
+  if ($onlyXid) $where .= ' AND x.xid=' . (int) $onlyXid;
   $wherex = str_replace('x.', 'xu.', $where); // criteria for base table when $omitAux
   
   if ($omitBankTxs) $where .= ' AND (x2.bankAccount IS NULL OR x2.pid IS NOT NULL)';
   if ($catsOnly) {
-    $where .= " AND (x.cat1 IS NOT NULL OR x.cat2 IS NOT NULL OR x.uid1=:UID_OUTER) AND NOT x.:IS_QBOK";
+    $where .= " AND (x.cat1 IS NOT NULL OR x.cat2 IS NOT NULL OR x.uid1=:UID_OUTER)" . ($onlyXid ? '' : ' AND NOT x.:IS_QBOK');
     $catUids = join(',', r\catUids());
     $toMe = "($toMe AND (NOT ($fromMe) OR x.uid2 IN ($catUids)))";
   }
