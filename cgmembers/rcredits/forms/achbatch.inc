@@ -182,7 +182,7 @@ function maybeSplitRow(&$row, $mark) {
   if (!$mark) return TRUE;
   
   // split the transfer request into (a) the limit and (b) the remainder for another day
-  $extra = db\get('recursId,flags,cat2,for2 AS purpose', 'txs', compact('xid'));
+  $extra = db\get('recursId,flags,cat2 AS cat,for2 AS purpose', 'txs', compact('xid'));
   $DBTX = \db_transaction();
   $extra += db\get('created,completed', 'txs2', compact('xid')) + ['noFees' => TRUE]; // the original request keeps all the fees
   db\update('txs2', ray('xid amount', $xid, $limit), 'xid');

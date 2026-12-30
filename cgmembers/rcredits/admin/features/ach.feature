@@ -124,6 +124,22 @@ Scenario: a transfer from the bank already credited is split
   | uid  | balance                     |*
   | .ZZA | %(%T_MAX_DAILY_ACH_IN+1000) |
 
+Scenario: the rest of a split transfer keeps its category
+  Given these "tx_cats":
+  | id    | category | nick   | show |*
+  | 50000 | Gifts    | D-ONCE | 1    |
+  And these "txs":
+  | eid | xid | created | amount                     | payer     | payee | purpose | type | cat2   |*
+  | 951 |  95 | %now-1d | %(%T_MAX_DAILY_ACH_IN+500) | %UID_BANK | .ZZC  | grant   | bank | D-ONCE |
+  And these "txs2":
+  | xid | payee | amount                     | created | deposit | completed | bankAccount     |*
+  |  95 | .ZZC  | %(%T_MAX_DAILY_ACH_IN+500) | %now-1d | 0       | %now-1d   | USkk21187028103 |
+  When member ".ZZA" visits page "sadmin/achs/date=0&mark=1&way=IN&balance=0"
+  Then these "txs":
+  | xid | created | amount              | payer     | payee | purpose | type | cat2   |*
+  |  95 | %now-1d | %T_MAX_DAILY_ACH_IN | %UID_BANK | .ZZC  | grant   | bank | D-ONCE |
+  |  96 | %now-1d | 500                 | %UID_BANK | .ZZC  | grant   | bank | D-ONCE |
+
 Scenario: hardly anything is left of the daily limit
   Given these "txs2":
   | txid | payee | amount                    | created | deposit | completed | pid | bankAccount     |*
