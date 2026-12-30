@@ -179,7 +179,21 @@ function anonTable($tnm, $flds) {
       $sets[] = "`$k`=IF(IFNULL(`$k`,'')=''" . ($rule == 'purpose' ? " OR `$k` REGEXP '" . addslashes(ANON_FIXED) . "'" : '') . ", `$k`, $new)";
     }
   }
-  if (!empty($sets)) anonQ("UPDATE `$tnm` SET " . join(', ', $sets));
+  if (!empty($sets)) anonNoTrigger($tnm, function () use ($tnm, $sets) {anonQ("UPDATE `$tnm` SET " . join(', ', $sets));});
+}
+
+/**
+ * Do something to a table without its update triggers, then put them back. Transaction entries have one that adjusts the account's
+ * balance, which would take most of an hour for all entries. Changing only text affects no balance.
+ */
+function anonNoTrigger($tnm, $func) {
+  $q = db\q("SELECT trigger_name AS nm, action_timing AS tm, action_statement AS act FROM information_schema.triggers
+    WHERE trigger_schema=DATABASE() AND event_object_table=:tnm AND event_manipulation='UPDATE'", compact('tnm'));
+  $rows = $q->fetchAll();
+  foreach ($rows as $row) anonQ("DROP TRIGGER `$row->nm`");
+  try {$func();} finally {
+    foreach ($rows as $row) anonQ("CREATE TRIGGER `$row->nm` $row->tm UPDATE ON `$tnm` FOR EACH ROW $row->act");
+  }
 }
 
 /**

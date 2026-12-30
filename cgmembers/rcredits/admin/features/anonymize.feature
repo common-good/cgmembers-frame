@@ -77,6 +77,11 @@ Scenario: What makes the copy useful is kept
   And these "txs":
   | xid | for1     | for2     |*
   | 2   | donation | donation |
+  And balances:
+  | uid  | balance |*
+  | .ZZA | -10     |
+  | .ZZB | -5      |
+  | .ZZC | 10      |
   And these "tx_timed":
   | id | action | amount | purpose  | period | stripeId |*
   | 9  | pay    | 3      | donation | month  |          |
