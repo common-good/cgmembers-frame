@@ -2033,17 +2033,13 @@ define('DATA_POINTS', 18); // how many x-axis data points to show for each granu
 /**
  * Return an iframe containing a chart
  * @param string $chart: the chart name
- * @param int $ctty: community account ID
  * @param bool $selectable: <show the account and community selectors> (default FALSE)
  */
-function chartFrame($chart, $selectable = FALSE, $ctty = NULL) {
-  global $base_url, $mya;
-  u\setDft($ctty, $mya ? $mya->community : 0);
-  $region = r\acct('!' . R_SERVER_ID)->fullName;
+function chartFrame($chart, $selectable = FALSE) {
+  global $base_url;
   list ($w, $h) = $selectable ? [600, 600]: [480, 365];
-//  $url = isDEV ? "$base_url/rcredits/misc/chart.php?site=dev" : ("https://cg4.us/chart.php?site=" . str_replace('https://', '', $base_url));
-  $url = (isDEV ? "$base_url/rcredits/misc" : "https://cg4.us") . "/chart.php?site=$base_url";
-  return w\tag('iframe', '', ray('src width height', "$url&region=$region&ctty=0&chart=$chart&selectable=$selectable&t=" . now(), $w, $h)); // src must be first
+  $args = "ctty=0&chart=$chart&selectable=" . (int) $selectable;
+  return w\tag('iframe', '', ray('src width height', "$base_url/community/chart/$args", $w, $h)); // src must be first
 }
 
 function firstGraphDt($ctty) {  
@@ -2058,7 +2054,6 @@ function firstGraphDt($ctty) {
  * @param string $period: grain of displayed data (days, weeks, months, or years)
  * @param bool $download: <download month data instead of showing graph>
  * @return: an assoc of chart data for the specified period
- * FOR DEV: http://localhost/cg/cgmembers/rcredits/misc/chart.php?ctty=0&chart=growth&site=dev
  */
 function showCharts($ctty = 0, $period = 'months', $download = FALSE) {
   global $base_url;

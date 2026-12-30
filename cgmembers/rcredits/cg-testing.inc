@@ -2315,6 +2315,33 @@ function logRec($type, $value) {
 }
 
 /**
+ * Say whether the latest exit message (which may have many lines) contains every given text.
+ */
+function exitHas($list) {
+  $got = db\get('value', 'test', "type='exit' ORDER BY id DESC");
+  foreach ($list as $one) if (!strhas($got, $what = current((array) $one))) return output('exit lacks: ' . htmlspecialchars("$what in $got"));
+  return TRUE;
+}
+
+/**
+ * Say whether the changes recorded for a transaction are exactly the given ones, in order.
+ */
+function txChangesAre($xid, $list) {
+  $got = $want = [];
+  foreach (db\rows('*', 'changes', "`table`='txs' AND rid=:xid ORDER BY id", compact('xid')) as $row) $got[] = "$row->field:$row->oldValue:$row->newValue";
+  foreach ($list as $one) {
+    if (in($one['field'], 'cat1 cat2')) foreach (ray('oldValue newValue') as $k) if ($one[$k]) $one[$k] = r\nick2cat($one[$k]);
+    $want[] = "$one[field]:$one[oldValue]:$one[newValue]";
+  }
+  return eq('changes', join('|', $want), join('|', $got));
+}
+
+function chartShown($chart) {
+  global $formOut, $base_url;
+  return strhas(nni($formOut, 'html'), "<iframe src=\"$base_url/community/chart/ctty=0&amp;chart=$chart&") ?: output("No chart $chart shown");
+}
+
+/**
  * Return the latest exit message.
  */
 function getExitMsg(&$status = NULL) {
