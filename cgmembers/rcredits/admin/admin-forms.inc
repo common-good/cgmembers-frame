@@ -101,22 +101,6 @@ function util($arg) {
   return w\go('sadmin');
 }
 
-// KEEP THIS until deployed everywhere (and all developers have a post-9/15/2024 version and have recreated the menu)
-function formHandy($form, &$sta) {
-  global $base_path, $base_url, $base_root;
-
-  $links = [
-    'sadmin/util/reset-menu|Rebuild menus based on cg-menu.inc.|Redo MENUS|menu-hamburger',
-  ];
-
-  foreach ($links as $link) {
-    list ($url, $detail, $label, $icon) = u\padRay(explode('|', $link), 4);
-    if (!$label) $label = $detail;
-    $handy[$url] = ['', $label, '', ANY, '', $detail, $icon];
-  }
-  return w\subMenu(t('<h2>Handy Links</h2>'), $handy, 'handy');
-}
-
 /**
  * Display variables
  */

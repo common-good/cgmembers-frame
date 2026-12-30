@@ -1033,3 +1033,22 @@ function weTryToQBOEntry($func, $id) {
 function weInsistOnToQBOEntryWith($func, $id, $rows) {
   return doQbo($func, $id, $rows, FALSE, TRUE);
 }
+
+/**
+ * member (ARG) has (ARG) steps done: (ARG)
+ *
+ * in: MAKE adminpages Setup
+ */
+function memberHasStepsDone($id, $task, $steps) {return t\hasStepsDone($id, $task, $steps);}
+
+/**
+ * without: (ARG)
+ *
+ * in: TEST adminpages AnAdminLooksAtTheHandyMenuOnAnOnlineServer
+ *     TEST adminpages AnAdminLooksAtTheAdminActionPage
+ */
+function without($content) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  foreach ((array) $content as $one) if (t\weShow([$one], FALSE)) return FALSE;
+  return TRUE;
+}

@@ -1,35 +1,26 @@
 /**
  * @file
  * Display one or all Common Good data graphs
- * @param string accts
- * @param string funds
- * @param string velocity
- * @param string usd
- * @param string txs 
- * @param string topPct: a percent sign if Top 3 means top 3 percent, otherwise empty
- * A JSON-encoded data object is embedded in the page (see var ch below). Each element is a data object for one graph.
- * NOTE!: This script is used in an iframe of cg4.us/chart.php, which in turn includes this script (here for version control)
+ * The page (see showChart() in rweb.inc) embeds a JSON object with one element for each period (d, w, m, q, y).
+ * Each has the data for every graph, and vs:
+ *   accts, funds, velocity, usd, txs: text for the graph titles
+ *   topPct: a percent sign if Top 3 means top 3 percent, otherwise empty
  */
  
-var getv = parseUrlQuery($('#script-charts').attr('src').replace(/^[^\?]+\??/,''));
-//alert($('#script-charts').attr('src').replace(/^[^\?]+\??/,''));
-var ctty = getv.ctty;
-var site = getv.site;
-var region = getv.theregion;
+var chartData = $('#chart-data');
+var ctty = chartData.data('ctty');
 var gridlines = 6;
 var pData, vs;
-var chartName = getv.chart;
+var chartName = chartData.data('chart');
 var chart = null; // the chart object
 var period;
 
 var chartAreaW = '50%'; // leave room for yAxis labels and legend
 var chartW = 480;
 var chartH = 300;
-if (getv.selectable) {chartW = 600; chartH = 400;}
+if (chartData.data('selectable')) {chartW = 600; chartH = 400;}
 
-var chData = $('#chart-data').html();
-chData = chData.substr(4, chData.length - 7); // trim off the comment markers
-chData = JSON.parse(chData);
+var chData = JSON.parse(chartData.html());
 
 chartHelp = {
   'success':'success-metrics',
@@ -40,12 +31,12 @@ chartHelp = {
   'velocity':'circulation-velocity'
 };
 
-$('#ctty').change(function () {recall(chart, $(this).val());});
+$('#ctty').change(function () {recall($(this).val());});
 $('#chart').change(function () {setChart($(this).val());});
 $('#atom').change(function () {setPeriod();});
 
-google.load('visualization', '1.0', {'packages':['corechart']});
-google.setOnLoadCallback(window.setPeriod);  
+google.charts.load('current', {packages:['corechart']});
+google.charts.setOnLoadCallback(setPeriod);
 
 
 function successChart() {
@@ -93,10 +84,9 @@ function volumeChart() {
   doChart('Monthly Transactions: ' + vs.txs, data, colors);
 }
 
-function recall(chart, ctty) {
-  var myUrl = site.search('cgmembers') > 0 ? 'http://localhost/cg/cgmembers/rcredits/misc' : 'https://cg4.us';
-  window.location = myUrl + '/chart.php?selectable=1&chart=' + chartName + '&ctty=' + ctty + '&site=' + site + '&region=' + region;
-};
+function recall(ctty) {
+  window.location = chartData.data('base') + '/community/chart/ctty=' + ctty + '&chart=' + chartName + '&selectable=' + chartData.data('selectable');
+}
 
 /**
  * Draw an area chart with the given data and options.
@@ -159,14 +149,7 @@ function myRows(dataName, columns, remove) {
 /**
  * Change the help link.
  */
-function chgHelp(from, to) {
-  var helpline = $('#help-line');
-  from = chartHelp[from];
-  to = chartHelp[to];
-
-  helpline.html(helpline.html().replace('CHARTHELP', to)); // first time
-  helpline.html(helpline.html().replace(from, to));
-}
+function chgHelp(to) {$('#help-line a').attr('href', chartData.data('base') + '/help/' + chartHelp[to]);}
 
 /**
  * Display a different chart.
@@ -176,7 +159,7 @@ function setChart(newChart) {
   $('option', context).removeClass();
   $(':selected', context).addClass('selected');
 
-  chgHelp(chartName, newChart);
+  chgHelp(newChart);
   chartName = newChart;
   if (chart != null) chart.clearChart();
   var fn = window[chartName + 'Chart'];

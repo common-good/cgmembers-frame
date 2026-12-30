@@ -73,14 +73,23 @@ function run() {
       unset($DBTX);
     } catch (\Exception $e) {
       if (isset($DBTX)) $DBTX->rollback(); // if(isset) required (dunno why)
-      u\log('cron task failed'); // In case of exception log it and leave the item in the queue to be processed again later.
-      r\tellTech('cron task failed id=' . $id . pr($e), $item);
+      cr\taskFailed($id, $item, $e); // leave the item in the queue to be processed again later
     }
   }
   // Restore the user.
   $GLOBALS['user'] = $original_user;
   \drupal_save_session($original_session_saving);
   \lock_release('cron');
+}
+
+/**
+ * Log a failed task and tell the tech team. The queue ID and the trace go only in the log, so a task that keeps failing
+ * makes the same alert every time and is emailed just once (see r\newAlert).
+ */
+function taskFailed($id, $item, $e) {
+  u\log('cron task failed', 'state', compact('id'));
+/**/flog($e->getTraceAsString());
+  r\tellTech('cron task failed: ' . nni($item, 'op'), $item + ['err' => $e->getMessage()]);
 }
 
 /**
@@ -146,23 +155,6 @@ function everyHour() { // stuff to do every hour
     if (!is_numeric($flnm)) continue;
     if ($flnm + 0 < now()) u\deleteFile(MSG_DIR . "/$flnm"); else break;
   }
-  
-  clickup();
-}
-
-/**
- * Bring our local clickup data up to date.
- */
-function clickup() {
-  if (test()) return; // no tests for this yet
-  require_once R_ROOT . '/classes/clickup.class';
-  $cu = new \Clickup();
-  $start = strtotime('-14 days'); // nobody should be adding or editing any times before that
-  $end = strtotime('-2 hours'); // give people time to edit or delete mistakes
-  $cu->updateMost();
-  $cu->updateTimes($start, $end);
-  $cu->updateTasks($start, NOW); // no harm in adding all possible tasks
-  $cu->updateTasks('SELECT DISTINCT parent AS task FROM cu_tasks WHERE parent IS NOT NULL'); // add parent tasks
 }
 
 function geocode($item) {

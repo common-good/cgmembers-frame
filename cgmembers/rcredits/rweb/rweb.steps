@@ -3172,3 +3172,35 @@ function weShowNoLinkToChangeToAccount($id) {
   t\output("Unexpected link to change to $id: " . pr($got));
   return FALSE;
 }
+
+/**
+ * just these changes are recorded for transaction (ARG): (ARG)
+ *
+ * in: TEST txdetail AnAdminChangesOnlyTheCategory
+ *     TEST txdetail AnAdminChangesTheDescriptionRuleFlagsAndTypeAndTheChangesAreShown
+ */
+function justTheseChangesAreRecordedForTransaction($xid, $list) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return t\txChangesAre($xid, $list);
+}
+
+/**
+ * we exit with a page that has: (ARG)
+ *
+ * in: TEST community SomeoneLooksAtAChart
+ *     TEST community SomeoneAsksForAChartThatDoesNotExist
+ */
+function weExitWithAPageThatHas($list) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return t\exitHas($list);
+}
+
+/**
+ * the page includes the chart (ARG)
+ *
+ * in: TEST community AHelpPageIncludesAChart
+ */
+function thePageIncludesTheChart($chart) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return t\chartShown($chart);
+}

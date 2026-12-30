@@ -42,7 +42,6 @@
   "stripePublic": "Stripe publishable key",
   "stripeSecret": "Stripe secret key",
   "qboCreds": "QBO API Client ID,QBO API Secret",
-  "clickupCreds": "team (Workspace) ID,company's personal ClickUp API token (begins with pk_)",
   "inviteKey": "10101",
   "ssnUser": "abc123",
   "ssnPass": "abc123",

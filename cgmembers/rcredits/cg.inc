@@ -519,11 +519,12 @@ function tellStaff($tech, $index, $subs, $uid, $attachment) {
 /**
  * Record a staff alert and say whether to email it: only the first time, or again once it has gone unseen
  * for STAFF_ALERT_GONE. Repeats are counted, and listed once a day by alertDigest().
+ * An alert that differs only in the current time (such as :NOW in a failed query) is a repeat.
  * Uses qTry, so a failure neither aborts the caller's transaction nor hides the alert (it is then emailed).
  */
 function newAlert($email, $message, $body) {
-  $hash = md5("$email\n$body");
   $now = now();
+  $hash = md5("$email\n" . preg_replace_callback('/\b\d{10}\b/', fn($m) => abs($m[0] - $now) < DAY_SECS ? 'now' : $m[0], $body));
   if (!$q = db\qTry('SELECT id,last FROM staff_alerts WHERE hash=:hash', compact('hash'))) return TRUE;
   if ($row = $q->fetchAssoc()) {
     extract($row);
@@ -1083,7 +1084,7 @@ function getStats($ctty, $created, $cttyCrit, $do = NULL) {
   $creCrit = 'created<=:created';
   $subs = compact('created');
   $cttysCrit = $ctty ? "(u.$cttyCrit OR u2.$cttyCrit)" : '1';
-  $nonCtty = $ctty < 0 ? 'uid>:UID_CANON9' : 'uid=0'; // nonCtty does not apply to overall, nor to the region
+  $nonCtty = 'uid>:UID_CANON9'; // omit the communities' own accounts
   $accounts = "(SELECT uid,jid,community,flags FROM users)";
   $isMaster = '(jid=0 OR uid<jid)';
   
