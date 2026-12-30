@@ -22,7 +22,7 @@ Scenario: A member visits the preferences page
   Then we show "Account Preferences" with:
   | Round Up         |  |
   | Food Assistance? |  |
-  And radio "statements" is "printed statements"
+  And radio "statements" is "decline to make a donation"
   And radio "secretBal" is "No"
   And radio "nosearch" is "Yes"
   And without:
@@ -69,17 +69,7 @@ Scenario: A new member does the preferences step where the node app is off
   Then we redirect to "community/donate"
   And member ".ZZA" steps left "donate fund verifyemail"
 
-# Rule: A member who wants printed statements chooses to go electronic after all, to donate the cost, or to get them at no charge
-
-Scenario: A member asks for printed statements and agrees to electronic ones after all
-  Given the node app is off
-  When member ".ZZA" completes form "settings/preferences" with values:
-  | roundup | statements | paperWay   | nosearch | secretBal | snap |*
-  |       0 | paper      | %PAPER_NOT |        0 |         0 |    0 |
-  Then members:
-  | uid  | flags                    |*
-  | .ZZA | ok,member,confirmed,ided |
-  And count "tx_timed" is 0
+# Rule: A member who wants printed statements donates the monthly cost or declines to
 
 Scenario: A member donates the cost of printed statements
   Given the node app is off
@@ -87,8 +77,8 @@ Scenario: A member donates the cost of printed statements
   | uid  | balance |*
   | .ZZA |     100 |
   When member ".ZZA" completes form "settings/preferences" with values:
-  | roundup | statements | paperWay      | nosearch | secretBal | snap |*
-  |       0 | paper      | %PAPER_DONATE |        0 |         0 |    0 |
+  | roundup | statements | nosearch | secretBal | snap |*
+  |       0 | donate     |        0 |         0 |    0 |
   Then members:
   | uid  | flags                          |*
   | .ZZA | ok,member,confirmed,ided,paper |
@@ -102,12 +92,11 @@ Scenario: A member donates the cost of printed statements
   | coName | %PROJECT |**
 
   When member ".ZZA" visits page "settings/preferences"
-  Then radio "statements" is "printed statements"
-  And radio "paperWay" is "I will donate"
+  Then radio "statements" is "will donate $%R_STATEMENT_COST per month"
 
   When member ".ZZA" completes form "settings/preferences" with values:
-  | roundup | statements | paperWay      | nosearch | secretBal | snap |*
-  |       0 | paper      | %PAPER_DONATE |        0 |         0 |    0 |
+  | roundup | statements | nosearch | secretBal | snap |*
+  |       0 | donate     |        0 |         0 |    0 |
   Then count "tx_timed" is 1
   And count "txs" is 1
 
@@ -118,8 +107,8 @@ Scenario: A member gets printed statements at no charge, which ends the donation
   |  1 | pay    | %today-1d | .ZZA | cgf |     10 | month  | %STATEMENT_GIFT | gift  |
   |  2 | pay    | %today-1d | .ZZA | cgf |     50 | year   | donation        | gift  |
   When member ".ZZA" completes form "settings/preferences" with values:
-  | roundup | statements | paperWay    | nosearch | secretBal | snap |*
-  |       0 | paper      | %PAPER_FREE |        0 |         0 |    0 |
+  | roundup | statements | nosearch | secretBal | snap |*
+  |       0 | free       |        0 |         0 |    0 |
   Then we say "status": "statement gift ended"
   And members:
   | uid  | flags                          |*
@@ -131,14 +120,20 @@ Scenario: A member gets printed statements at no charge, which ends the donation
   And count "txs" is 0
 
   When member ".ZZA" visits page "settings/preferences"
-  Then radio "paperWay" is "despite the financial"
+  Then radio "statements" is "decline to make a donation"
 
-Scenario: A member asks for printed statements without saying how to cover the cost
+Scenario: A member goes back to electronic statements, which ends the donation for printed ones
   Given the node app is off
-  When member "C:A" completes form "settings/preferences" with values:
-  | statements | secretBal | debtOk | balFirst |*
-  | paper      |         0 |      0 |        1 |
-  Then we say "error": "choose paper way"
+  And these "tx_timed":
+  | id | action | start     | from | to  | amount | period | purpose         | flags |*
+  |  1 | pay    | %today-1d | .ZZA | cgf |     10 | month  | %STATEMENT_GIFT | gift  |
+  When member ".ZZA" completes form "settings/preferences" with values:
+  | roundup | statements | nosearch | secretBal | snap |*
+  |       0 | electronic |        0 |         0 |    0 |
+  Then we say "status": "statement gift ended"
   And members:
-  | uid  | flags                           |*
-  | .ZZC | ok,member,co,confirmed,ided,secret |
+  | uid  | flags                    |*
+  | .ZZA | ok,member,confirmed,ided |
+  And these "tx_timed":
+  | id | purpose         | end  |*
+  |  1 | %STATEMENT_GIFT | %now |

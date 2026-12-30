@@ -157,7 +157,7 @@ function fixData(&$info, $direct = FALSE) {
   foreach (ray('error') as $k) if (isset($$k)) $$k = tr($$k); // convert embedded message references to actual text
   foreach (['rewards'] as $k) if (isset($$k)) $$k += 0; // make sure numeric fields are numeric.
   if (nn($notices) and !strhas($notices, ':')) $notices = array_search($notices, ray('daily weekly monthly'), TRUE);
-  if (nn($statements)) $statements = array_search($statements, ray('electronic paper'), TRUE);
+  if (nn($statements)) $statements = ray('electronic donate free', 0, PAPER_DONATE, PAPER_FREE)[$statements];
   if (nn($email)) $info['email'] = $email = t\fixEmail($email);
 
   if (!empty($phone)) {

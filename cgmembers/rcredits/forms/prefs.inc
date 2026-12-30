@@ -27,15 +27,10 @@ function formPrefs($form, &$sta) {
   $backingEnd = $mya->backing > 0 ? t(' until ') . fmtDt($mya->backingDate + YEAR_SECS) : '';
 //  $backing = item($backing0, t('Backing:'), t('Backing allows you and your community to make investments. For the next 12 months, if there is a cash crunch, you agree to buy this much more %PROJECT credit. If the system fails utterly in that time, your %backing0 credit becomes a contribution.', compact('backing0')), suffix(" $backingEnd <small>[$backingLink]</small>"));
   
-  $mediumRadios = array(
-    t('I will accept electronic statements**.'), 
-    t('I choose to receive printed statements by mail.')
-  );
-  $statements = radiosFld(t('Statements:'), '', dft((int) $mya->paper), $mediumRadios);
-  $paperWay = radiosFld(t('Printed Statements:'), '', dft($mya->paper ? ($mya->statementRule() ? PAPER_DONATE : PAPER_FREE) : NULL), [
-    PAPER_NOT => t('I agree to accept electronic statements**.'),
-    PAPER_DONATE => t('I will donate $%R_STATEMENT_COST per month to cover the postage and handling costs for this service and agree to have this amount be drawn from my bank account.'),
-    PAPER_FREE => t('I choose to receive printed statements by mail, despite the financial and labor cost that must then be covered by donations from my friends and neighbors.')
+  $statements = radiosFld(t('Statements**:'), '', dft($mya->paper ? ($mya->statementRule() ? PAPER_DONATE : PAPER_FREE) : 0), [
+    0 => t('I will accept electronic statements'),
+    PAPER_DONATE => t('I choose to receive printed statements by mail and will donate $%R_STATEMENT_COST per month to cover the postage and handling costs for this service and agree to have this amount be drawn from my bank account.'),
+    PAPER_FREE => t('I choose to receive printed statements by mail and decline to make a donation for this service, despite the financial and labor cost that must then be covered by donations from my friends and neighbors.')
   ]);
 
   $showAdvancet = item(t('<a>Show advanced options</a>'), NBSP); // different name from showAdvanced (for CSS)
@@ -69,28 +64,26 @@ EOF
   
 
   jsx('advanced-prefs', compact('advancedFields'));
-  $info = []; foreach (ray("title roundup snap debtOk statements paperWay showAdvancet $advancedFields") as $k) if (isset($$k)) $info[$k] = $$k;
+  $info = []; foreach (ray("title roundup snap debtOk statements showAdvancet $advancedFields") as $k) if (isset($$k)) $info[$k] = $$k;
   return cgform($info + w\setupFoot() + compact('posttext'));
 }
 
 function formPrefs_validate($form, &$sta) {
-  extract(just('statements paperWay', $sta['input'], ''));
-  if ($statements and !in($paperWay, [PAPER_NOT, PAPER_DONATE, PAPER_FREE])) err('choose paper way', [], 'paperWay');
+
 }
 
 function formPrefs_submit($form, $sta) {
   include_once __DIR__ . '/../admin/admin.inc';
   global $mya;
 
-  extract(just('snap roundup statements paperWay nosearch debtOk balFirst secretBal', $sta['input'], NULL));
+  extract(just('snap roundup statements nosearch debtOk balFirst secretBal', $sta['input'], NULL));
   $fields = 'snap';
-  if ($paperWay == PAPER_NOT) $statements = 0;
-  [$ok, $msg] = $mya->statementGift($statements and $paperWay == PAPER_DONATE);
+  [$ok, $msg] = $mya->statementGift($statements == PAPER_DONATE);
   if (!$ok) return softErr($msg);
 
   foreach (ray($fields) as $k) $old["_old $k"] = $mya->$k;
   $old += ['_old flags' => u\bits($mya->flags)];
-  $bits = ray('roundup paper secret debt balFirst nosearch', $roundup, $statements, $secretBal, $debtOk, $balFirst, $nosearch);
+  $bits = ray('roundup paper secret debt balFirst nosearch', $roundup, (int) (bool) $statements, $secretBal, $debtOk, $balFirst, $nosearch);
   $info = compact(ray($fields)) + $bits;
 
   if ($statements) r\tellAdmin(t('%who wants paper statements', 'who', $mya->fullName), ['topic' => t('paper')]);
