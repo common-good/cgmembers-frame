@@ -53,7 +53,7 @@ main() {
   [ $what = both ] && repos="cg cgpay"
 
   ruby -v || die "Ruby is not installed, or not on the path"
-  mkdir -p "$home" || die "cannot make $home"
+  mkdir -p "$home" && home=$(cd "$home" && pwd) || die "cannot make $home"
   for r in $repos; do # check every folder before deploying anything
     echo "Checking $r ..."
     ready $r
