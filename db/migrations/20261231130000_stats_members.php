@@ -7,10 +7,7 @@ require_once __DIR__ . '/util.inc';
 
 class StatsMembers extends AbstractMigration {
   public function up() {
-    $t = $this->table('r_stats');
-    foreach (ray('conx conxLocal patronage roundups crumbs') as $k) $t->removeColumn($k);
-    $t->update();
-
+    // conx conxLocal patronage roundups crumbs are not used anymore: drop them once no released code writes them
     $int = function($after, $comment) {return ray('length default null after comment', phx::INT_MEDIUM, 0, FALSE, $after, $comment);};
     $amt = function($after, $comment) {return ray('precision scale default null after comment', 11, 2, 0, FALSE, $after, $comment);};
     $t = $this->table('r_stats');
@@ -28,7 +25,6 @@ class StatsMembers extends AbstractMigration {
   public function down() {
     $t = $this->table('r_stats');
     foreach (ray('closed joined started kept top10 orgs orgBals') as $k) $t->removeColumn($k);
-    foreach (ray('conx conxLocal patronage roundups crumbs') as $k) $t->addColumn($k, 'decimal', ray('precision scale default null', 11, 2, 0, FALSE));
     $t->update();
   }
 }
