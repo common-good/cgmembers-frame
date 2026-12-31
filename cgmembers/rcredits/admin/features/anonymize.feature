@@ -117,6 +117,21 @@ Scenario: Staging has no private password for administrators
   | uid  | fullName       |*
   | .ZZA | Abigail Zimmer |
 
+Scenario: Someone on record has the same name as Common Good
+  Given these "people":
+  | pid | fullName                          |*
+  | 2   | Common Good                       |
+  | 3   | Society to Benefit Everyone, Inc. |
+  When the database is anonymized
+  Then no problems are found
+  And members have:
+  | uid | fullName    |*
+  | cgf | Common Good |
+  And count "people" is 3
+  And no text in the database contains any of:
+  | text   |*
+  | Donner |
+
 # Rule: anything the code does not know is removed
 
 Scenario: Every table and text field is in a list
@@ -144,4 +159,9 @@ Scenario: Someone tries to anonymize an online server
 Scenario: The check finds personal data that was left
   When the database is anonymized
   And person 1 is named "Real Person Left"
-  Then checking for "Real Person Left" finds: "people.fullName has a real name"
+  Then checking for "Real Person Left" finds: "people.fullName has a real name (real person left)"
+
+Scenario: The check finds a company name that ends in a period
+  When the database is anonymized
+  And person 1 is named "Real Widgets, Inc."
+  Then checking for "Real Widgets, Inc." finds: "people.fullName has a real name (real widgets, inc.)"

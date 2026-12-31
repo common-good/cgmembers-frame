@@ -299,7 +299,10 @@ function anonPeople() {
 function anonName($co = FALSE, $real = '') {
   static $used = [];
   if ($real) return $used[u\shortName($real)] = 1;
-  do {$name = u\shortName($fullName = $co ? (wordName(2) . ' Co') : wordName(2));} while (isset($used[$name]));
+  do {
+    list ($w1, $w2) = [wordName(), wordName()];
+    $name = u\shortName($fullName = $co ? "$w1 $w2 Co" : "$w1 $w2");
+  } while (array_filter([$name, u\shortName("$w1 $w2"), u\shortName("$w2 Co")], function ($nm) use ($used) {return isset($used[$nm]);})); // (nor may it contain one)
   $used[$name] = 1;
   return [$fullName, $name];
 }
@@ -328,11 +331,15 @@ function anonPlace($zip, $city) {
 /**
  * Check that nothing personal is left.
  * @param array $names: the real names, from before
- * @return a list of problems, naming the tables and fields but no personal data
+ * @return a list of problems, naming the tables and fields (and one real name found in each)
  */
 function anonProblems($names) {
   $errs = [];
-  $names = array_filter(array_unique($names), function ($s) {return strlen((string) $s) > 7 and strpos($s, ' ');}); // shorter ones could be ordinary words
+  $has = function ($all, $nm) {return (strpos($all, $nm) !== FALSE and preg_match('/(?<!\w)' . preg_quote($nm, '/') . '(?!\w)/', $all));};
+  $public = mb_strtolower(join("\n", array_merge([CGF_LEGALNAME], db\col('fullName', 'users', 'uid<=:UID_CANON9 OR uid=:CGID')))); // names we keep (see anonUsers)
+  $names = array_filter(array_unique(array_map('mb_strtolower', array_filter($names))), function ($nm) use ($has, $public) {
+    return strlen($nm) > 7 and strpos($nm, ' ') and !$has($public, $nm); // shorter ones could be ordinary words
+  });
   $txt = anonTextFlds();
   foreach (anonTables() as $tnm) {
     if (in($tnm, ANON_SAFE)) continue;
@@ -342,7 +349,7 @@ function anonProblems($names) {
       $where = $tnm == 'users' ? 'uid>:UID_CANON9' : '1';
       $all = mb_strtolower(join("\n", array_filter(db\q("SELECT DISTINCT `$k` AS v FROM `$tnm` WHERE $where")->fetchCol(), 'strlen')));
       if (preg_match('/@(?!example\.com)[\w\-]+\.\w/', $all)) $errs[] = "$tnm.$k has a real email address";
-      foreach ($names as $nm) if (strpos($all, $nm = mb_strtolower($nm)) !== FALSE and preg_match('/\b' . preg_quote($nm, '/') . '\b/', $all)) {$errs[] = "$tnm.$k has a real name"; break;}
+      foreach ($names as $nm) if ($has($all, $nm)) {$errs[] = "$tnm.$k has a real name ($nm)"; break;}
     }
   }
   $hashes = array_values(array_filter(db\q('SELECT DISTINCT pass FROM users')->fetchCol()));
