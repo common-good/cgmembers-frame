@@ -65,3 +65,18 @@ Scenario: Every cached balance is right
   | .ZZA | -40     |
   | .ZZC | 40      |
   And we do not tell admin "Balances fixed"
+
+# Rule: A queued task is done and taken off the queue in one transaction, so no task may end the transaction itself
+Scenario: Cron works out how closely members are related
+  When cron runs queued task "setNear"
+  Then we email staff "cron task failed" "0" times
+  And count "r_near" is 1
+  When cron runs queued task "setNear"
+  Then we email staff "cron task failed" "0" times
+  And count "r_near" is 1
+
+Scenario: The daily cron ends
+  When cron runs queued task "END"
+  Then we email staff "cron task failed" "0" times
+  And we email staff "cron end" "1" times
+  And count "queue" is 0
