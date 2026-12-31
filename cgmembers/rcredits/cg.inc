@@ -1218,9 +1218,10 @@ function topN($res, $n = 3) {return max($n, round($n * ($res['aAccts'] + $res['a
 function checkStats($now) {
   $was = (array) db\row('r_stats', 'ctty=0 AND created=:dt', ray('dt', strtotime('-1 day', $now['created'])));
   $odd = [];
-  if ($was) foreach (ray('pAccts:5,bAccts:5,aAccts:20,aCos:20,balsPos:20,balsNeg:40,topN:25,floors:20,payees:20,basket:40') as $k => $pct) {
+  if ($was) foreach (ray('pAccts:5,bAccts:5,aAccts:20,aCos:20,balsPos:20,balsNeg:40,floors:40,payees:20,basket:40') as $k => $pct) {
     $old = $was[$k] + 0; $new = $now[$k] + 0;
-    if ($old and (!$new or abs($new - $old) > max($k == 'payees' ? 0 : 5, abs($old) * $pct / 100))) $odd[] = "$k: $old to $new";
+    $least = nni(ray('payees balsNeg', 0, 10000), $k, 5); // smaller changes are normal
+    if ($old and (!$new or abs($new - $old) > max($least, abs($old) * $pct / 100))) $odd[] = "$k: $old to $new";
   }
   if ($odd) r\tellTech('statistics look wrong', ray('odd', join('; ', $odd)));
 
