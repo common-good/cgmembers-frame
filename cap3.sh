@@ -1,54 +1,49 @@
 #!/bin/bash
 # cap3.sh - deploy main to main, main-standby, beta, beta-standby, then demo, stopping at the first failure.
-# Usage: cap3.sh [-n] [cg|cgpay|both] [first-stage]    default: both, from main; -n only checks and lists
-# Deploys from the folders cg-deploy and cgpay-deploy beside this one's repo, which must have no local changes;
-# they are moved up to origin/main first. At each stage cg is deployed before cgpay.
+# Usage: cap3.sh [-n] [cg|cgpay|both] [first-stage]    default: both, from main
+# Deploys from its own clones, cap3/cg and cap3/cgpay in your home folder (or in $CAP3_DIR), which it makes and
+# keeps at origin/main, with their Ruby gems. -n does all of that and loads Capistrano, but deploys nothing.
+# At each stage cg is deployed before cgpay.
 # A cg migration must have reached standby before main-standby: if not, cap fails there and this stops.
 # Wait, then rerun from main-standby. This file is the same in cg and cgpay.
 
 stages="main main-standby beta beta-standby demo"
+home=${CAP3_DIR:-$HOME/cap3}
+github=${CAP3_GITHUB:-https://github.com/common-good}
+
+# A newer C compiler refuses to build these two gems against an older Ruby (only matters where they get built)
+for g in BCRYPT_PBKDF ED25519; do export BUNDLE_BUILD__$g=--with-cflags=-Wno-error=incompatible-pointer-types; done
 
 die() { printf '\nSTOPPED: %s\n' "$*"; exit 1; }
 
-# Fetch, refuse local changes, and put the folder exactly on origin/main (a checked-out branch is never moved)
+# Make or update the folder that a repo is deployed from, and check that Capistrano starts there. It is a clone of
+# its own, so no other work can move or remove it. bundle install may rewrite Gemfile.lock for this machine's Ruby
+# (which only affects the deploy tool here), so changes to that file are expected.
 ready() {
-  local d=$1 changes
-  [ -e "$d/.git" ] || die "there is no deploy folder $d"
+  local r=$1 d=$home/$1 repo=cgpay changes
+  [ $r = cg ] && repo=cgmembers-frame
+  if [ ! -e "$d" ]; then
+    echo "  making $d (first run on this computer)"
+    git clone -q -c core.autocrlf=false "$github/$repo.git" "$d" || die "cannot clone $repo into $d"
+  fi
   git -C "$d" fetch -q origin || die "cannot fetch in $d"
-  changes=$(git -C "$d" status --porcelain --ignore-submodules=all) || die "git status failed in $d"
+  changes=$(git -C "$d" status --porcelain -- . ':!Gemfile.lock') || die "git status failed in $d"
   [ -z "$changes" ] || die "local changes in $d:"$'\n'"$changes"
   if [ "$(git -C "$d" rev-parse HEAD)" != "$(git -C "$d" rev-parse origin/main)" ]; then
-    git -C "$d" symbolic-ref -q HEAD >/dev/null && die "$d is on a branch that is not at origin/main"
-    git -C "$d" merge-base --is-ancestor HEAD origin/main || die "$d has commits that are not in origin/main"
-    if [ "$dry" ]; then echo "  (would update $d to origin/main)"
-    else git -C "$d" checkout -q --detach origin/main || die "cannot update $d"
-    fi
+    git -C "$d" checkout -q -f --detach origin/main || die "cannot update $d"
   fi
-  echo "  main is $(git -C "$d" log -1 --format='%h %s' origin/main)"
-}
-
-# Deploy one repo to one stage. Ruby's logger locks a log file that it has to create, and on the WSL share that
-# fails (rb_file_flock), so make the file first; should that error still come, try once more. Cap's error
-# output is held until the stage ends, to be searched for it.
-deploy() {
-  local r=$1 s=$2 err rc try
-  err=$(mktemp) || die "cannot make a temporary file"
-  for try in 1 2; do
-    # Nothing to type: CAP_MAIN makes config/deploy.rb take main without asking, and with no input an older
-    # deploy.rb takes the default of its branch prompt, which is main
-    (cd "../$r-deploy" && mkdir -p log && touch log/capistrano.log &&
-      CAP_MAIN=1 bundle exec cap "$s" deploy </dev/null 2>"$err")
-    rc=$?
-    cat "$err" >&2
-    [ $rc != 0 ] && [ $try = 1 ] && grep -q rb_file_flock "$err" || break
-    printf '\nThe log file could not be locked; trying %s to %s once more.\n' "$r" "$s"
-  done
-  rm -f "$err"
-  return $rc
+  echo "  main is $(git -C "$d" log -1 --format='%h %s')"
+  cd "$d" || die "cannot enter $d"
+  mkdir -p log
+  if ! bundle check >/dev/null 2>&1; then
+    echo "  installing Ruby gems"
+    bundle install || die "bundle install failed in $d"
+  fi
+  bundle exec ruby -e 'require "capistrano/all"; require "net/ssh"; require "ed25519"; require "bcrypt_pbkdf"' ||
+    die "Capistrano and its SSH gems do not load in $d"
 }
 
 main() {
-  cd "$(dirname "${0//\\//}")" || die "cannot find my own folder"
   local dry= what=both from repos r s started=
   [ "$1" = -n ] && dry=1 && shift
   case $1 in cg|cgpay|both) what=$1; shift ;; esac
@@ -57,9 +52,11 @@ main() {
   repos=$what
   [ $what = both ] && repos="cg cgpay"
 
+  ruby -v || die "Ruby is not installed, or not on the path"
+  mkdir -p "$home" || die "cannot make $home"
   for r in $repos; do # check every folder before deploying anything
-    echo "Checking $r-deploy ..."
-    ready "../$r-deploy"
+    echo "Checking $r ..."
+    ready $r
   done
 
   for s in $stages; do
@@ -68,11 +65,13 @@ main() {
     for r in $repos; do
       printf '\n==========  %s to %s  ==========\n' "$r" "$s"
       [ "$dry" ] && continue
-      deploy "$r" "$s" ||
+      # Nothing to type: CAP_MAIN makes config/deploy.rb take main without asking, and with no input an older
+      # deploy.rb takes the default of its branch prompt, which is main
+      (cd "$home/$r" && CAP_MAIN=1 bundle exec cap "$s" deploy </dev/null) ||
         die "$r $s failed; nothing after it was deployed. Fix it, then rerun from there with these arguments: $what $s"
     done
   done
-  if [ "$dry" ]; then printf '\nDry run: nothing was deployed.\n'
+  if [ "$dry" ]; then printf '\nDry run: everything is ready; nothing was deployed.\n'
   else printf '\nDONE: %s deployed from %s through demo.\n' "$what" "$from"
   fi
 }
