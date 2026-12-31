@@ -3204,3 +3204,14 @@ function thePageIncludesTheChart($chart) {
   global $testOnly; if (!$testOnly) return FALSE;
   return t\chartShown($chart);
 }
+
+/**
+ * a community (ARG) with members (ARG)
+ *
+ * in: MAKE community ACommunityHasEnoughAccountsToShowStatisticsFor
+ *     MAKE community SomeoneNotSignedInAsksForACommunitysChart
+ */
+function aCommunityWithMembers($ctty, $uids) {
+  global $testOnly; if ($testOnly) return FALSE;
+  return t\makeCommunity($ctty, $uids);
+}

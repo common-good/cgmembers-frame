@@ -2042,6 +2042,15 @@ function chartFrame($chart, $selectable = FALSE) {
   return w\tag('iframe', '', ray('src width height', "$base_url/community/chart/$args", $w, $h)); // src must be first
 }
 
+/**
+ * Return the communities (uid => name, 0 for all together) whose statistics the current user may see.
+ * Someone not signed in sees only the overall statistics.
+ */
+function chartCttys() {
+  global $mya;
+  return just($mya ? array_merge([0], r\statCttys()) : [0], r\cttyList(FALSE) + [t('ALL communities')], TRUE);
+}
+
 function firstGraphDt($ctty) {  
   $dt = db\min('created', 'r_stats', 'ctty=:ctty', compact('ctty'));
   if ($ctty and $cttyA = r\acct($ctty)) $dt = max($dt, $cttyA->created);
@@ -2073,21 +2082,18 @@ function showCharts($ctty = 0, $period = 'months', $download = FALSE) {
     extract(just('ctty created', $stats)); // careful with this (don't overwrite local vars)
     $stats30 = r\stats($ctty, strtotime('-30 days', $created));
     extract(w\fundStats($stats, FALSE, $stats30)); // format, originals in {var}0, difs in d_{var}
-    $gifts0 =  max(0, ($patronage0 + $d_roundups0 + $d_crumbs0)) / 5; // normalize (/)
-    $payees0 *= 50; // normalize (*)
-    $success0 = $aAccts0 * $payees0 * $basket0 / 8000; // normalize (/)
-    if (test()) $success0 *= 8000; // invisible when normalized, so don't
+    $success0 = $active0 * $payees0 * $basket0 / (test() ? 1 : 160); // normalize (invisible in tests, so don't)
     
     if ($download) {
-      $pctActive = $aAccts0 / (($bAccts0 + $pAccts0) ?: 1);
+      $pctActive = $active0 / (($bAccts0 + $pAccts0) ?: 1);
       $memsPerCo = $bAccts0 ? $pAccts0 / $bAccts0 : 0;
-      $txsPerActive = $aAccts0 ? $txsCount0 / $aAccts0 : 0;
-      $downData[] = [$bAccts0, $pAccts0, $aAccts0, $newbs0, $d_p2p0, $d_p2b0, $d_b2p0, $d_b2b0, $pctActive, $memsPerCo, $txsPerActive, $payees0, $basket0, $gifts0, $d_invites0];
+      $txsPerActive = $active0 ? $d_txsCount0 / $active0 : 0;
+      $downData[] = [$bAccts0, $pAccts0, $active0, $newbs0, $d_p2p0, $d_p2b0, $d_b2p0, $d_b2b0, $pctActive, $memsPerCo, $txsPerActive, $payees0, $basket0, $gifts0, $d_invites0];
     } else {
   //    $ray = ray('v f', $pAccts0 + $bAccts0, $bAccts);
   //    $growthData[] = [$created, vf($bAccts, $pAccts0), $pAccts0, $newbs0, $aAccts0, $conx0, $conxLocal0];  
-      $successData[] = [$created, $success0, $aAccts0, $gifts0, $payees0, $basket0, $d_invites0];
-      $growthData[] = [$created, vf($bAccts, $pAccts0), $pAccts0, $newbs0, $aAccts0];  
+      $successData[] = [$created, $success0, $active0, $gifts0 / 5, $payees0 * 50, $basket0, $d_invites0];
+      $growthData[] = [$created, vf($bAccts, $pAccts0), $pAccts0, $newbs0, $aAccts0, $aCos0];  
       $fundsData[] = [$created, vf($balsPos), vf($usd), vf(u\fmtAmt($balsPos0 - $d_txs0)), vf($topN), vf($botN), vf($floors), vf($balsNeg)]; // $bals === $usd, so not shown
       $velocityData[] = [$created, vf($cgRate, $localRate0), vf($localRate), vf($usdVolRate)];
       $bankingData[] = [$created, vf($d_usdIn), vf($d_usdOut), vf($d_cgIn), vf($d_cgOut)];
@@ -2121,7 +2127,7 @@ function showCharts($ctty = 0, $period = 'months', $download = FALSE) {
 
   $avg = u\fmtAmt($d_txsCount0 ? $d_txs0 / $d_txsCount0 : 0);
   $txs = "$d_txsCount @ $avg avg";
-  $topPct = $aAccts0 >= 100 ? '%' : '';
+  $topPct = $active0 > 100 ? '%' : '';
 
   $vs = compact(ray('success accts funds velocity usd txs topPct'));
 
@@ -2149,7 +2155,7 @@ function fundStats($stats, $round = FALSE, $stats30 = NULL) {
     $res['cttyName'] = $ctty == r\serverUid() ? t('Seedpack (Outliers)') : trim(strtr($cttyA->fullName, [t('Region')=>'', PROJECT=>'']));
   } else $res['cttyName'] = t('TOTAL');
 
-  $intStatFlds = ray('pAccts bAccts newbs aAccts conx conxLocal'); // excludes fields ending in 'Count'
+  $intStatFlds = ray('pAccts bAccts newbs aAccts aCos active conx conxLocal'); // excludes fields ending in 'Count'
 //  $intStatFlds = [ 'pAccts', 'bAccts', 'newbs', 'aAccts', 'conx', 'conxLocal' ]; // excludes fields ending in 'Count'
 
   // calculate monthly velocity with respect to total credit in circulation (balsPos not bals)

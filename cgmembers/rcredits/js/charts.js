@@ -46,8 +46,8 @@ function successChart() {
 }
 
 function growthChart() {
-  var data = myRows('growthData', 'Companies, Members, Joining, Active'); // Conx, Local Conx
-  var colors = 'BLUE GREEN silver red'; // yellow orange
+  var data = myRows('growthData', 'Companies, Members, Joining, Active members, Active companies'); // Conx, Local Conx
+  var colors = 'BLUE GREEN silver red orange'; // yellow
   doChart('Accounts: ' + vs.accts, data, colors);
 }
 

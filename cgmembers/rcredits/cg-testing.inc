@@ -1168,6 +1168,18 @@ function weTellTech($topic, $subs = []) {return weTellAdmin($topic, $subs, TECH_
 function weTellPromo($topic, $subs = []) { return weTellAdmin($topic, $subs, 'info@' . CG_DOMAIN); }
 
 /**
+ * Create a community (besides the region) and put the given members in it.
+ * @param int $ctty: uid of the new community
+ * @param string $uids: space-delimited list of members
+ */
+function makeCommunity($ctty, $uids) {
+  $region = db\row('users', 'uid=:uid', ray('uid', r\serverUid()));
+  db\insert('users', ray('uid community name fullName email', $ctty, $ctty, "ctty$ctty", "Common Good Test$ctty", "ctty$ctty@" . EMAILX) + just('created activated flags', $region), 'uid');
+  foreach (ray($uids) as $uid) db\update('users', ray('uid community', t\uid($uid), $ctty), 'uid');
+  return TRUE;
+}
+
+/**
  * Return the staff alert emails sent so far with the given topic (or the given field of each).
  */
 function staffEmails($topic, $fld = NULL) {

@@ -14,6 +14,7 @@ function formGraphs($form, &$sta, $args) {
   extract(just('ctty download chart', $args, NULL));
   $a = w\eLinkAcct($sta, $args, 'any'); // may be called with ctty=<communityUid>
   u\setDft($ctty, $a ? $a->community : 0);
+  if (!isset(w\chartCttys()[$ctty])) $ctty = 0;
 
   if ($download) { // download a spreadsheet with the chart data
     $dt = fmtDt(now(), 'Ymd');
