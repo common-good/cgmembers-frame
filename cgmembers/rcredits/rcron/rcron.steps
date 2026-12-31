@@ -865,3 +865,34 @@ function cronTaskForMemberFailsWith($op, $id, $err) {
   cr\taskFailed(++$queueId, ['op' => $op, 'uid' => t\uid($id)], new \Exception($err));
   return TRUE;
 }
+
+/**
+ * a community (ARG) with members (ARG)
+ *
+ * in: MAKE communitybits CommunityBansSpendingBelowZero
+ */
+function aCommunityWithMembers($ctty, $uids) {
+  global $testOnly; if ($testOnly) return FALSE;
+  return t\makeCommunity($ctty, $uids);
+}
+
+/**
+ * bank transfer (ARG) amount changes to (ARG)
+ *
+ * in: MAKE communitybits TheBankTransferTableAndTheLedgerDriftApart
+ */
+function bankTransferAmountChangesTo($txid, $amount) {
+  global $testOnly; if ($testOnly) return FALSE;
+  return db\update('txs2', compact(ray('txid amount')), 'txid') ? TRUE : FALSE;
+}
+
+/**
+ * the alert (ARG) says (ARG)
+ *
+ * in: TEST communitybits AStatisticIsSuddenlyWrong
+ *     TEST communitybits TheBankTransferTableAndTheLedgerDriftApart
+ */
+function theAlertSays($topic, $what) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return strhas($body = join("\n", t\staffEmails($topic, 'body')), $what) ?: t\output("not in: $body");
+}

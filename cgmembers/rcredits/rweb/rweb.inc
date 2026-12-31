@@ -47,9 +47,7 @@ function formProx($form, &$sta, $args) {
  * Print a JSON array of communities
  */
 function cttyList() {
-  $cttys = r\cttyList();
-//  $cttys[1] = trim(str_replace(PROJECT, '', r\regionField('fullName'))); // should go just before the seedpack (which is last)
-  return exitJust(u\jsonize($cttys));
+  return exitJust(u\jsonize(chartCttys()));
 }
 
 /**
@@ -399,7 +397,7 @@ function showChart($args = '') {
   extract(just('ctty chart selectable', $args, ''));
   $charts = ray('success:Success Metrics, funds:Dollar Pool, growth:Growth, banking:Bank Transfers, volume:Transaction Volume, velocity:Circulation Velocity');
   $periods = ray('d:Days, w:Weeks, m:Months, q:Quarters, y:Years');
-  $cttys = r\cttyList();
+  $cttys = chartCttys();
   $selectable = (int) (bool) $selectable;
   if (!isset($charts[$chart])) $chart = 'success';
   if (!isset($cttys[$ctty])) $ctty = 0;
@@ -454,9 +452,9 @@ X
  * @return: does not return. Prints the data (json-encoded) and exits.
  */
 function chartData($args = '') {
-  extract(just('ctty', $args));
+  extract(just('ctty', $args, 0));
   
-  $data = showAllCharts(nn($ctty, 0));
+  $data = showAllCharts(isset(chartCttys()[$ctty]) ? $ctty : 0);
 /**/  if (!nn($data)) die(t('No such chart data.')); // die not u\FAIL or u\EXPECT
   return exitJust($data);
 }

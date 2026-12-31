@@ -1024,22 +1024,20 @@ X;
 /**
  * Update system-wide and community-wide stats
  * @param int $dt1: date to start (-1 means pick up where we left off)
- * @param string $redo: space-delimited list of statistics to recalculate (ALL for all, '' for none) -- used by admin only
+ * @param bool $redo: <recalculate existing records> -- used by admin only
  */
-function cttyStats($dt1 = 0, $redo = '') {
+function cttyStats($dt1 = 0, $redo = FALSE) {
   if (!$dt1) { // normally this is called without a date
     cttyStats1(['ctty' => 0]); // for all our communities total
-    cttyStats1(['ctty' => 1]); // for all communities in the server's region
-    queueEach('cttyStats1', 'SELECT DISTINCT uid AS ctty FROM users WHERE uid<0'); // and one at a time
+    foreach (r\statCttys() as $ctty) cttyStats1(compact('ctty')); // and one at a time
     queueNext();
   } else { // recreate stats data from the beginning of time (called only manually)
 /*      SELECT community AS ctty, MIN(t.created) AS start
       FROM users u LEFT JOIN r_txs t ON t.payee=u.uid 
       WHERE uid>:UID_CANON9 AND (t.created>=:R_LAUNCH OR t.created IS NULL) GROUP BY community ORDER BY -community
       */
-    $sql = 'SELECT uid AS ctty, created FROM users WHERE uid<0 ORDER BY -community';
-    $cttys = db\q($sql)->fetchAllKeyed();
-    u\preray([0 => min($cttys), 1 => min($cttys)], $cttys); // show all dates overall
+    $cttys = db\keyed('uid,created', 'users', 'uid IN (:cttys)', ray('cttys', r\statCttys() ?: [0]));
+    $cttys = [0 => db\min('created', 'users', 'uid<0')] + $cttys; // show all dates overall
 
     if ($dt1 < 0) $dt1 = db\max('created', 'r_stats'); // repeat last date to catch missing cttys
     if (!$dt1) $dt1 = nni($cttys, 0, 0) ?: now();
@@ -1061,7 +1059,8 @@ function cttyStats1($item) {
   extract(just('ctty dt redo', $item));
   u\setDft($dt, $today = today());
 
-  $stats = r\stats($ctty, $dt, nn($redo)); // calculate stats for one community on the regional server, for the given date
+  $stats = r\stats($ctty, $dt, nn($redo)); // calculate stats for one community, for the given date
+  if ($dt == $today and !$ctty) r\checkStats($stats);
   
   // see if we need to set or turn off a "credit ban"
   if ($dt == $today and $ctty) {

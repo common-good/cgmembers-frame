@@ -64,18 +64,16 @@ Setup:
   | .AAB |    1.00 |
 
 Scenario: cron calculates the statistics
-# Many of the following statistics exclude the community itself, so balance may differ from usd
-#  When cron runs "acctStats"
-  Given statistics get set "%daystart-30d"
+# Except for dollars in and out and payment totals, the statistics leave out the communities' own accounts
   When cron runs "cttyStats"
   Then these "r_stats":
-  | id           |         7 |**
-  | ctty         |      ctty |
+  | ctty         |         0 |**
   | created      | %daystart |
   | pAccts       |         3 |
-  | bAccts       |         3 |
+  | bAccts       |         2 |
   | newbs        |         0 |
-  | aAccts       |         4 |
+  | aAccts       |         3 |
+  | aCos         |         2 |
   | conx         |         3 |
   | conxLocal    |         3 |
   | balsPos      |   6003.00 |
@@ -95,32 +93,20 @@ Scenario: cron calculates the statistics
   | p2pCount     |         2 |
   | cashs        |    115.00 |
   | cashsCount   |         3 |
-  | cgIn         |      0.00 |
-  | cgOut        |      0.00 |
-  | cgInCount    |         0 |
-  | cgOutCount   |         0 |
   | usdIn        |   6050.00 |
   | usdOut       |    -50.00 |
   | usdInCount   |         3 |
   | usdOutCount  |         1 |
-  | payees       |      1.25 |
-  | basket       |     48.25 |
-  | patronage    |      1.00 |
-  | roundups     |      0.00 |
-  | crumbs       |      0.00 |
+  | payees       |      1.67 |
+  | basket       |     85.00 |
+  | gifts        |      1.00 |
   | invites      |         0 |
- 
-  # the total for all communities leaves out the communities' own accounts too
-  And these "r_stats":
-  | ctty | created   | balsPos | balsNeg | topN    | botN    |*
-  |    0 | %daystart | 6003.00 |    0.00 | 6002.00 | 3040.00 |
 
   When member ".ZZA" visits page "community/graphs"
   Then we show "Statistics" with:
 #  | Community: | Seedpack |
-# was 2 co, but that included the community, which is not activated
-  |~Success: | 0.04 |
-  |~CG Growth: | 3 members + 3 co |
+  |~Success: | 709.75 |
+  |~CG Growth: | 3 members + 2 co |
   |~Dollar Pool: | $6,000 |
 #  |~CG | $6,002 |
   |~Circulation Velocity: | 6.4% per mo. |
@@ -141,6 +127,34 @@ Scenario: cron calculates the statistics
 #  | b2b             | 1 ($1) / mo = $0.50 / acct |
 #  | b2p             | 1 ($100) / mo = $50 / acct |
 #  | Velocity        | 4.0% per month |
+
+Scenario: a reversed payment counts as nothing
+  Given these "txs": 
+  | xid | created   | amount | payer | payee | purpose | goods      | channel | reversesXid |*
+  |  40 | %today-5d |    500 | .ZZA  | .ZZC  | oops    | %FOR_GOODS | %TX_WEB |             |
+  |  41 | %today-4d |   -500 | .ZZA  | .ZZC  | oops    | %FOR_GOODS | %TX_WEB |          40 |
+  When cron runs "cttyStats"
+  Then these "r_stats":
+  | ctty | created   | p2b    | p2bCount | basket | payees | balsPos |*
+  |    0 | %daystart | 170.00 |        2 |  85.00 |   1.67 | 6003.00 |
+
+Scenario: a community has enough accounts to show statistics for
+  Given a community "-2" with members ".ZZA .ZZB .ZZD"
+  When cron runs "cttyStats"
+  Then these "r_stats":
+  | ctty | created   | pAccts | bAccts | aAccts | aCos | balsPos | cgIn   | cgOut   | gifts |*
+  |   -2 | %daystart |      3 |      0 |      3 |    0 | 3039.00 | 209.00 | -170.00 |  0.00 |
+  And count "r_stats" is 5
+  When member ".ZZA" visits page "community/chart/ctty=-2&chart=funds&selectable=1"
+  Then we exit with a page that has:
+  | <option value="-2" selected> |
+  | data-ctty="-2"               |
+
+Scenario: someone not signed in asks for a community's chart
+  Given a community "-2" with members ".ZZA .ZZB .ZZD"
+  When someone visits "community/chart/ctty=-2&chart=funds&selectable=1"
+  Then we exit with a page that has:
+  | data-ctty="0" |
 
 # Rule: the member site draws its own charts, so they do not depend on any other site
 

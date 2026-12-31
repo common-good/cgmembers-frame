@@ -161,6 +161,7 @@ define('YEAR_SECS', round(12 * MONTH_SECS));    // 220,898,120
 const FLOOR_DECAY_MOS = 20; // how many months to take to reduce to zero the credit line of an account with a negative balance
 const FLOOR_DAYS = 183; // how many days to consider for credit line calculation
 const RECENT_DAYS = 60; // back how long is "recent" (don't change this without recreating r_stats data)
+const CTTY_MIN = 20; // how many accounts a community needs before we show statistics for it
 const RECENT_SECS = RECENT_DAYS * DAY_SECS;
 const COOK_NO_EXPIRE = 2147483647; // maximum cookie expiration date (Unixtime - January 2038) 
 const QUICKBOOKS_API_TIMEOUT = 30; // give QB API more time to do its thing
