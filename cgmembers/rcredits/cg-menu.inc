@@ -87,7 +87,6 @@ function menu($submenu = '', $server = '') {
     'community/message/x' => ['call', t('Decode a Secret Message'), 'Message 3', ANY],
     'community/find-company' => ['sub', t('Find a Company'), 'FindCo 2', ANY, '', t(), 'search'],
 // temporarily disabled    'community/grant' => ['sub', t('Get Paid to Organize'), 'Grant', 'prose', '', t(), 'apple'],
-//    'community/funds' => ['sub', t('Funds in Each Community'), 'CttyFunds', ANY, '', t(), 'usd'],
     'community/graphs' => ['sub', t('%PROJECT Graphs'), 'Graphs 2', 'admin', '', t(), 'stats'], // should be ANY, but there are bugs
     'community/balance-sheet' => ['sub', t('Balance Sheet'), 'BalanceSheet 2', ANY, '', t(), 'pause'],
     'community/flags' => ['sub', t('Risk Flags'), 'Flags 2', ANY, '', t(), 'flag'],

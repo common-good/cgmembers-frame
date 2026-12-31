@@ -74,8 +74,13 @@ Scenario: cron calculates the statistics
   | newbs        |         0 |
   | aAccts       |         3 |
   | aCos         |         2 |
-  | conx         |         3 |
-  | conxLocal    |         3 |
+  | closed       |         0 |
+  | joined       |         3 |
+  | started      |         0 |
+  | kept         |         0 |
+  | top10        |   6003.00 |
+  | orgs         |         0 |
+  | orgBals      |         0 |
   | balsPos      |   6003.00 |
   | balsNeg      |      0.00 |
   | balsPosCount |         4 |
@@ -105,7 +110,7 @@ Scenario: cron calculates the statistics
   When member ".ZZA" visits page "community/graphs"
   Then we show "Statistics" with:
 #  | Community: | Seedpack |
-  |~Success: | 709.75 |
+  |~Active: | 5 |
   |~CG Growth: | 3 members + 2 co |
   |~Dollar Pool: | $6,000 |
 #  |~CG | $6,002 |
@@ -137,6 +142,28 @@ Scenario: a reversed payment counts as nothing
   Then these "r_stats":
   | ctty | created   | p2b    | p2bCount | basket | payees | balsPos |*
   |    0 | %daystart | 170.00 |        2 |  85.00 |   1.67 | 6003.00 |
+
+Scenario: accounts come and go
+  Given members:
+  | uid  | fullName | flags | created    | activated  |*
+  | .ZZE | Eve Five | ok    | %today-3m  | %today-45d |
+  | .ZZF | Flo Six  | ok    | %today-3m  | %today-45d |
+  | .ZZG | Guy Seven |      | %today-3y  | %today-2y  |
+  | .ZZH | Hal Eight |      | %today-3m  |          0 |
+  | .ZZI | Ida Nine |       | %today-3y  |          0 |
+  And members have:
+  | uid  | coFlags   |*
+  | .ZZC | sponsored |
+  And these "txs": 
+  | xid | created    | amount | payer | payee | purpose | goods      | channel |*
+  |  50 | %today-13m |      1 | .ZZA  | .ZZB  | old     | %FOR_GOODS | %TX_WEB |
+  |  51 | %today-13m |      1 | .ZZG  | .ZZB  | old     | %FOR_GOODS | %TX_WEB |
+  |  52 | %today-40d |      2 | .ZZE  | .ZZB  | first   | %FOR_GOODS | %TX_WEB |
+  |  53 | %today-2d  |      2 | .ZZF  | .ZZB  | late    | %FOR_GOODS | %TX_WEB |
+  When cron runs "cttyStats"
+  Then these "r_stats":
+  | ctty | created   | newbs | closed | joined | started |  kept | orgs | orgBals |*
+  |    0 | %daystart |     1 |      1 |      3 |       1 | 66.67 |    1 | 2963.00 |
 
 Scenario: a community has enough accounts to show statistics for
   Given a community "-2" with members ".ZZA .ZZB .ZZD"
@@ -170,7 +197,7 @@ Scenario: someone looks at a chart
 Scenario: someone asks for a chart that does not exist
   When someone visits "community/chart/ctty=junk&chart=junk&selectable=junk"
   Then we exit with a page that has:
-  | data-ctty="0" data-chart="success" data-selectable="1" |
+  | data-ctty="0" data-chart="members" data-selectable="1" |
 
 Scenario: a help page includes a chart
   When someone visits "help/velocity"

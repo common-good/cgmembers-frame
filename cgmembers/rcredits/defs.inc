@@ -255,7 +255,7 @@ const R_MAX_TASK_TIME = 1*60; // what's the longest a queued cron task might tak
 const NOLOG_FLDS = SECURE_FLDS . ' ' . VSECURE_FLDS . ' data secure vsecure secret oneTimeLoginUrl password pass pass1 pass2 codePw vKeyE newPass pw external_input form_build_id bad args'; // don't log these (external_input may contain passwords and is duplicated as individual fields)
 const NOLOG_FORMS = 'Admin Test Handy footer accounts history settings settings/icon community Dashboard Summary Php'; // don't log visits to these forms
 const NOLOG_MSGS = 'co code timeout,foobar'; // don't log saying these messages
-const R_ANON_FORMS = NOLOG_FORMS . ' Signup Signin PageNotFound Sinx Pass Empty TestRecovery ChangePassword Help Community Democracy Agreement CttyFunds Reports Flags Game Menu I ResetPassword Profile Accept Buy HandleInvoice FindCo'; // no login required
+const R_ANON_FORMS = NOLOG_FORMS . ' Signup Signin PageNotFound Sinx Pass Empty TestRecovery ChangePassword Help Community Democracy Agreement Reports Flags Game Menu I ResetPassword Profile Accept Buy HandleInvoice FindCo'; // no login required
 const SSN_ERR_INDEX = 'CGerror'; // where to put/find error messages in ssnData
 const BY_CASH = '(cash)'; // app includes this in description, for a purchase of CG credit by cash
 const BY_CHECK = '(check)'; // app includes this in description, for a purchase of CG credit by check
@@ -626,7 +626,6 @@ const B_NONEG = 5; // temporary ban on accounts going negative (set automaticall
 const B_CTTY_BITS = 'cgc up co invites rewardy noneg';
 const B_ADMIN_BITS = 'member:cgc,confirmed:up,co:co,u3:invites,ided:rewardy,refill:noneg';
 
-const R_CTTY_BENE = 'cttyBuys+signups+rebates+bonuss+inflations+givebacks+grants+loans+invests+fines+tradeOut'; // benefit (ever) to the community (fines and givebacks are negative)
 
 // Relationship flags
 const B_EMPLOYEE = 0; // other is employed by main account

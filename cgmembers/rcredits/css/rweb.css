@@ -657,10 +657,6 @@ a.buttino {font-size:70%; display:inline-block; background-color:lightgray; bord
 #frm-notifications .header .vertical {font-weight:bold; margin:35px 0 20px -10px;}
 
 /* Ctty Funds */
-#frm-cttyfunds .usd {background-color:darkgreen;}
-#frm-cttyfunds .reward {background-color:darkred;}
-#frm-cttyfunds .ctty {background-color:darkblue;}
-#frm-cttyfunds label {display:none;}
 
 /* Admin Followup Calls */
 #frm-followup label {display:none;}

@@ -160,7 +160,9 @@ function formTxDetail_submit($form, &$sta) {
   list ($eidMe, $eidYou) = u\order($toMe, $eid, -$eid);
   $old = txFields($xid, $eid);
   if (date('YmdHi', $created) == date('YmdHi', $old['created'])) $input['created'] = $created = $old['created'];
-  $amt = $toMe ? $amount : -$amount; // txs2 amount always matches the toMe amount
+  $amt = $toMe ? $amount : -$amount;
+  $bankAmt = function() use ($eid) {return db\get('amount', 'tx_entries_all', 'id=:id', ray('id', abs($eid)));}; // always the toMe amount
+  $oldAmt = $bankAmt();
 
   $DBTX = \db_transaction();
   if ($hInfo = just('xid created recursId reversesXid flags', $input)) db\update('tx_hdrs_all', $hInfo, 'xid');
@@ -190,15 +192,16 @@ function formTxDetail_submit($form, &$sta) {
     setV(VAR_SETCAT_DT0, min(today($created), getV(VAR_SETCAT_DT0, now()))); // tell setCats when to start
   }
 
-  if (-$o_amt != -$amt and $o_type == 'bank' and -$o_amt == -db\get('amount', 'txs2', compact('xid'))) {
-    db\update('txs2', ray('xid created amount', $xid, $created, $amt), 'xid');
-  }
-  
   $info['id'] = -$eidMe;
   $info['amount'] = -$amount;
   unset($info['cat']);
   if (!$forSame) unset($info['description']); // don't change the other description if there was a difference already
   db\update('tx_entries_all', $info, 'id');
+
+  $newAmt = $bankAmt();
+  if (in($old['type'], [E_BANK, E_OUTER]) and $newAmt != $oldAmt and db\exists('txs2', ray('xid amount', $xid, $oldAmt))) {
+    db\update('txs2', ray('xid created amount', $xid, $created, $newAmt), 'xid'); // keep the bank transfer the same as the ledger
+  }
 
   $new = txFields($xid, $eid);
   if (isset($input['flags'])) $new['flags'] = $input['flags']; // what the admin chose (we may have changed B_QBOK)
