@@ -1668,13 +1668,14 @@ function todo($number, $todo = 'nothing', $nonce = 'whatever') {
  *   int $deposit: date deposited
  *   int $recursId: related tx_timed record ID
  *   int $flags: transaction flags
+ *   bool $noFees: add no fees or other extra entries
  * @return the transaction object for the requested transfer
  */
 function createUsdTransfer($a, $amount, $options = []) {
   u\EXPECT(compact(ray('a amount options')), 'acct int|float assoc');
   global $channel; 
   
-  extract(just('created completed pid cat purpose deposit bankAccount recursId flags txCreated', $options, NULL));
+  extract(just('created completed pid cat purpose deposit bankAccount recursId flags txCreated noFees', $options, NULL));
 
   $payee = $a->id;
   u\setDft($created, now());
@@ -1696,12 +1697,12 @@ function createUsdTransfer($a, $amount, $options = []) {
   
   txEntryPair($txes, $tx, 0, [$bankId, $payee], $purpose, $eType, $extra); // tentative amount is 0
   
-  if (u\getBit($flags, B_WIRE)) { // wire transfer -- add fee
+  if (u\getBit($flags, B_WIRE) and !$noFees) { // wire transfer -- add fee
     be\txEntryPair($txes, $tx, WIRE_FEE, [$payee, CGID], tr('wire fee'), E_XFEE);
   }
 
   list ($buyer, $seller) = u\order($amount > 0, r\acct($bankId), $a);
-  if ($amount) handleSurTx($txes, $tx, $buyer, $seller, abs($amount), FALSE);
+  if ($amount and !$noFees) handleSurTx($txes, $tx, $buyer, $seller, abs($amount), FALSE);
   $tx->addEntries($txes);
   
   $DBTX = \db_transaction();
