@@ -18,8 +18,8 @@ Setup:
   | 99901 | pay    | .ZZA         | .ZZC  | 37.00  | this       | quarter | %now-13m |            | %REF_ANYBODY |       |
   | 99902 | pay    | .ZZA         | .ZZB  | 43.00  | zipy       | week    | %now-13m | %now-11m   | %REF_ANYBODY |       |
   | 99903 | pay    | .ZZC         | .ZZA  | 37.43  | whatever   | week    | %now-13m |            | %REF_ANYBODY |       |
-  | 99904 | pay    | .ZZB         | .ZZA  | 22.00  | nothing    | quarter | %now-1m  |            | %REF_ANYBODY |       |
-  | 99905 | pay    | .ZZB         | .ZZC  | 37.37  | everything | quarter | %now-1m  |            | %REF_ANYBODY |       |
+  | 99904 | pay    | .ZZB         | .ZZA  | 22.00  | nothing    | quarter | %now     |            | %REF_ANYBODY |       |
+  | 99905 | pay    | .ZZB         | .ZZC  | 37.37  | everything | quarter | %now     |            | %REF_ANYBODY |       |
   | 99906 | pay    | %MATCH_PAYER | .ZZA  | 99.87  | donation   | week    | %now-2d  |            | %REF_PERSON  | 123   |
   And these "relations":
   | reid | main | other | flags   |*
@@ -27,7 +27,7 @@ Setup:
   And these "txs":
   | xid | created  | amount | payer      | payee | purpose   | taking | recursId |*
   |   2 | %now-16m |  59.59 | .ZZA       | .ZZB  | something |      0 | 99900    |
-  |   3 | %now-1m  |  22.00 | .ZZB       | .ZZA  | nothing   |      0 | 99904    |
+  |   3 | %now     |  22.00 | .ZZB       | .ZZA  | nothing   |      0 | 99904    |
   |   4 | %now-1d  |  37.43 | .ZZC       | .ZZA  | whatever  |      0 | 99903    |
   |   5 | %now-2d  |  99.87 | %UID_OUTER | .ZZA  | donation  |      0 | 99906    |
   And these "txs2":
@@ -40,8 +40,8 @@ Scenario: A member looks at their Recurring Payments
   |~Way | Who        | Amount | Purpose   | How often? | Starting | Next     | Ending   |~Close   |
   | [R] | Corner Pub | 37.00  | this      | Quarterly  | %mdY-13m | %mdY     |          | [close] |
   | [R] | Bea Two    | 59.59  | something | Yearly     | %mdY-16m | %mdY     |          | [close] |
+  | [L] | Bea Two    | 22.00  | nothing   | Quarterly  | %mdY     | %mdY+3m  |          | [close] |
   | [L] | Ned Nine   | 99.87  | donation  | Weekly     | %mdY-2d  | %mdY+5d  |          | [close] |
-  | [L] | Bea Two    | 22.00  | nothing   | Quarterly  | %mdY-1m  | %mdY+2m  |          | [close] |
   | [L] | Corner Pub | 37.43  | whatever  | Weekly     | %mdY-13m | %mdY+6d  |          | [close] |
   | [R] | Bea Two    | 43.00  | zipy      | Weekly     | %mdY-13m |          | %mdY-11m |         |
   | [R] | Corner Pub |        | Invoice   | AutoPay    |          |          |          | [close] |
@@ -105,8 +105,8 @@ Scenario: A non-admin looks at their Recurring Payments
   |~Way | Who        | Amount | Purpose   | How often? | Starting | Next     | Ending   |~Close   |
   | [R] | Corner Pub | 37.00  | this      | Quarterly  | %mdY-13m | %mdY     |          | [close] |
   | [R] | Bea Two    | 59.59  | something | Yearly     | %mdY-16m | %mdY     |          | [close] |
+  | [L] | Bea Two    | 22.00  | nothing   | Quarterly  | %mdY     | %mdY+3m  |          | [close] |
   | [L] | Ned Nine   | 99.87  | donation  | Weekly     | %mdY-2d  | %mdY+5d  |          | [close] |
-  | [L] | Bea Two    | 22.00  | nothing   | Quarterly  | %mdY-1m  | %mdY+2m  |          | [close] |
   | [L] | Corner Pub | 37.43  | whatever  | Weekly     | %mdY-13m | %mdY+6d  |          | [close] |
   | [R] | Corner Pub |        | Invoice   | AutoPay    |          |          |          | [close] |
   And without:
