@@ -1005,6 +1005,8 @@ function companies($ctty, $email = FALSE) {
   return $res;
 }
 
+function cttyPaidEver($ctty = 0) {return max(0, -db\sum('balance', 'users', $ctty ? 'uid=' . (int) $ctty : 'uid<0'));} // total the community ever paid out
+
 /**
  * Return the communities we keep separate statistics for (besides 0, for all of them together): 
  * the ones with at least CTTY_MIN accounts, not counting the region ("no community yet").
