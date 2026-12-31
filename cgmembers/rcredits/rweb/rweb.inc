@@ -395,11 +395,11 @@ function formI($form, &$sta, $who = '') {
 function showChart($args = '') {
   global $rUrl, $base_url;
   extract(just('ctty chart selectable', $args, ''));
-  $charts = ray('success:Success Metrics, funds:Dollar Pool, growth:Growth, banking:Bank Transfers, volume:Transaction Volume, velocity:Circulation Velocity');
+  $charts = ray('members:Membership, funds:Dollar Pool, growth:Growth, banking:Bank Transfers, volume:Transaction Volume, velocity:Circulation Velocity');
   $periods = ray('d:Days, w:Weeks, m:Months, q:Quarters, y:Years');
   $cttys = chartCttys();
   $selectable = (int) (bool) $selectable;
-  if (!isset($charts[$chart])) $chart = 'success';
+  if (!isset($charts[$chart])) $chart = 'members';
   if (!isset($cttys[$ctty])) $ctty = 0;
   $data = showAllCharts($ctty);
   $select = function ($id, $list, $dft) {

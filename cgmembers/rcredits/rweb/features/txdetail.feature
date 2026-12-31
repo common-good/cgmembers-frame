@@ -202,7 +202,7 @@ Scenario: an admin changes the description, rule, flags and type and the changes
 Scenario: an admin changes a bank transaction amount and date
   Given var "orig" is ray:
   | created   | cat1  | cat2  | uid1 | uid2 | flags | type  | amt |*
-  | %today-4d |       |       | bank | .ZZA |       | bank  | -22 |
+  | %today-4d |       |       | bank | .ZZA |       | %E_BANK | -22 |
   When member ".ZZD" submits "history/transaction/xid=2" with:
   | created | %mdY-3d      |**
   | amount  | 23           |
@@ -223,6 +223,33 @@ Scenario: an admin changes a bank transaction amount and date
   | id | table | rid | field   | oldValue  | newValue | changedBy |*
   | 1  | txs   | 5   | amt     | -22.00    | -23.00   | .ZZD      |
   | 2  | txs   | 5   | created | %today-4d | %now0-3d | .ZZD      |
+
+Scenario: an admin changes the amount of a payment from a nonmember
+  Given these "people":
+  | pid | fullName | address | city | state | zip   |*
+  |   3 | Cor Bank | 3 C St. | Cton | MA    | 01301 |
+  And these "txs":
+  | eid | xid | created   | amount | payer      | payee | purpose | type  |*
+  |  60 |  60 | %today-4d |     22 | %UID_OUTER | .ZZA  | by ACH  | outer |
+  And these "txs2":
+  | xid | txid | payee | amount | created   | completed | deposit   | pid |*
+  |  60 |   60 |  .ZZA |     22 | %today-4d | %now-4d   | %today-4d |   3 |
+  And var "orig" is ray:
+  | created   | cat1  | cat2  | uid1       | uid2 | flags | type  | amt |*
+  | %today-4d |       |       | %UID_OUTER | .ZZA |       | %E_OUTER | 22 |
+  When member ".ZZD" submits "history/transaction/xid=60" with:
+  | created | %mdY-4d      |**
+  | amount  | -22          |
+  | toMe    | 1            |
+  | description | by ACH   |
+  | forSame | 1            |
+  | eid     | 60           |
+  | cat     |              |
+  | orig    | @orig        |
+  | xid     | 60           |
+  Then these "txs2":
+  | txid | payee | amount |*
+  |   60 |  .ZZA |    -22 |
 
 Scenario: an admin changes a deposited bank transaction amount
   Given var "orig" is ray:

@@ -2071,9 +2071,9 @@ function showCharts($ctty = 0, $period = 'months', $download = FALSE) {
   $txTypes = ray('p2p p2b b2b b2p', t('Person-to-person'), t('Person-to-business (mostly by %PROJECT card)'), t('Business-to-business (paying suppliers)'), t('Business-to-person (including payroll)'));
   $today = today();
 
-  $charts = ray('success growth funds velocity banking volume', 'success-metrics', 'growth', 'dollar-pool', 'circulation-velocity', 'bank-transfers', 'transaction-volume');
+  $charts = ray('members growth funds velocity banking volume', 'membership', 'growth', 'dollar-pool', 'circulation-velocity', 'bank-transfers', 'transaction-volume');
   foreach ($charts as $k => $zot) u\setDft(${$k . 'Data'}, []);
-  $downData[] = ray('Companies Members Active Joining P2P P2B B2P B2B PctActive MemsPerCo TxsPerActive PayeesPerActive Basket Gifts Invites');
+  $downData[] = ray('Companies Members Active Joining P2P P2B B2P B2B PctActive MemsPerCo TxsPerActive PayeesPerActive Basket Gifts Invites Closed Joined Started KeptPct Top10 Orgs OrgBalances');
   
   for ($ago = DATA_POINTS; $ago >= 0; $ago--) {
     $dt = strtotime($period == 'quarters' ? (-3*$ago) . ' months' : "-$ago $period", $today);
@@ -2082,19 +2082,18 @@ function showCharts($ctty = 0, $period = 'months', $download = FALSE) {
     extract(just('ctty created', $stats)); // careful with this (don't overwrite local vars)
     $stats30 = r\stats($ctty, strtotime('-30 days', $created));
     extract(w\fundStats($stats, FALSE, $stats30)); // format, originals in {var}0, difs in d_{var}
-    $success0 = $active0 * $payees0 * $basket0 / (test() ? 1 : 160); // normalize (invisible in tests, so don't)
     
     if ($download) {
       $pctActive = $active0 / (($bAccts0 + $pAccts0) ?: 1);
       $memsPerCo = $bAccts0 ? $pAccts0 / $bAccts0 : 0;
       $txsPerActive = $active0 ? $d_txsCount0 / $active0 : 0;
-      $downData[] = [$bAccts0, $pAccts0, $active0, $newbs0, $d_p2p0, $d_p2b0, $d_b2p0, $d_b2b0, $pctActive, $memsPerCo, $txsPerActive, $payees0, $basket0, $gifts0, $d_invites0];
+      $downData[] = [$bAccts0, $pAccts0, $active0, $newbs0, $d_p2p0, $d_p2b0, $d_b2p0, $d_b2b0, $pctActive, $memsPerCo, $txsPerActive, $payees0, $basket0, $gifts0, $d_invites0, $closed0, $joined0, $started0, $kept0, $top100, $orgs0, $orgBals0];
     } else {
   //    $ray = ray('v f', $pAccts0 + $bAccts0, $bAccts);
-  //    $growthData[] = [$created, vf($bAccts, $pAccts0), $pAccts0, $newbs0, $aAccts0, $conx0, $conxLocal0];  
-      $successData[] = [$created, $success0, $active0, $gifts0 / 5, $payees0 * 50, $basket0, $d_invites0];
-      $growthData[] = [$created, vf($bAccts, $pAccts0), $pAccts0, $newbs0, $aAccts0, $aCos0];  
-      $fundsData[] = [$created, vf($balsPos), vf($usd), vf(u\fmtAmt($balsPos0 - $d_txs0)), vf($topN), vf($botN), vf($floors), vf($balsNeg)]; // $bals === $usd, so not shown
+  //    $growthData[] = [$created, vf($bAccts, $pAccts0), $pAccts0, $newbs0, $aAccts0];  
+      $membersData[] = [$created, $active0, $kept0, $joined0, $started0, $gifts0 / 10, $payees0 * 50, $basket0];
+      $growthData[] = [$created, vf($bAccts, $pAccts0), $pAccts0, $newbs0, $aAccts0, $aCos0, $closed0];  
+      $fundsData[] = [$created, vf($balsPos), vf($usd), vf($top10), vf($orgBals), vf($topN), vf($botN), vf($floors), vf($balsNeg)]; // $bals === $usd, so not shown
       $velocityData[] = [$created, vf($cgRate, $localRate0), vf($localRate), vf($usdVolRate)];
       $bankingData[] = [$created, vf($d_usdIn), vf($d_usdOut), vf($d_cgIn), vf($d_cgOut)];
 
@@ -2119,7 +2118,7 @@ function showCharts($ctty = 0, $period = 'months', $download = FALSE) {
 
   if ($download) return $downData;
 
-  $success = number_format($success0, 2);
+  $kept = round($kept0) . '%';
   $accts = "$pAccts members + $bAccts companies";
   $funds = $usd;
   $velocity = ($bals0 ? u\fmtAmt($txsRate0, '%') : 0) . t(' per mo.');
@@ -2129,7 +2128,7 @@ function showCharts($ctty = 0, $period = 'months', $download = FALSE) {
   $txs = "$d_txsCount @ $avg avg";
   $topPct = $active0 > 100 ? '%' : '';
 
-  $vs = compact(ray('success accts funds velocity usd txs topPct'));
+  $vs = compact(ray('active kept accts funds velocity usd txs topPct'));
 
   foreach ($charts as $k => $help) {
     $one = "<div id=\"onechart\" class=\"onechart ct-chart ct-golden-section\"></div>";
@@ -2155,8 +2154,7 @@ function fundStats($stats, $round = FALSE, $stats30 = NULL) {
     $res['cttyName'] = $ctty == r\serverUid() ? t('Seedpack (Outliers)') : trim(strtr($cttyA->fullName, [t('Region')=>'', PROJECT=>'']));
   } else $res['cttyName'] = t('TOTAL');
 
-  $intStatFlds = ray('pAccts bAccts newbs aAccts aCos active conx conxLocal'); // excludes fields ending in 'Count'
-//  $intStatFlds = [ 'pAccts', 'bAccts', 'newbs', 'aAccts', 'conx', 'conxLocal' ]; // excludes fields ending in 'Count'
+  $intStatFlds = ray('pAccts bAccts newbs aAccts aCos active closed joined started orgs'); // excludes fields ending in 'Count'
 
   // calculate monthly velocity with respect to total credit in circulation (balsPos not bals)
   foreach ($rateFlds = ray('cg usdVol txs local') as $z) {

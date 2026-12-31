@@ -23,7 +23,7 @@ if (chartData.data('selectable')) {chartW = 600; chartH = 400;}
 var chData = JSON.parse(chartData.html());
 
 chartHelp = {
-  'success':'success-metrics',
+  'members':'membership',
   'funds':'dollar-pool',
   'growth':'growth',
   'banking':'bank-transfers',
@@ -39,22 +39,22 @@ google.charts.load('current', {packages:['corechart']});
 google.charts.setOnLoadCallback(setPeriod);
 
 
-function successChart() {
-  var data = myRows('successData', 'Success, Active, Gifts / 5, Payees * 50, Basket, Invites');
-  var colors = 'blue green silver red yellow orange';
-  doChart('Success metric: ' + vs.success, data, colors);
+function membersChart() {
+  var data = myRows('membersData', 'Active, Kept (%), Joined, Started, Gifts / 10, Payees * 50, Basket');
+  var colors = 'green blue orange magenta silver red yellow';
+  doChart('Active accounts: ' + vs.active + ' -- kept from a year ago: ' + vs.kept, data, colors);
 }
 
 function growthChart() {
-  var data = myRows('growthData', 'Companies, Members, Joining, Active members, Active companies'); // Conx, Local Conx
-  var colors = 'BLUE GREEN silver red orange'; // yellow
+  var data = myRows('growthData', 'Companies, Members, Joining, Active members, Active companies, Closed');
+  var colors = 'BLUE GREEN silver red orange gray';
   doChart('Accounts: ' + vs.accts, data, colors);
 }
 
 function fundsChart() {
-  var columns = `CG Credit, Dollar Pool, Savings, Top 3${vs.topPct}, Bottom 3${vs.topPct}, Credit Limits, Bals < 0`;
+  var columns = `CG Credit, Dollar Pool, Top 10, Sponsored orgs, Top 3${vs.topPct}, Bottom 3${vs.topPct}, Credit Limits, Bals < 0`;
   var data = myRows('fundsData', columns);
-  var colors = '#00CC00 BLUE yellow red red magenta orange';
+  var colors = '#00CC00 BLUE yellow lightblue red red magenta orange';
   doChart('Dollar Pool Total: ' + vs.funds, data, colors);
 }
 

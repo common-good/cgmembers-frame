@@ -408,20 +408,20 @@ X
       <p>&mdash; then issuing %RCREDITS to fund our decisions.</p>
       <p><b class="cos">Companies</b> and <b class="members">Members</b>. That community-level sovereignty requires <i>broad participation</i>. This growth chart shows how many we are today.</p>
       <p>%helpus</p>
-      <p><b class="active">Active members</b> (red line) and <b>active companies</b> (orange line) are the numbers that made or received a payment in the past %RECENT_DAYS days.</p>
+      <p><b class="active">Active members</b> (red line) and <b>active companies</b> (orange line) are the numbers that made or received a payment in the past %RECENT_DAYS days. <b>Joining</b> are the people and companies who began to sign up in the past year, but have not finished. <b>Closed</b> are the accounts that were open once and are not anymore.</p>
 X
     , compact('_helpus')) . $back;
   }
-//      <p><b class="conx">Connections</b> ("conx") are the number of other members and participating businesses each active member has transacted with in the %PROJECT System.</p>
 
-  if ($i == 'success-metrics') return w\chartFrame('success') . t(<<< X
+  if ($i == 'membership') return w\chartFrame('members') . t(<<< X
     <ul>
-    <li><b class="success">Success</b>. Our overall success measure is a weighted combination of the factors listed here.</li>
     <li><b class="active">Active</b>. An active account (personal or company) is one that made or received a payment through %PROJECT in the past %RECENT_DAYS days.</li>
-    <li><b class="gifts">Gifts</b>. Total donations %PROJECT received in the past 30 days (including roundups and the like), divided by 5.</li>
+    <li><b>Kept</b>. Of all the accounts that were active a year ago, the percentage that are active now.</li>
+    <li><b>Joined</b>. Accounts opened in the past 30 days.</li>
+    <li><b>Started</b>. Of the accounts opened 30 to 60 days ago, the number that made or received a payment within 30 days of opening.</li>
+    <li><b class="gifts">Gifts</b>. Total donations %PROJECT received in the past 30 days (including roundups and the like), divided by 10.</li>
     <li><b class="payees">Payees</b>. Average number of different accounts paid by each account that paid anyone in the past %RECENT_DAYS days, multiplied by 50.</li>
     <li><b class="basket">Basket</b>. The middle amount of all purchases by members from companies in the past %RECENT_DAYS days (half were larger, half smaller).</li>
-    <li><b class="invites">Invites</b>. Total number of invitations sent by members in the past 30 days.</li>
     </ul>
 X
   ) . $back;
@@ -441,7 +441,8 @@ X
 
     <p>The chart also shows several measures to help you manage your community's %PROJECT economy without putting it in danger of a <%aCrunch>cash flow crunch</a>:</p>
     <ul>
-      <li><b class="savings">Savings</b>. This line shows how much of the money in circulation is not actually being used each month for purchases. Money in use tends to stay in the system, whereas participants are more likely to cash out any extra money in their accounts beyond what they use regularly for purchases.</li>
+      <li><b>Top 10</b>. The ten largest balances added together. The closer this is to the total, the more the Dollar Pool depends on the decisions of just a few.</li>
+      <li><b>Sponsored orgs</b>. The balances of the organizations %PROJECT sponsors. This is money given for their purposes.</li>
       <li><b class="top3">Top 3(%)</b>. For accounts with the highest balance (the top 3, or 3% of the number of active accounts, whichever is more), those balances are totaled and shown as a red line. It is unlikely that 3% of the account-holders would decide all at once to spend (or cash out) their entire balance.</li>
       <li><b class="top3">Bottom 3(%)</b>. The accounts with the lowest balances are also shown with a red line. Encourage members to bring these balances up to zero or more, to increase the size of the community's Dollar Pool (blue line).</li>
       <li><b class="neg">Negative Balances</b>. The orange area shows the total of all negative balances. This is money borrowed by members and participating businesses, that would otherwise be in the Dollar Pool. Every time you spend money you don't have (resulting in a negative balance), you are <i>creating money</i>. As a community, we have a limit to how much money we can create. When your balance goes negative, we have that much less ability as a community to fund the common good. So the system encourages you to use your credit line only as a temporary convenience, bringing it back above zero as soon as possible.</li>

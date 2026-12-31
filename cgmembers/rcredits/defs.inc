@@ -626,7 +626,6 @@ const B_NONEG = 5; // temporary ban on accounts going negative (set automaticall
 const B_CTTY_BITS = 'cgc up co invites rewardy noneg';
 const B_ADMIN_BITS = 'member:cgc,confirmed:up,co:co,u3:invites,ided:rewardy,refill:noneg';
 
-const R_CTTY_BENE = 'cttyBuys+signups+rebates+bonuss+inflations+givebacks+grants+loans+invests+fines+tradeOut'; // benefit (ever) to the community (fines and givebacks are negative)
 
 // Relationship flags
 const B_EMPLOYEE = 0; // other is employed by main account

@@ -1006,16 +1006,6 @@ function companies($ctty, $email = FALSE) {
 }
 
 /**
- * Return the amount the community has ever paid out
- */
-function cttyPaidEver($ctty = 0) {
-  u\EXPECT(u\myInt($ctty), 'bad ctty');
-  return max(0, -db\sum('balance', 'users', $ctty ? "uid=$ctty" : 'uid<0'));
-  $dt = db\max('created', 'r_stats', 'ctty=:ctty', compact('ctty')) ?: 0;
-  return db\get(R_CTTY_BENE, 'r_stats', 'ctty=:ctty AND created=:dt', compact('ctty', 'dt'));
-}
-
-/**
  * Return the communities we keep separate statistics for (besides 0, for all of them together): 
  * the ones with at least CTTY_MIN accounts, not counting the region ("no community yet").
  * In a smaller community, totals would come close to showing individual balances.
@@ -1070,7 +1060,8 @@ function stats($ctty = 0, $when = NULL, $redo = FALSE) {
  * Calculate and record statistics for the given community, as of the first moment of the given day.
  * Everything about money comes from the ledger, the same way for any day, so recalculating a day gives the same result
  * (unless its transactions were changed). A payment reversed before that moment counts as nothing.
- * The ledger does not know the number of accounts or the credit limits, so those are figured only for today and otherwise kept.
+ * The ledger does not know the number of accounts, which are sponsored, or the credit limits, so those are figured only for today
+ * and otherwise kept.
  * The following fields omit the communities' own accounts: aAccts, aCos, bAccts, bals*, floors, topN, botN, payees, basket
  * @param int $ctty: uid of community -- 0 means ALL
  * @param int $created: date for which to create (or update) and return statistics
@@ -1083,8 +1074,10 @@ function stats($ctty = 0, $when = NULL, $redo = FALSE) {
 function getStats($ctty, $created, $cttyCrit, $old = []) {
   u\EXPECT($created >= R_LAUNCH, 'getStats old date');
   $since = $created - RECENT_SECS;
+  $monthAgo = $created - 30 * DAY_SECS;
+  $yearAgo = strtotime('-1 year', $created);
   $gifts = [UID_REGULARS, UID_ROUNDUPS, UID_CRUMBS, UID_STEPUPS];
-  $subs = compact(ray('created since gifts'));
+  $subs = compact(ray('created since gifts monthAgo yearAgo'));
   $nonCtty = 'u.uid>:UID_CANON9'; // omit the communities' own accounts
   $isMaster = '(jid=0 OR uid<jid)';
   $live = 't.created<:created AND t.reversesXid IS NULL AND NOT EXISTS (SELECT 1 FROM tx_hdrs r WHERE r.reversesXid=t.xid AND r.created<:created)';
@@ -1103,9 +1096,20 @@ X;
   $sqls['accts'] = <<< X
     SELECT SUM(:IS_OK AND activated<>0 AND activated<:created AND NOT :IS_CO) AS pAccts, 
       SUM(:IS_OK AND activated<>0 AND activated<:created AND :IS_CO) AS bAccts,
-      SUM(activated=0 OR activated>=:created) AS newbs,
+      SUM(created>=:yearAgo AND (activated=0 OR activated>=:created)) AS newbs,
+      SUM(activated<>0 AND activated<:created AND NOT :IS_OK) AS closed,
       SUM(IF(:IS_OK AND $isMaster, floor, 0)) AS floors
     FROM users u WHERE $nonCtty AND $cttyCrit AND created<:created
+X;
+
+  // get accounts opened in the past 30 days, and how many opened in the 30 days before that paid or got paid within 30 days
+  $sqls['joined'] = <<< X
+    SELECT SUM(activated>=:monthAgo) AS joined, 
+      SUM(activated<:monthAgo AND EXISTS (
+        SELECT 1 FROM tx_entries e JOIN tx_hdrs t USING (xid) 
+        WHERE e.uid=u.uid AND e.entryType=:E_PRIME AND $live AND t.created BETWEEN activated AND activated+30*:DAY_SECS
+      )) AS started
+    FROM users u WHERE $nonCtty AND $cttyCrit AND activated>=:monthAgo-30*:DAY_SECS AND activated<:created
 X;
 
   // get dollars in and out, through the banks (including to and from non-members)
@@ -1129,32 +1133,13 @@ X;
   $flds = join(",\n", $flds);
   $sqls['txs'] = "SELECT $flds FROM $allPays WHERE $either";
 
-  // get number of accounts that made or received a payment recently
-  $sqls['active'] = <<< X
-    SELECT SUM(NOT :IS_CO) AS aAccts, SUM(:IS_CO) AS aCos FROM users u
-    WHERE $nonCtty AND $cttyCrit AND uid IN 
-      (SELECT e.uid FROM tx_hdrs t JOIN tx_entries e USING (xid) WHERE e.entryType=:E_PRIME AND $recent)
-X;
+  // get number of accounts that made or received a payment recently, and what percentage of those active a year ago are still active
+  $active = 'uid IN (SELECT e.uid FROM tx_hdrs t JOIN tx_entries e USING (xid) WHERE e.entryType=:E_PRIME AND %when)';
+  $now = tr($active, '_when', $recent);
+  $then = tr($active, '_when', 't.reversesXid IS NULL AND t.created<:yearAgo AND t.created>=:yearAgo-:RECENT_SECS');
+  $sqls['active'] = "SELECT SUM(NOT :IS_CO) AS aAccts, SUM(:IS_CO) AS aCos FROM users u WHERE $nonCtty AND $cttyCrit AND $now";
+  $sqls['kept'] = "SELECT 100*AVG($now) AS kept FROM users u WHERE $nonCtty AND $cttyCrit AND $then";
 
-  // get conx, conxLocal
-  foreach (ray('conx conxLocal', 1, "u2.$cttyCrit") as $k => $crit) {
-    if (!$ctty) $crit = 1; // avoid local query when doing stats for ALL cttys
-    $sqls[$k] = <<< X
-      SELECT AVG(conx) as $k FROM (
-        SELECT me, COUNT(DISTINCT other) AS conx, SUM(isRecentPayer) AS recentPays, u2.community
-        FROM (
-          SELECT u0.uid AS me, 
-            IF(u0.uid=uid1 OR u0.jid=uid1, 1, 0) as isRecentPayer,
-            IF(u0.uid=uid1 OR u0.jid=uid1, uid2, uid1) AS other 
-          FROM txs_prime t0
-          JOIN users u0 ON u0.uid IN (t0.uid1, t0.uid2) OR u0.jid IN (t0.uid1, t0.uid2) AND $isMaster
-          WHERE t0.created>=:since AND t0.created<:created AND NOT u0.:IS_CO AND u0.$cttyCrit
-        ) t LEFT JOIN users u2 ON u2.uid=other WHERE $crit
-        GROUP BY t.me
-      ) u3 WHERE recentPays>0        
-X;
-  }
-  
   // get payees (average number of different accounts paid recently, by each account that paid any)
   $sqls['payees'] = <<< X
     SELECT AVG(n) AS payees FROM (SELECT COUNT(DISTINCT uid2) AS n FROM $recentPays WHERE $nonCtty AND u.$cttyCrit GROUP BY uid1) x
@@ -1168,7 +1153,7 @@ X;
   $sqls['gifts'] = <<< X
     SELECT SUM(e2.amount) AS gifts
     FROM tx_hdrs t JOIN tx_entries e2 USING (xid) JOIN tx_entries e1 ON e1.id=-e2.id JOIN users u ON u.uid=e1.uid
-    WHERE $live AND t.created>=:created-30*:DAY_SECS AND e2.id>0 AND $nonCtty AND u.uid<>:CGID AND u.$cttyCrit
+    WHERE $live AND t.created>=:monthAgo AND e2.id>0 AND $nonCtty AND u.uid<>:CGID AND u.$cttyCrit
     AND (e2.uid IN (:gifts) OR (e2.uid=:CGID AND e2.entryType=:E_PRIME AND t.:IS_GIFT))
 X;
 
@@ -1178,18 +1163,20 @@ X;
 X;
 
   $res = [];
-  foreach ($sqls as $sql) $res += db\q($sql, array_filter($subs, fn($k) => strpos($sql, ":$k"), ARRAY_FILTER_USE_KEY))->fetchAssoc() ?: [];
+  foreach ($sqls as $sql) $res += db\q($sql, array_filter($subs, fn($k) => strhas($sql, ":$k"), ARRAY_FILTER_USE_KEY))->fetchAssoc() ?: [];
   $res += ['basket' => 0]; // no purchases
-  if ($created < today()) $res = just('pAccts bAccts newbs floors', $old) + $res;
+  if ($created < today()) $res = just('pAccts bAccts newbs closed floors orgs orgBals', $old) + $res;
 
   // get balances, highest first (a joint account has just one)
   $bals = db\q(<<< X
-    SELECT SUM(e.amount) AS bal
+    SELECT IF(u.jid=0, u.uid, LEAST(u.uid, u.jid)) AS acct, SUM(e.amount) AS bal
     FROM tx_hdrs t JOIN tx_entries e USING (xid) JOIN users u USING (uid)
     WHERE $nonCtty AND $cttyCrit AND t.created<:created
-    GROUP BY IF(u.jid=0, u.uid, LEAST(u.uid, u.jid)) ORDER BY bal DESC
+    GROUP BY acct ORDER BY bal DESC
 X
-  , compact('created'))->fetchCol();
+  , compact('created'))->fetchAllKeyed();
+  $orgs = db\col('uid', 'users u JOIN u_company c USING (uid)', "$nonCtty AND $cttyCrit AND u.:IS_OK AND c.:COIS_SPONSORED");
+  $res += ray('orgs orgBals top10', count($orgs), array_sum(just($orgs, $bals)), array_sum(array_slice($bals, 0, 10)));
   foreach (ray('Pos Neg', 1, -1) as $k => $sign) {
     $some = array_filter($bals, function ($v) use ($sign) {return $v * $sign > 0;});
     $res += ["bals$k" => array_sum($some), "bals{$k}Count" => count($some)];
@@ -1218,7 +1205,7 @@ function topN($res, $n = 3) {return max($n, round($n * ($res['aAccts'] + $res['a
 function checkStats($now) {
   $was = (array) db\row('r_stats', 'ctty=0 AND created=:dt', ray('dt', strtotime('-1 day', $now['created'])));
   $odd = [];
-  if ($was) foreach (ray('pAccts:5,bAccts:5,aAccts:20,aCos:20,balsPos:20,balsNeg:40,floors:40,payees:20,basket:40') as $k => $pct) {
+  if ($was) foreach (ray('pAccts:5,bAccts:5,aAccts:20,aCos:20,kept:20,balsPos:20,balsNeg:40,floors:40,payees:20,basket:40') as $k => $pct) {
     $old = $was[$k] + 0; $new = $now[$k] + 0;
     $least = nni(ray('payees balsNeg', 0, 10000), $k, 5); // smaller changes are normal
     if ($old and (!$new or abs($new - $old) > max($least, abs($old) * $pct / 100))) $odd[] = "$k: $old to $new";
