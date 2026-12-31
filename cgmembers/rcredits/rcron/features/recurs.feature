@@ -308,12 +308,12 @@ Resume
 
 Scenario: The monthly donation for printed statements is drawn from the bank account of a member with no balance
   Given these "tx_timed":
-  | id | action | start   | from | to  | amount            | period | purpose         | flags |*
-  |  8 | pay    | %now-1m | .ZZA | cgf | %R_STATEMENT_COST | month  | %STATEMENT_GIFT | gift  |
+  | id | action | start    | from | to  | amount            | period | purpose         | flags |*
+  |  8 | pay    | %now-32d | .ZZA | cgf | %R_STATEMENT_COST | month  | %STATEMENT_GIFT | gift  |
   And these "txs":
-  | xid | created | amount            | payer | payee    | purpose         | flags | recursId |*
-  |   2 | %now-1m | %R_STATEMENT_COST | .ZZA  | regulars | %STATEMENT_GIFT | gift  |        8 |
-  |   3 | %now-1d |                90 | .ZZA  | .ZZB     | loan            |       |          |
+  | xid | created  | amount            | payer | payee    | purpose         | flags | recursId |*
+  |   2 | %now-32d | %R_STATEMENT_COST | .ZZA  | regulars | %STATEMENT_GIFT | gift  |        8 |
+  |   3 | %now-1d  |                90 | .ZZA  | .ZZB     | loan            |       |          |
   Then balances:
   | uid  | balance |*
   | .ZZA |       0 |
