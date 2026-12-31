@@ -905,8 +905,9 @@ function theAlertSays($topic, $what) {
  */
 function cronRunsQueuedTask($op) {
   global $testOnly; if ($testOnly) return FALSE;
+  global $cronOp; $cronOp = NULL; // left by cronRuns(); it would make queueNext() run the whole queue, over and over
   include_once R_ROOT . '/rcron/rcron.inc';
   $id = db\insert('queue', ['item' => serialize(compact('op')), 'created' => now()], 'id');
   cr\runTask($id, compact('op'));
-  return TRUE;
+  return !db\exists('queue', compact('id'));
 }
