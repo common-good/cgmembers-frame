@@ -52,6 +52,16 @@ Scenario: a member with low credit line gets credit for the bank transfer after 
   | txid | payee | amount             | channel  | completed |*
   |    1 | .ZZA  | %(%USDTX_FAST + 1) | %TX_CRON | %now      |
   
+Scenario: a pending transfer to the bank is not a shortage
+  Given balances:
+  | uid  | balance |*
+  | .ZZA |     500 |
+  And these "txs2":
+  | txid | payee | amount | channel | created   | completed |*
+  |    5 | .ZZA  |   -300 | %TX_WEB | %today-1d |         0 |
+  When cron runs "getFunds"
+  Then bank transfer count is 1
+
 Scenario: a member has a negative balance
   Given balances:
   | uid  | savingsAdd | balance |*
