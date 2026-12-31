@@ -1178,7 +1178,7 @@ X;
 X;
 
   $res = [];
-  foreach ($sqls as $sql) $res += db\q($sql, array_filter($subs, fn($k) => strpos($sql, ":$k"), ARRAY_FILTER_USE_KEY))->fetchAssoc() ?: [];
+  foreach ($sqls as $sql) $res += db\q($sql, array_filter($subs, fn($k) => strhas($sql, ":$k"), ARRAY_FILTER_USE_KEY))->fetchAssoc() ?: [];
   $res += ['basket' => 0]; // no purchases
   if ($created < today()) $res = just('pAccts bAccts newbs floors', $old) + $res;
 
