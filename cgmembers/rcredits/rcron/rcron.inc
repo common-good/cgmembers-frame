@@ -65,21 +65,28 @@ function run() {
   
   while (now() < $end and $row = $q->fetchAssoc()) {
     extract($row);
-    $item = unserialize($item);
-    try {
-      $DBTX = \db_transaction(); // this is crucial! otherwise we may partially do something several times (like add a bank transfer request to the queue)
-      cr\doTask($item);
-      db\del('queue', compact('id'));
-      unset($DBTX);
-    } catch (\Exception $e) {
-      if (isset($DBTX)) $DBTX->rollback(); // if(isset) required (dunno why)
-      cr\taskFailed($id, $item, $e); // leave the item in the queue to be processed again later
-    }
+    cr\runTask($id, unserialize($item));
   }
   // Restore the user.
   $GLOBALS['user'] = $original_user;
   \drupal_save_session($original_session_saving);
   \lock_release('cron');
+}
+
+/**
+ * Do a queued task and take it off the queue, all in one transaction. If it fails, leave it in the queue to be tried again later.
+ * No task may use TRUNCATE (or ALTER, etc.): MySQL would commit at once, so a failure could not be undone and the commit here would fail.
+ */
+function runTask($id, $item) {
+  try {
+    $DBTX = \db_transaction(); // this is crucial! otherwise we may partially do something several times (like add a bank transfer request to the queue)
+    cr\doTask($item);
+    db\del('queue', compact('id'));
+    unset($DBTX);
+  } catch (\Exception $e) {
+    if (isset($DBTX)) $DBTX->rollback(); // if(isset) required (dunno why)
+    cr\taskFailed($id, $item, $e);
+  }
 }
 
 /**
@@ -953,7 +960,7 @@ function cgc($item) {
  * Analyze anew how each member relates to other members.
  */
 function setNear() {
-  db\q('TRUNCATE r_near'); // start from scratch
+  db\q('DELETE FROM r_near'); // start from scratch
   $queries = join(' UNION ', [
     'SELECT DISTINCT inviter AS id1, invitee AS id2, 1 AS w FROM r_invites WHERE invitee',
     'SELECT DISTINCT person AS id1, proxy AS id2, 1 AS w FROM r_proxies',
@@ -1442,7 +1449,7 @@ X;
 function END() {
   global $mya; $mya = NULL; // don't tell Admin the last current member
 
-  if ($cnt = db\count('queue') - 1 and $cnt > 0) r\tellTech(t('queue has %cnt dingleberries', compact('cnt'))); else db\q('TRUNCATE queue'); // reset autoincr
+  if ($cnt = db\count('queue') - 1 and $cnt > 0) r\tellTech(t('queue has %cnt dingleberries', compact('cnt')));
   $lastCron = getV('last_cron_end', []);
   $lastCron['end'] = now();
   setV('last_cron_end', $lastCron);
