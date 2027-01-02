@@ -52,7 +52,6 @@ function extraSetup() {
  *     TEST activate AdminDeactivatesAnAccount
  *     TEST activate AdminTriesToDeactivateAnAccountWithANonzeroBalance
  *     MAKE newServer Setup
- *     MAKE qboedit Setup
  *     MAKE irsTin Setup
  *     MAKE changeUid Setup
  *     TEST changeUid AdminMergesTwoPersonalAccounts
@@ -61,10 +60,8 @@ function extraSetup() {
  *     MAKE deletion Setup
  *     MAKE deletion ACompanyIsDeletedRecoveredAndDeletedAgain
  *     MAKE rules Setup
- *     MAKE adminpages Setup
  *     MAKE cats Setup
  *     MAKE staffalerts Setup
- *     MAKE anonymize Setup
  *     MAKE super Setup
  *     MAKE super ThePHPWindowIsOnlyForLocalMachinesAndOneAccountOnBeta
  *     MAKE super TheAccountWithThePHPWindowOnBetaLosesItWithItsCodePermission
@@ -96,10 +93,6 @@ function members($list) {return t\members($list);}
  *     MAKE ach AdminDownloadsBalancedACHRequests
  *     MAKE ach AdminDownloadsUnbalancedACHRequests
  *     MAKE ach AdminDownloadsUnbalancedACHRequestsAgain
- *     MAKE ach ATransferFromTheBankAlreadyCreditedIsSplit
- *     MAKE ach TheRestOfASplitTransferKeepsItsCategory
- *     MAKE ach HardlyAnythingIsLeftOfTheDailyLimit
- *     MAKE ach AdminDownloadsTheSameFileAgainAfterTheDailyLimitIsUsedUp
  */
 function memberVisitsPage($id, $page) {return t\memberVisitsPage($id, $page);}
 
@@ -113,9 +106,6 @@ function memberVisitsPage($id, $page) {return t\memberVisitsPage($id, $page);}
  *     TEST rules AdminVisitsTheTimedPage
  *     TEST rules AdminChoosesATimedRecordToEdit
  *     TEST rules AdminSeesAndClearsAPausedCardDonation
- *     TEST adminpages AnAdminLooksAtTheHandyMenuOnADevelopersMachine
- *     TEST adminpages AnAdminLooksAtTheHandyMenuOnAnOnlineServer
- *     TEST adminpages AnAdminLooksAtTheAdminActionPage
  *     TEST cats AdminVisitsTheSetCategoriesPage
  *     TEST cats AdminSetsMostCategoriesAndSendsToQBO
  *     TEST staffalerts StaffSeeTheOpenAlerts
@@ -153,11 +143,8 @@ function weShowPDFWith($list) {return t\pdfHas($list);}
 /**
  * balances: (ARG)
  *
- * in: TEST anonymize WhatMakesTheCopyUsefulIsKept
- *     BOTH 1099s Setup
+ * in: BOTH 1099s Setup
  *     TEST checks AdminPrintsChecks
- *     TEST ach AdminDownloadsUnbalancedACHRequestsAgain
- *     TEST ach ATransferFromTheBankAlreadyCreditedIsSplit
  */
 function balances($list) {return t\balances($list);}
 
@@ -182,8 +169,7 @@ function memberHasNoPhotoIDRecorded($id) {return t\noPhotoId($id);}
 /**
  * with: (ARG)
  *
- * in: TEST adminpages AnAdminLooksAtTheAdminActionPage
- *     TEST changes AMemberChangesSomeSettings
+ * in: TEST changes AMemberChangesSomeSettings
  *     TEST ach AdminVisitsTheBankTransfersPage
  */
 function with($content) {return t\weShow($content);}
@@ -197,8 +183,6 @@ function with($content) {return t\weShow($content);}
  *     MAKE activate Setup
  *     MAKE activate AdminActivatesAnAccountThatManagesACompanySetUpWhileItWaited
  *     MAKE newServer Setup
- *     MAKE qboedit Setup
- *     MAKE qboedit WeChangeABatchOfBankTransfers
  *     MAKE irsTin Setup
  *     MAKE changeUid Setup
  *     TEST changeUid AdminMergesTwoPersonalAccounts
@@ -212,7 +196,6 @@ function with($content) {return t\weShow($content);}
  *     MAKE deletion ARecordIsDeletedFromAnUntrackedTable
  *     MAKE rules Setup
  *     BOTH rules AdminSeesAndClearsAPausedCardDonation
- *     MAKE adminpages Setup
  *     MAKE cats Setup
  *     BOTH cats AdminSetsMostCategoriesAndSendsToQBO
  *     BOTH cats RecurringPaymentsFollowTheirSeries
@@ -226,10 +209,6 @@ function with($content) {return t\weShow($content);}
  *     BOTH cats QBOAlreadyHasABankTransferFromAnExportThatStoppedPartway
  *     MAKE staffalerts Setup
  *     TEST staffalerts StaffDismissAnAlert
- *     MAKE anonymize Setup
- *     TEST anonymize WhatMakesTheCopyUsefulIsKept
- *     MAKE anonymize SomeoneOnRecordHasTheSameNameAsCommonGood
- *     TEST anonymize SomeoneTriesToAnonymizeAnOnlineServer
  *     MAKE super AnAdminPrintsChecks
  *     MAKE super ThePHPWindowIsOnlyForLocalMachinesAndOneAccountOnBeta
  *     MAKE changes Setup
@@ -240,10 +219,6 @@ function with($content) {return t\weShow($content);}
  *     TEST ach AdminDownloadsBalancedACHRequests
  *     TEST ach AdminDownloadsUnbalancedACHRequests
  *     BOTH ach AdminDownloadsUnbalancedACHRequestsAgain
- *     BOTH ach ATransferFromTheBankAlreadyCreditedIsSplit
- *     BOTH ach TheRestOfASplitTransferKeepsItsCategory
- *     BOTH ach HardlyAnythingIsLeftOfTheDailyLimit
- *     BOTH ach AdminDownloadsTheSameFileAgainAfterTheDailyLimitIsUsedUp
  */
 function these($thing, $list) {return t\these($thing, $list);}
 
@@ -275,10 +250,6 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *     TEST newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
  *     TEST newServer ADevelopersNewDatabaseGetsTheTestAccountsToo
  *     MAKE cats CommonGoodPaysASponsoredProject
- *     TEST anonymize WhatMakesTheCopyUsefulIsKept
- *     TEST anonymize StagingHasNoPrivatePasswordForAdministrators
- *     TEST anonymize SomeoneOnRecordHasTheSameNameAsCommonGood
- *     TEST anonymize SomeoneTriesToAnonymizeAnOnlineServer
  *     MAKE changes AMemberChangesSomeSettings
  */
 function membersHave($list) {return t\membersHave($list);}
@@ -337,8 +308,6 @@ function weDownloadWithRecords($flnm, $fileType, $rows) {
  *     TEST deletion ACompanyIsDeletedRecoveredAndDeletedAgain
  *     TEST deletion ARecordIsDeletedFromAnUntrackedTable
  *     TEST staffalerts StaffDismissAnAlert
- *     TEST anonymize ACopyOfTheProductionDatabaseIsAnonymized
- *     TEST anonymize SomeoneOnRecordHasTheSameNameAsCommonGood
  */
 function countIs($what, $count) {return t\count($what, $count);}
 
@@ -373,9 +342,6 @@ function memberIsSignedIn($id) {return t\isSignedIn($id);}
  * member (ARG) visits (ARG)
  *
  * in: MAKE changeUid AdminViewsTheMergePage
- *     MAKE adminpages AnAdminLooksAtTheHandyMenuOnADevelopersMachine
- *     MAKE adminpages AnAdminLooksAtTheHandyMenuOnAnOnlineServer
- *     MAKE adminpages AnAdminLooksAtTheAdminActionPage
  *     MAKE cats AdminSetsMostCategoriesAndSendsToQBO
  *     MAKE cats TheRegionMakesAnInvestment
  *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
@@ -802,8 +768,6 @@ function someoneFirstVisitsThisServer() {
  *     MAKE newServer ANewOnlineServerThatSendsNoEmailKeepsTheAdminPasswordInAPrivateFile
  *     MAKE newServer SettingUpTheBasicAccountsChangesNothingOnAnOnlineServerWithAccounts
  *     MAKE newServer AnAdminTriesToRemoveTestDataOnAnOnlineServer
- *     MAKE adminpages AnAdminLooksAtTheHandyMenuOnAnOnlineServer
- *     MAKE anonymize SomeoneTriesToAnonymizeAnOnlineServer
  */
 function thisServerIsOnline() {
   global $testOnly, $testOnline, $accts0; if ($testOnly) return FALSE;
@@ -957,10 +921,6 @@ function doQbo($func, $id, $rows, $dry, $mismatch = FALSE) {
  *     TEST qboedit WeTryToSendABadChange
  *     TEST qboedit QBORejectsAChange
  *     TEST qboedit WeCreateAJournalEntry
- *     BOTH qboedit WeChangeAnEntryThatCameFromCg
- *     BOTH qboedit WeCorrectAnEntryThatAlreadyDiffersFromCg
- *     MAKE qboedit WeDeleteAnExtraCopyOfAnEntryThatCameFromCg
- *     BOTH qboedit WeChangeABatchOfBankTransfers
  */
 function qBOHasTheseEntries($rows) {
   global $testOnly, $testQbTxs;
@@ -991,9 +951,6 @@ function qBOHasTheseEntries($rows) {
  *
  * in: MAKE qboedit WeShowAJournalEntry
  *     MAKE qboedit WeDeleteOneOfTwoEntriesWithTheSameNumber
- *     MAKE qboedit WeChangeAnEntryThatCameFromCg
- *     MAKE qboedit WeDeleteAnExtraCopyOfAnEntryThatCameFromCg
- *     MAKE qboedit WeChangeABatchOfBankTransfers
  */
 function weDoToQBOEntry($func, $id) {
   return doQbo($func, $id, [], FALSE);
@@ -1009,10 +966,6 @@ function weDoToQBOEntry($func, $id) {
  *     TEST qboedit QBORejectsAChange
  *     TEST qboedit WeCreateAJournalEntry
  *     TEST qboedit WeDeleteOneOfTwoEntriesWithTheSameNumber
- *     TEST qboedit WeChangeAnEntryThatCameFromCg
- *     TEST qboedit WeDeleteAnExtraCopyOfAnEntryThatCameFromCg
- *     TEST qboedit WeCreateAnEntryWithACgNumber
- *     TEST qboedit WeChangeABatchOfBankTransfers
  */
 function qBOOutputIncludes($text) {
   global $testOnly; if (!$testOnly) return FALSE;
@@ -1025,7 +978,6 @@ function qBOOutputIncludes($text) {
  *
  * in: MAKE qboedit WeTryOutAChange
  *     MAKE qboedit WeCreateAJournalEntry
- *     MAKE qboedit WeChangeAnEntryThatCameFromCg
  */
 function weTryToQBOEntryWith($func, $id, $rows) {
   return doQbo($func, $id, $rows, TRUE);
@@ -1038,10 +990,6 @@ function weTryToQBOEntryWith($func, $id, $rows) {
  *     MAKE qboedit WeTryToSendABadChange
  *     MAKE qboedit QBORejectsAChange
  *     MAKE qboedit WeCreateAJournalEntry
- *     MAKE qboedit WeChangeAnEntryThatCameFromCg
- *     MAKE qboedit WeCorrectAnEntryThatAlreadyDiffersFromCg
- *     MAKE qboedit WeCreateAnEntryWithACgNumber
- *     MAKE qboedit WeChangeABatchOfBankTransfers
  */
 function weDoToQBOEntryWith($func, $id, $rows) {
   return doQbo($func, $id, $rows, FALSE);
@@ -1063,9 +1011,6 @@ function qBORejectsEntry($doc) {
  *
  * in: TEST qboedit WeCreateAJournalEntry
  *     TEST qboedit WeDeleteOneOfTwoEntriesWithTheSameNumber
- *     TEST qboedit WeDeleteAnExtraCopyOfAnEntryThatCameFromCg
- *     TEST qboedit WeCreateAnEntryWithACgNumber
- *     TEST qboedit WeChangeABatchOfBankTransfers
  */
 function qBOHasEntries($cnt) {
   global $testQbTxs; return t\eq('QBO entries', $cnt, count($testQbTxs));
@@ -1116,11 +1061,9 @@ function without($content) {
  *     MAKE anonymize StaffSignInToTheCopy
  *     MAKE anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
  *     MAKE anonymize StagingHasNoPrivatePasswordForAdministrators
- *     MAKE anonymize SomeoneOnRecordHasTheSameNameAsCommonGood
  *     MAKE anonymize TheDatabaseHasATableAndAFieldNobodyListed
  *     MAKE anonymize SomeoneTriesToAnonymizeAnOnlineServer
  *     MAKE anonymize TheCheckFindsPersonalDataThatWasLeft
- *     MAKE anonymize TheCheckFindsACompanyNameThatEndsInAPeriod
  */
 function theDatabaseIsAnonymized() {
   global $testOnly, $anonErrs; if ($testOnly) return FALSE;
@@ -1134,7 +1077,6 @@ function theDatabaseIsAnonymized() {
  *
  * in: TEST anonymize ACopyOfTheProductionDatabaseIsAnonymized
  *     TEST anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
- *     TEST anonymize SomeoneOnRecordHasTheSameNameAsCommonGood
  *     TEST anonymize TheDatabaseHasATableAndAFieldNobodyListed
  */
 function noProblemsAreFound() {
@@ -1146,7 +1088,6 @@ function noProblemsAreFound() {
  * no text in the database contains any of: (ARG)
  *
  * in: TEST anonymize ACopyOfTheProductionDatabaseIsAnonymized
- *     TEST anonymize SomeoneOnRecordHasTheSameNameAsCommonGood
  */
 function noTextInTheDatabaseContainsAnyOf($rows) {
   foreach (a\anonTextFlds() as $tnm => $flds) {
@@ -1276,7 +1217,6 @@ function theOnlyProblemIs($problem) {
  * person (ARG) is named (ARG)
  *
  * in: MAKE anonymize TheCheckFindsPersonalDataThatWasLeft
- *     MAKE anonymize TheCheckFindsACompanyNameThatEndsInAPeriod
  */
 function personIsNamed($pid, $fullName) {
   global $testOnly; if ($testOnly) return FALSE;
@@ -1287,7 +1227,6 @@ function personIsNamed($pid, $fullName) {
  * checking for (ARG) finds: (ARG)
  *
  * in: TEST anonymize TheCheckFindsPersonalDataThatWasLeft
- *     TEST anonymize TheCheckFindsACompanyNameThatEndsInAPeriod
  */
 function checkingForFinds($name, $problem) {
   return t\eq('problems', $problem, join('; ', a\anonProblems([$name])));

@@ -54,7 +54,7 @@ function tlog($msg, $type = 'test', $info = array()) {return u\log($msg, $type, 
  *     MAKE connect AMemberWithNoBankSeesALeftoverTargetBalanceAndClearsIt
  *     MAKE sponsor ASponseeDrawsCreditFromTheBank
  *     MAKE backing AMemberIncreasesBackingAmount
- *     MAKE backing AMemberDecreasesBackingAmountThenRaisesIt
+ *     MAKE backing AMemberDecreasesBackingAmount
  *     MAKE invite AMemberInvites
  *     MAKE bank AMemberMovesCreditToTheBank
  *     MAKE bank AMemberDrawsCreditFromTheBankWithZeroFloor
@@ -69,11 +69,11 @@ function tlog($msg, $type = 'test', $info = array()) {return u\log($msg, $type, 
  *     MAKE bank AMemberRequestsMoreThanTheTotalTheBankAllowsInOneDay
  *     MAKE flow AMemberOverdrawsWithNotEnoughToDrawOn
  *     MAKE newpassword AMemberResetsPassword
- *     MAKE newpassword AResetLinkSetsThePasswordOfItsOwnAccountOnly
  *     MAKE signupco AVisitorDescribesACompanyBeforeOpeningAPersonalAccount
  *     MAKE signupco ACompanySignsUp
  *     MAKE signupco ACompanySuppliesCompanyInformation
- *     MAKE signupco AnActiveCompanySuppliesCrumbsChoices
+ *     MAKE signupco ACompanySuppliesCrumbsChoices
+ *     MAKE signupco AnUnverifiedCompanyAgentCompletesACompanyAccount
  *     MAKE tx AMemberAsksToChargeAnotherMemberForGoods
  *     MAKE tx AMemberAsksToPayAnotherMemberForGoods
  *     MAKE tx AMemberAsksToPayAnotherMemberForLoanreimbursement
@@ -91,6 +91,9 @@ function tlog($msg, $type = 'test', $info = array()) {return u\log($msg, $type, 
  *     MAKE invest TheInvestmentClubIssuesDividends
  *     MAKE invest MembersRateAProposedLoan
  *     MAKE invest TheClubMakesALoan
+ *     MAKE partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
+ *     MAKE partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
+ *     MAKE partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
  *     MAKE signin AMemberAsksForANewPasswordForUsername
  *     MAKE signin AMemberAsksForANewPasswordForAccountID
  *     MAKE signin AMemberAsksForANewPasswordForEmail
@@ -107,29 +110,20 @@ function tlog($msg, $type = 'test', $info = array()) {return u\log($msg, $type, 
  *     MAKE signup AMemberGivesContactInfoWhereTheNodeAppIsOff
  *     MAKE signup AMemberConnectsABankAccountWhereTheNodeAppIsOff
  *     MAKE signup AMemberVerifiesEmail
- *     MAKE signup AMemberWithAVerifiedIdentityVerifiesEmailAsTheLastStep
  *     MAKE signup AMemberSetsBacking
  *     MAKE signup AMemberSetsCalling
  *     MAKE signup AMemberInvites
  *     MAKE signup AMemberChoosesProxies
- *     MAKE signup AMemberConfirmsSocialSecurityNumberWhereTheNodeAppIsOff
- *     MAKE signup AMemberCorrectsTheNameOrSSNTheIRSCouldNotMatchWhereTheNodeAppIsOff
+ *     MAKE signup AMemberConfirmsSocialSecurityNumber
  *     MAKE donate AMemberDonates
  *     MAKE donate AMemberMakesARecurringDonation
  *     MAKE donate AMemberMakesANewRecurringDonation
  *     MAKE donate AMemberMakesANewRecurringDonationOfZero
  *     MAKE donate ACompanyMakesARecurringDonation
  *     MAKE donate AMemberDonatesWithInsufficientFunds
- *     MAKE donate AMemberWhoDonatesForPrintedStatementsMakesARecurringDonationToo
  *     MAKE preferences ACompanyAgentSavesPreferencesWhereTheNodeAppIsOff
  *     MAKE preferences AMemberChangesPreferences
  *     MAKE preferences ANewMemberDoesThePreferencesStepWhereTheNodeAppIsOff
- *     MAKE preferences ANewMemberMustChooseBeforeSavingAndThenSeesThatChoice
- *     MAKE preferences AMemberDonatesTheCostOfPrintedStatements
- *     MAKE preferences AMemberGetsPrintedStatementsAtNoChargeWhichEndsTheDonationForThemButNotAnotherGift
- *     MAKE preferences AMemberGoesBackToElectronicStatementsWhichEndsTheDonationForPrintedOnes
- *     MAKE agreement AMemberSignsTheAgreementOnPHPsPage
- *     MAKE agreement ACompanyCorrectsItsAddressOnPHPsPage
  */
 function memberCompletesFormWithValues($id, $page, $values) {return t\completeForm($id, $page, $values);}
 
@@ -180,7 +174,6 @@ function memberCompletesFormWithValues($id, $page, $values) {return t\completeFo
  *     MAKE boxes AMemberTransactsAndBoxIdGetsRecorded
  *     MAKE newpassword AMemberChangesPassword
  *     MAKE newpassword AMemberResetsPassword
- *     MAKE newpassword AResetLinkSetsThePasswordOfItsOwnAccountOnly
  *     MAKE contact AMemberUpdatesContactInfo
  *     MAKE contact AMemberGivesABadPhone
  *     MAKE contact AMemberGivesABadEmail
@@ -212,8 +205,7 @@ function memberCompletesFormWithValues($id, $page, $values) {return t\completeFo
  *     MAKE signin AMemberClicksALinkToResetPassword
  *     MAKE signin AMemberTriesToResetAPasswordToAWeakOne
  *     MAKE fbo ASponsoredMemberChargesAMember
- *     MAKE signup AnEmailVerificationLinkSetsThePasswordOfItsOwnAccountOnly
- *     MAKE signup AMemberConfirmsSocialSecurityNumberWhereTheNodeAppIsOff
+ *     MAKE signup AMemberConfirmsSocialSecurityNumber
  *     MAKE signup ANewbieRegistersWithNoCase
  *     MAKE signup AMemberRegistersBadEmail
  *     MAKE signup AMemberRegistersBadName
@@ -285,7 +277,6 @@ function aMemberConfirmsFormwhichLogsOutWithValues($page, $values) {
  *     MAKE txs AdminReversesABankTransfer
  *     MAKE posts Setup
  *     MAKE coupons Setup
- *     MAKE printcard Setup
  *     MAKE nosignin Setup
  *     MAKE company Setup
  *     TEST company AMemberUpdatesCompanyInfo
@@ -294,7 +285,6 @@ function aMemberConfirmsFormwhichLogsOutWithValues($page, $values) {
  *     MAKE statement Setup
  *     MAKE joint Setup
  *     MAKE community Setup
- *     MAKE community AccountsComeAndGo
  *     MAKE queries Setup
  *     MAKE connect Setup
  *     MAKE ajax Setup
@@ -306,7 +296,7 @@ function aMemberConfirmsFormwhichLogsOutWithValues($page, $values) {
  *     TEST sponsor AFiscallySponsoredApplicantUpdatesItsSettings
  *     MAKE backing Setup
  *     TEST backing AMemberIncreasesBackingAmount
- *     TEST backing AMemberDecreasesBackingAmountThenRaisesIt
+ *     TEST backing AMemberDecreasesBackingAmount
  *     MAKE signout Setup
  *     MAKE invite Setup
  *     MAKE bank Setup
@@ -325,7 +315,6 @@ function aMemberConfirmsFormwhichLogsOutWithValues($page, $values) {
  *     MAKE boxes Setup
  *     MAKE newpassword Setup
  *     MAKE newpassword AMemberChangesPassword
- *     MAKE newpassword AResetLinkSetsThePasswordOfItsOwnAccountOnly
  *     MAKE signupco Setup
  *     TEST signupco ACompanySignsUp
  *     MAKE fsgrants Setup
@@ -338,6 +327,11 @@ function aMemberConfirmsFormwhichLogsOutWithValues($page, $values) {
  *     MAKE unsubscribe Setup
  *     MAKE ccpay Setup
  *     MAKE invest Setup
+ *     MAKE partnersignup Setup
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
+ *     MAKE partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
+ *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
  *     MAKE relations Setup
  *     MAKE signin Setup
  *     MAKE signin AMemberWithAnAccentedNameSignsInByFullNameTypedWithoutTheAccents
@@ -357,19 +351,12 @@ function aMemberConfirmsFormwhichLogsOutWithValues($page, $values) {
  *     TEST signup AMemberVerifiesIDWhereTheNodeAppIsOff
  *     TEST signup AMemberGivesContactInfoWhereTheNodeAppIsOff
  *     TEST signup AMemberVerifiesEmail
- *     TEST signup AMemberWithAVerifiedIdentityVerifiesEmailAsTheLastStep
- *     TEST signup AMemberCorrectsTheNameOrSSNTheIRSCouldNotMatchWhereTheNodeAppIsOff
  *     TEST signup ANewbieRegistersWithNoCase
  *     MAKE donate Setup
  *     MAKE message Setup
  *     MAKE preferences Setup
  *     TEST preferences ACompanyAgentSavesPreferencesWhereTheNodeAppIsOff
  *     TEST preferences AMemberChangesPreferences
- *     TEST preferences ANewMemberMustChooseBeforeSavingAndThenSeesThatChoice
- *     TEST preferences AMemberDonatesTheCostOfPrintedStatements
- *     TEST preferences AMemberGetsPrintedStatementsAtNoChargeWhichEndsTheDonationForThemButNotAnotherGift
- *     TEST preferences AMemberGoesBackToElectronicStatementsWhichEndsTheDonationForPrintedOnes
- *     MAKE agreement Setup
  *     MAKE pale Setup
  *     MAKE changeaccount Setup
  *     MAKE download Setup
@@ -387,7 +374,7 @@ function members($list) {return t\members($list);}
  *     TEST coupons AMemberRedeemsADollarAmountDiscountCoupon
  *     TEST queries AVisitorOpensALinkWithASavedSQLQuery
  *     TEST sponsor ASponseeDrawsCreditFromTheBank
- *     TEST backing AMemberDecreasesBackingAmountThenRaisesIt
+ *     TEST backing AMemberDecreasesBackingAmount
  *     TEST bank AMemberMovesCreditToTheBank
  *     TEST bank AMemberDrawsCreditFromTheBankWithZeroFloor
  *     TEST bank AMemberDrawsCreditFromTheBankWithAdequateFloor
@@ -447,7 +434,6 @@ function members($list) {return t\members($list);}
  *     TEST donate AMemberMakesARecurringDonation
  *     TEST donate AMemberMakesANewRecurringDonation
  *     TEST donate ACompanyMakesARecurringDonation
- *     TEST preferences AMemberDonatesTheCostOfPrintedStatements
  *     TEST pale AMemberMakesATransactionThatTriggersPayingALittleExtra
  */
 function weSayWithSubs($type, $index, $subs) {return t\weSayWithSubs($type, $index, $subs);}
@@ -461,8 +447,6 @@ function weSayWithSubs($type, $index, $subs) {return t\weSayWithSubs($type, $ind
  *     TEST coupons AMemberRedeemsADiscountCouponInDribsAndDrabs
  *     TEST coupons AMemberWithNothingRedeemsAZeroMinimumDiscountCoupon
  *     TEST coupons AMemberRedeemsADiscountCouponSponsoredByAThirdParty
- *     TEST printcard AMemberWithoutAPhotoIsSentToAddOne
- *     TEST printcard ACompanyManagerWithoutAPhotoIsToldToAddOne
  *     TEST company AMemberUpdatesCompanyInfo
  *     TEST joint AMemberAsksToJoinAnExistingAccount
  *     TEST joint AMemberAsksToJoinToSelf
@@ -489,12 +473,9 @@ function weSayWithSubs($type, $index, $subs) {return t\weSayWithSubs($type, $ind
  *     TEST cgpay AMemberClicksAPayButtonForAClosedAccount
  *     TEST signupco ACompanySignsUp
  *     TEST signupco ACompanyVerifiesEmailWhileSignedIn
- *     TEST signupco ACompanySetUpFirstGoesOnToItsManagersOwnStepsAfterItsLastStep
  *     TEST signupco ACompanySuppliesCompanyInformation
- *     TEST signupco AnActiveCompanySuppliesCrumbsChoices
+ *     TEST signupco ACompanySuppliesCrumbsChoices
  *     TEST signupco AnUnverifiedCompanyAgentCompletesACompanyAccount
- *     TEST signupco ACompanyVerifiesEmailAsItsLastStepWhileSignedOut
- *     TEST signupco ACompanyWhoseManagerIsNotApprovedVerifiesEmailAsItsLastStepWhileSignedOut
  *     TEST fsgrants ASponsoredPartnerMarksAReceivedGrantDocumented
  *     TEST fsgrants AnAdminMarksADocumentedGrantReceived
  *     TEST fsgrants AnAdminMarksAnUdocumentedGrantReceived
@@ -514,6 +495,8 @@ function weSayWithSubs($type, $index, $subs) {return t\weSayWithSubs($type, $ind
  *     TEST invest TheClubAddsAProposedInvestment
  *     TEST invest AMemberTriesToDecreaseStakeBelowZero
  *     TEST invest AClubAdministratorHandlesRequestsToCashOut
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
+ *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
  *     TEST relations AMemberTriesToAddARelationWithSelf
  *     TEST relations AMemberTriesToAddARelationAgain
  *     TEST signin AMemberTypesTheWrongPassword
@@ -542,7 +525,6 @@ function weSayWithSubs($type, $index, $subs) {return t\weSayWithSubs($type, $ind
  *     TEST signup AMemberGivesContactInfoWhereTheNodeAppIsOff
  *     TEST signup AMemberConnectsABankAccountWhereTheNodeAppIsOff
  *     TEST signup AMemberVerifiesEmail
- *     TEST signup AMemberWithAVerifiedIdentityVerifiesEmailAsTheLastStep
  *     TEST signup AMemberSetsBacking
  *     TEST signup AMemberSetsCalling
  *     TEST signup AMemberInvites
@@ -554,10 +536,6 @@ function weSayWithSubs($type, $index, $subs) {return t\weSayWithSubs($type, $ind
  *     TEST donate AMemberMakesANewRecurringDonationOfZero
  *     TEST donate AMemberDonatesWithInsufficientFunds
  *     TEST message AMemberSendsAMessageToAnotherMember
- *     TEST preferences ANewMemberMustChooseBeforeSavingAndThenSeesThatChoice
- *     TEST preferences AMemberGetsPrintedStatementsAtNoChargeWhichEndsTheDonationForThemButNotAnotherGift
- *     TEST preferences AMemberGoesBackToElectronicStatementsWhichEndsTheDonationForPrintedOnes
- *     TEST agreement ACompanyCorrectsItsAddressOnPHPsPage
  *     TEST stepup AMemberChoosesAPertransactionStepUp
  *     TEST stepup AMemberChoosesRecurringAndPertransactionDonations
  */
@@ -579,6 +557,10 @@ function weDoNotSay($type, $index) {return !weSay($type, $index);}
  *     TEST signupco ACompanySignsUp
  *     TEST ccpay ANonmemberConfirmsDonationIntent
  *     TEST ccpay AMemberDonatesToACcOkOrganization
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
+ *     TEST partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
+ *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
  *     TEST signin AMemberAsksForANewPasswordForUsername
  *     TEST signin AMemberAsksForANewPasswordForAccountID
  *     TEST signin AMemberAsksForANewPasswordForEmail
@@ -611,18 +593,19 @@ function weTellAdminWithSubs($topic, $subs) {return t\weTellAdmin($topic, $subs)
  *     TEST showqr ACardMemberDisplaysTheirQR
  *     TEST invest AMemberJoinsTheInvestmentClub
  *     TEST invest AMemberCompanyJoinsTheInvestmentClub
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
+ *     TEST partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
+ *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
  *     TEST signin AMemberClicksALinkToResetPassword
- *     TEST signup ANewbieVisitsTheIndividualSignupPageWhereTheNodeAppIsOff
+ *     TEST signup ANewbieVisitsTheIndividualSignupPage
  *     TEST signup AMemberVerifiesIDWhereTheNodeAppIsOff
  *     TEST signup AMemberConnectsABankAccountWhereTheNodeAppIsOff
  *     TEST signup AMemberVerifiesEmail
+ *     TEST signup AMemberClicksGetAVote
  *     TEST signup AMemberSetsBacking
  *     TEST signup AMemberSetsCalling
- *     TEST preferences AMemberFindsTheLinkToCloseTheAccountOnThePreferencesPage
- *     TEST preferences ANewMemberSeesNoLinkToCloseTheAccountDuringSetup
- *     TEST agreement TheNodeAppsAgreementStepLinksToTheText
- *     TEST agreement AMemberWhoAlreadyAgreedReadsTheAgreement
- *     TEST agreement AMemberWithNoEmailCheckLeftGoesToTheContactPage
+ *     TEST signup AMemberInvites
  *     TEST changeaccount ACommunityAdminClicksTheProfilePhoto
  *     TEST changeaccount ASuperadminClicksTheProfilePhoto
  */
@@ -651,7 +634,6 @@ function weShow($what, $show = TRUE) {return t\weShow($what, $show);}
  *     TEST coupons AMemberCompanyViewsCustomerStoreCredit
  *     TEST nosignin AMemberDonatesFromAnEmailLink
  *     TEST company AMemberVisitsTheCompanyInfoPage
- *     TEST company ACompanyThatNeverNudgesSeesThatOnItsInfoPage
  *     TEST investinterest AMemberExpressesInterest
  *     TEST investinterest ANonmemberExpressesInterest
  *     TEST joint AMemberAsksToCreateAJointAccountByClickingALinkOnTheDashboardPage
@@ -693,7 +675,6 @@ function weShow($what, $show = TRUE) {return t\weShow($what, $show);}
  *     TEST sponsor ASignedinIndividualMemberAppliesForFiscalSponsorship
  *     TEST sponsor ASignedinCompanyAppliesForFiscalSponsorship
  *     TEST sponsor AFiscallySponsoredApplicantUpdatesItsSettings
- *     TEST backing ASignedinMemberFollowsAnEmailedLinkToTheBackingPage
  *     TEST backing AMemberVisitsTheBackingPage
  *     TEST invite AMemberInvites
  *     TEST bank AMemberAsksToDoTwoTransfersOutInOneDay
@@ -744,6 +725,8 @@ function weShow($what, $show = TRUE) {return t\weShow($what, $show);}
  *     TEST invest TheInvestmentClubIssuesDividends
  *     TEST invest MembersRateAProposedLoan
  *     TEST invest TheClubMakesALoan
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
+ *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
  *     TEST relations MemberHasAnEmployeeConfirmed
  *     TEST relations MemberHasAnEmployeeUnconfirmed
  *     TEST relations MemberHasARelationWithAContractor
@@ -762,7 +745,6 @@ function weShow($what, $show = TRUE) {return t\weShow($what, $show);}
  *     TEST updatecard ADonorOpensACardupdateLink
  *     TEST txdetail AnAdminAsksToViewOrEditATransaction
  *     TEST txdetail AnAdminAsksToViewOrEditACommunityTransaction
- *     TEST txdetail AnAdminChangesTheDescriptionRuleFlagsAndTypeAndTheChangesAreShown
  *     TEST demographics ACompanyAgentRunsTheDemographicsQuery
  *     TEST scancard SomeoneScansACompanyAgentCard
  *     TEST fbo ANonmemberDonatesToASponsoredMemberByCheck
@@ -772,12 +754,10 @@ function weShow($what, $show = TRUE) {return t\weShow($what, $show);}
  *     TEST fbo ASponsoredOrganizationMovesCreditToTheBank
  *     TEST signupandpay ANonmemberClicksACGPayButton
  *     TEST accredit AMemberCompanyGivesACustomerCredit
- *     TEST signup AMemberCorrectsTheNameOrSSNTheIRSCouldNotMatchWhereTheNodeAppIsOff
  *     TEST donate AMemberDonates
  *     TEST donate AMemberMakesANewRecurringDonation
  *     TEST donate AMemberMakesANewRecurringDonationOfZero
  *     TEST preferences AMemberVisitsThePreferencesPage
- *     TEST preferences AMemberFindsTheLinkToCloseTheAccountOnThePreferencesPage
  *     TEST preferences ACompanyAgentVisitsThePreferencesPage
  *     TEST changeaccount AMemberClicksTheProfilePhoto
  *     TEST changeaccount ACommunityAdminChangesAccount
@@ -800,7 +780,6 @@ function weShowWith($title, $content = FALSE, $mustBePresent = TRUE) {return t\w
  *     TEST sponsor ANonmemberAppliesForFiscalSponsorship
  *     TEST showqr AnOnlineonlyMemberTriesToDisplayTheirQR
  *     TEST relations ItsComplicated
- *     TEST txdetail AnAdminChangesTheDescriptionRuleFlagsAndTypeAndTheChangesAreShown
  *     TEST fbo ANonmemberDonatesToCommonGood
  */
 function with($content) {return weShow($content);}
@@ -828,6 +807,7 @@ function with($content) {return weShow($content);}
  *     TEST invoice AMemberReceivesAnInvoiceWithAPositiveBalance
  *     TEST cgpay AMemberClicksAPayButtonWithVariableAmount
  *     TEST signupco ACompanyTriesToSignUpDirectly
+ *     TEST signupco ACompanySuppliesCrumbsChoices
  *     TEST fsgrants ASponsoredPartnerAddsAnExpectedGrant
  *     TEST showqr ACardMemberDisplaysTheirQR
  *     TEST unsubscribe SomeoneChangesTheAccountInTheirOwnUnsubscribeLink
@@ -839,6 +819,8 @@ function with($content) {return weShow($content);}
  *     TEST invest TheInvestmentClubIssuesDividends
  *     TEST invest MembersRateAProposedLoan
  *     TEST invest TheClubMakesALoan
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
+ *     TEST partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
  *     TEST relations MemberHasAnEmployer
  *     TEST relations MemberCompanyHasRelations
  *     TEST updatecard AnAdminLooksAtANonmemberWhoDoesNotDonateByCard
@@ -848,7 +830,6 @@ function with($content) {return weShow($content);}
  *     TEST fbo ASponsoredMemberPaysANonmember
  *     TEST fbo ASponsoredOrganizationMovesCreditToTheBank
  *     TEST preferences AMemberVisitsThePreferencesPage
- *     TEST preferences ANewMemberSeesNoLinkToCloseTheAccountDuringSetup
  *     TEST preferences ACompanyAgentVisitsThePreferencesPage
  *     TEST stepup AMemberChoosesAPertransactionStepUp
  */
@@ -936,7 +917,6 @@ function withoutOptions($options) {
  *     TEST fbo ASponsoredOrganizationMovesCreditToTheBank
  *     TEST accredit AMemberTriesToBuyCreditWithCredit
  *     MAKE donate Setup
- *     MAKE preferences AMemberDonatesTheCostOfPrintedStatements
  *     TEST pale AMemberMakesATransactionThatTriggersPayingALittleExtra
  *     TEST download Setup
  *     TEST dashboard Setup
@@ -959,7 +939,6 @@ function balances($list) {return t\balances($list);}
  *     MAKE coupons AMemberCompanyViewsCustomerStoreCredit
  *     MAKE nosignin AMemberDonatesFromAnEmailLink
  *     MAKE company AMemberVisitsTheCompanyInfoPage
- *     MAKE company ACompanyThatNeverNudgesSeesThatOnItsInfoPage
  *     MAKE investinterest AMemberExpressesInterest
  *     MAKE investinterest ANonmemberExpressesInterest
  *     MAKE joint AJoinedAccountSlaveMemberConnectsABankAccount
@@ -967,7 +946,6 @@ function balances($list) {return t\balances($list);}
  *     MAKE joint AJoinedAccountMemberLooksAtTransactionHistoryAndSummary
  *     MAKE joint AMemberWithAJoinedAccountViewsInvoices
  *     MAKE community CronCalculatesTheStatistics
- *     MAKE community ACommunityHasEnoughAccountsToShowStatisticsFor
  *     MAKE queries AMemberVisitsTheCommunityDataPage
  *     MAKE queries AnAdminVisitsTheCommunityDataPage
  *     MAKE connect AMemberConnectsABankAccountDuringSignup
@@ -986,8 +964,6 @@ function balances($list) {return t\balances($list);}
  *     MAKE showrecurs AMemberAttemptsToStopANonexistentRecurringTransaction
  *     MAKE showrecurs AMemberAttemptsToStopAnotherMembersRecurringTransaction
  *     MAKE showrecurs AMemberStopsAnAutopayment
- *     MAKE backing TheBackingPageIsOnTheNodeApp
- *     MAKE backing ASignedinMemberFollowsAnEmailedLinkToTheBackingPage
  *     MAKE backing AMemberVisitsTheBackingPage
  *     MAKE signout AMemberSignsOut
  *     MAKE signout AMemberTimesOutAndSignsOutAutomatically
@@ -1016,19 +992,12 @@ function balances($list) {return t\balances($list);}
  *     MAKE pagenotfound AMembersBrowserAsksForAMissingPicture
  *     MAKE pagenotfound AMembersIPhoneAsksForTheHomeScreenIcon
  *     MAKE pagenotfound AMembersIPhoneAsksForThePrecomposedHomeScreenIcon
- *     MAKE signupco TheCompanyFormIsOnTheNodeApp
- *     MAKE signupco AMemberOpensTheCompanyFormOnTheNodeApp
  *     MAKE signupco ACompanyTriesToSignUpDirectly
  *     MAKE signupco SomeoneWantsToOpenACompanyAccount
  *     MAKE signupco ACompanySignsUp
  *     MAKE signupco ACompanyVerifiesEmailWhileSignedIn
  *     MAKE signupco ACompanySetUpFirstGoesOnToItsManagersOwnStepsAfterItsLastStep
- *     MAKE signupco ACompanysInformationPageDuringSetupIsOnTheNodeApp
  *     MAKE signupco ACompanySuppliesCompanyInformation
- *     MAKE signupco TheCrumbsPageIsOnTheNodeApp
- *     MAKE signupco AnUnverifiedCompanyAgentCompletesACompanyAccount
- *     MAKE signupco ACompanyVerifiesEmailAsItsLastStepWhileSignedOut
- *     MAKE signupco ACompanyWhoseManagerIsNotApprovedVerifiesEmailAsItsLastStepWhileSignedOut
  *     MAKE contact AMemberVisitsTheContactInfoPage
  *     MAKE invest AMemberJoinsTheInvestmentClub
  *     MAKE invest AMemberCompanyJoinsTheInvestmentClub
@@ -1042,6 +1011,10 @@ function balances($list) {return t\balances($list);}
  *     MAKE invest TheInvestmentClubIssuesDividends
  *     MAKE invest MembersRateAProposedLoan
  *     MAKE invest TheClubMakesALoan
+ *     MAKE partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
+ *     MAKE partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
+ *     MAKE partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
+ *     MAKE partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
  *     MAKE relations MemberHasAnEmployeeConfirmed
  *     MAKE relations MemberHasAnEmployeeUnconfirmed
  *     MAKE relations MemberHasARelationWithAContractor
@@ -1064,33 +1037,17 @@ function balances($list) {return t\balances($list);}
  *     MAKE signupandpay ANonmemberClicksACGPayButton
  *     MAKE accredit AMemberCompanyGivesACustomerCredit
  *     MAKE signup ANewbieVisitsTheIndividualSignupPage
- *     MAKE signup ANewbieFollowsAnInvitationLink
- *     MAKE signup ANewbieFollowsALinkThatFillsInTheSignupForm
- *     MAKE signup ANewbieVisitsTheIndividualSignupPageWhereTheNodeAppIsOff
  *     MAKE signup AMembersIdentityPageIsOnTheNodeApp
  *     MAKE signup AMembersPhotoPageIsOnTheNodeApp
  *     MAKE signup AMemberDonates
  *     MAKE signup AMemberVerifiesEmail
  *     MAKE signup AMemberClicksGetAVote
- *     MAKE signup AMembersSSNPageIsOnTheNodeApp
- *     MAKE signup AMemberCorrectsTheNameOrSSNTheIRSCouldNotMatchWhereTheNodeAppIsOff
  *     MAKE donate AMemberDonates
  *     MAKE donate AMemberMakesANewRecurringDonation
  *     MAKE donate AMemberMakesANewRecurringDonationOfZero
  *     MAKE preferences AMemberVisitsThePreferencesPageWhereTheNodeAppHasIt
  *     MAKE preferences AMemberVisitsThePreferencesPage
- *     MAKE preferences AMemberFindsTheLinkToCloseTheAccountOnThePreferencesPage
- *     MAKE preferences AMemberClosesTheAccountOnTheNodeApp
- *     MAKE preferences ANewMemberSeesNoLinkToCloseTheAccountDuringSetup
  *     MAKE preferences ACompanyAgentVisitsThePreferencesPage
- *     MAKE preferences ANewMemberMustChooseBeforeSavingAndThenSeesThatChoice
- *     MAKE preferences AMemberDonatesTheCostOfPrintedStatements
- *     MAKE preferences AMemberGetsPrintedStatementsAtNoChargeWhichEndsTheDonationForThemButNotAnotherGift
- *     MAKE agreement TheAgreementStepIsOnTheNodeApp
- *     MAKE agreement TheNodeAppsAgreementStepLinksToTheText
- *     MAKE agreement AMemberWhoAlreadyAgreedReadsTheAgreement
- *     MAKE agreement TheEmailCheckStepIsOnTheNodeApp
- *     MAKE agreement AMemberWithNoEmailCheckLeftGoesToTheContactPage
  *     MAKE changeaccount AMemberClicksTheProfilePhoto
  *     MAKE changeaccount ACompanyAgentClicksTheProfilePhoto
  *     MAKE changeaccount AMemberChangesAccount
@@ -1125,9 +1082,10 @@ function memberVisitsPage($id, $page) {return t\memberVisitsPage($id, $page);}
  *     MAKE newpassword Setup
  *     MAKE signupco Setup
  *     MAKE signupco ACompanySignsUp
- *     MAKE signupco ACompanyVerifiesEmailAsItsLastStepWhileSignedOut
- *     MAKE signupco ACompanyWhoseManagerIsNotApprovedVerifiesEmailAsItsLastStepWhileSignedOut
  *     MAKE unsubscribe Setup
+ *     MAKE partnersignup Setup
+ *     MAKE partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
+ *     MAKE partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
  *     MAKE signin Setup
  *     TEST signin TheAdministratorTypesTheWrongPassword
  *     TEST signin AMemberWithAnOlderKindOfHashTypesTheWrongPassword
@@ -1142,9 +1100,7 @@ function memberVisitsPage($id, $page) {return t\memberVisitsPage($id, $page);}
  *     MAKE signupandpay Setup
  *     MAKE signup AMemberSignsUp
  *     MAKE signup AMemberWithAnAccentedNameSignsUp
- *     MAKE signup AnEmailVerificationLinkSetsThePasswordOfItsOwnAccountOnly
  *     MAKE signup AMemberVerifiesEmail
- *     MAKE signup AMemberWithAVerifiedIdentityVerifiesEmailAsTheLastStep
  */
 function memberIsLoggedOut() {
   global $testOnly, $mya;
@@ -1218,7 +1174,7 @@ function withDone($steps) {
 /**
  * member (ARG) has done step (ARG)
  *
- * in: MAKE signup AnAccountBegunAsAPartnerSignupSkipsThePartnerStepsWhichAreGone
+ * in: MAKE partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
  */
 function memberHasDoneStep($uid, $step) {return t\doneStep($uid, $step);}
 
@@ -1249,13 +1205,8 @@ function memberHasPermission($uid, $permission) {
  *
  * in: MAKE signupco ACompanyVerifiesEmailWhileSignedIn
  *     MAKE signupco ACompanySetUpFirstGoesOnToItsManagersOwnStepsAfterItsLastStep
- *     MAKE signupco AnUnverifiedCompanyAgentCompletesACompanyAccount
- *     MAKE signupco ACompanyVerifiesEmailAsItsLastStepWhileSignedOut
- *     MAKE signupco ACompanyWhoseManagerIsNotApprovedVerifiesEmailAsItsLastStepWhileSignedOut
  *     TEST signup AMemberSignsUp
- *     MAKE signup AnEmailVerificationLinkSetsThePasswordOfItsOwnAccountOnly
  *     MAKE signup AMemberVerifiesEmail
- *     MAKE signup AMemberWithAVerifiedIdentityVerifiesEmailAsTheLastStep
  */
 function memberOnetimePasswordIs($id, $pass) {
   global $testOnly;
@@ -1351,9 +1302,6 @@ function agentCardCodeIs($id, $cardCode2) {
  *
  * in: MAKE joint AJoinedAccountMemberLooksAtTransactionHistoryAndSummary
  *     MAKE community CronCalculatesTheStatistics
- *     MAKE community AReversedPaymentCountsAsNothing
- *     MAKE community AccountsComeAndGo
- *     MAKE community ACommunityHasEnoughAccountsToShowStatisticsFor
  *     MAKE undo AnAdministratorReversesABankTransferInBeforeItGoesToTheBank
  *     MAKE fbo FiscalSponsorshipFeesAreNotAdjusted
  *     MAKE fbo FiscalSponsorshipFeesAreAdjusted
@@ -1365,7 +1313,7 @@ function cronRuns($op) {return t\cronRuns($op);}
 /**
  * statistics get set (ARG)
  *
- * in: 
+ * in: MAKE community CronCalculatesTheStatistics
  */
 function statisticsGetSet($time) {
   global $testOnly; if ($testOnly) return FALSE;
@@ -1380,7 +1328,6 @@ function statisticsGetSet($time) {
  *     MAKE coupons AMemberCompanyCreatesAGiftCoupon
  *     BOTH coupons AMemberRedeemsAGiftCoupon
  *     MAKE coupons AMemberWithNothingRedeemsAZeroMinimumDiscountCoupon
- *     MAKE company ACompanyThatNeverNudgesSeesThatOnItsInfoPage
  *     MAKE company AManagerTurnsOffTips
  *     MAKE statement Setup
  *     TEST joint AMemberRequestsAJointAccountFromTheRelationsPage
@@ -1390,14 +1337,12 @@ function statisticsGetSet($time) {
  *     BOTH joint AJoinedAccountMemberUnjoinsTheAccount
  *     MAKE joint AMemberRequestsTwoJoinsAtOnce
  *     MAKE joint AMemberWithAJoinedAccountViewsInvoices
- *     MAKE community AccountsComeAndGo
  *     BOTH connect AMemberRemovesABankConnection
  *     BOTH connect AMemberWithNoBankSeesALeftoverTargetBalanceAndClearsIt
  *     MAKE showrecurs ANonadminLooksAtTheirRecurringPayments
  *     MAKE sponsor Setup
  *     MAKE sponsor ASignedinCompanyAppliesForFiscalSponsorship
- *     MAKE backing ASignedinMemberFollowsAnEmailedLinkToTheBackingPage
- *     MAKE backing AMemberDecreasesBackingAmountThenRaisesIt
+ *     MAKE backing AMemberDecreasesBackingAmount
  *     MAKE bank ASlaveMemberRequestsATransfer
  *     MAKE invoice AMemberReceivesAnInvoiceWithNoConnectedBankAccount
  *     MAKE invoice AFiscallySponsoredPartnerReceivesAnInvoice
@@ -1411,10 +1356,8 @@ function statisticsGetSet($time) {
  *     BOTH signupco ACompanyVerifiesEmailWhileSignedIn
  *     BOTH signupco ACompanySetUpFirstGoesOnToItsManagersOwnStepsAfterItsLastStep
  *     BOTH signupco ACompanySuppliesCompanyInformation
- *     BOTH signupco AnActiveCompanySuppliesCrumbsChoices
+ *     BOTH signupco ACompanySuppliesCrumbsChoices
  *     MAKE signupco AnUnverifiedCompanyAgentCompletesACompanyAccount
- *     BOTH signupco ACompanyVerifiesEmailAsItsLastStepWhileSignedOut
- *     MAKE signupco ACompanyWhoseManagerIsNotApprovedVerifiesEmailAsItsLastStepWhileSignedOut
  *     MAKE tx AMemberConfirmsRequestToPayAFiscallySponsoredPartner
  *     MAKE tx AMemberPaysBackedByAnInactiveCreditLine
  *     TEST unsubscribe SomeoneChangesTheAccountInTheFormOfTheirOwnUnsubscribeLink
@@ -1424,6 +1367,9 @@ function statisticsGetSet($time) {
  *     MAKE ccpay ANonmemberConfirmsAPaymentToACcOkOrganizationByCreditCard
  *     MAKE ccpay AMemberDonatesToACcOkOrganization
  *     MAKE invest Setup
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
+ *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
  *     MAKE signin AMemberWhoseShortNameDroppedItsAccentedLettersSignsInByFullName
  *     MAKE signin TheAdministratorTypesTheWrongPassword
  *     MAKE fbo ANonmemberDonatesToASponsoredMemberByCheck
@@ -1435,11 +1381,6 @@ function statisticsGetSet($time) {
  *     MAKE signup Setup
  *     TEST signup AMemberSignsUp
  *     TEST signup AMemberConnectsABankAccountWhereTheNodeAppIsOff
- *     MAKE signup AMemberWithAVerifiedIdentityVerifiesEmailAsTheLastStep
- *     MAKE signup AMemberCorrectsTheNameOrSSNTheIRSCouldNotMatchWhereTheNodeAppIsOff
- *     MAKE preferences ANewMemberMustChooseBeforeSavingAndThenSeesThatChoice
- *     TEST agreement AMemberSignsTheAgreementOnPHPsPage
- *     TEST agreement ACompanyCorrectsItsAddressOnPHPsPage
  *     MAKE download AMemberDownloadsTransactionsForThePastYearAsCSV
  *     MAKE download AMemberDownloadsTransactionsForThePastYearAsQBO
  *     MAKE download AMemberDownloadsTransactionsForThePastYearAsCombo
@@ -1451,13 +1392,13 @@ function membersHave($list) {return t\membersHave($list);}
  * we redirect to (ARG)
  *
  * in: TEST posts SomeoneSubmitsAnOfferOnceTwice
- *     TEST printcard AMemberWithoutAPhotoIsSentToAddOne
  *     TEST joint AMemberAsksToJoinAnExistingAccount
  *     TEST joint AJoinedAccountMemberLooksAtTransactionHistoryAndSummary
  *     TEST signout AMemberSignsOut
  *     TEST signout AMemberTimesOutAndSignsOutAutomatically
  *     TEST bank AMemberDrawsCreditFromTheBankThenCancels
  *     TEST signupco ACompanyVerifiesEmailWhileSignedIn
+ *     TEST signupco ACompanySuppliesCrumbsChoices
  *     TEST signupco AnUnverifiedCompanyAgentCompletesACompanyAccount
  *     TEST unsubscribe AMemberFollowsThroughOnUnsubscribing
  *     TEST unsubscribe SomeoneChangesTheAccountInTheFormOfTheirOwnUnsubscribeLink
@@ -1468,12 +1409,10 @@ function membersHave($list) {return t\membersHave($list);}
  *     TEST mfa AMemberTrustsThisBrowser
  *     TEST mfa ABrowserWeDidNotGiveAKeyToIsAskedForThePasscode
  *     TEST scancard SomeoneScansAMemberCard
- *     TEST signup AMemberSignsUp
  *     TEST signup AMemberVerifiesEmail
  *     TEST signup AMemberChoosesProxies
- *     TEST signup AMemberConfirmsSocialSecurityNumberWhereTheNodeAppIsOff
+ *     TEST signup AMemberConfirmsSocialSecurityNumber
  *     TEST preferences AMemberVisitsThePreferencesPageWhereTheNodeAppHasIt
- *     TEST preferences AMemberClosesTheAccountOnTheNodeApp
  *     TEST preferences ANewMemberDoesThePreferencesStepWhereTheNodeAppIsOff
  *     TEST changeaccount AMemberChangesAccount
  *     TEST dashboard AMemberClicksTheDashboardTab
@@ -1611,7 +1550,7 @@ function memberIsLoggedIn($id) {return t\isSignedIn($id);}
  * in: MAKE boxes AMemberSignsInForTheFirstTimeOnADevice
  *     MAKE boxes AMemberSignsInAgain
  *     MAKE newpassword AMemberResetsPassword
- *     MAKE newpassword AResetLinkSetsThePasswordOfItsOwnAccountOnly
+ *     MAKE partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
  *     MAKE signin AMemberAsksForANewPasswordForUsername
  *     MAKE signin AMemberAsksForANewPasswordForAccountID
  *     MAKE signin AMemberAsksForANewPasswordForEmail
@@ -1797,9 +1736,6 @@ function weShowUnchecked($what) {return weShowChecked($what, FALSE);}
  *
  * in: TEST preferences AMemberVisitsThePreferencesPage
  *     TEST preferences ACompanyAgentVisitsThePreferencesPage
- *     TEST preferences ANewMemberMustChooseBeforeSavingAndThenSeesThatChoice
- *     TEST preferences AMemberDonatesTheCostOfPrintedStatements
- *     TEST preferences AMemberGetsPrintedStatementsAtNoChargeWhichEndsTheDonationForThemButNotAnotherGift
  */
 function radioIs($k, $v) {
   global $testOnly; if (!$testOnly) return FALSE;
@@ -1879,7 +1815,10 @@ function weTellCO($arg1, $arg2) {
 /**
  * someone posts to page (ARG) with: (ARG)
  *
- * in: 
+ * in: MAKE partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
+ *     MAKE partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
+ *     MAKE partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
+ *     MAKE partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
  */
 function someonePostsToPageWith($page, $args) {return t\postToPage($page, $args);}
 
@@ -1939,7 +1878,6 @@ function weScripWithSubs($script, $args = []) {
  *     TEST coupons AMemberRedeemsADollarAmountDiscountCoupon
  *     MAKE coupons AMemberRedeemsADiscountCouponSponsoredByAThirdParty
  *     MAKE coupons AMemberCompanyViewsCustomerStoreCredit
- *     MAKE printcard Setup
  *     MAKE company Setup
  *     MAKE statement Setup
  *     TEST joint AMemberAsksToJoinAnExistingAccount
@@ -1950,9 +1888,6 @@ function weScripWithSubs($script, $args = []) {
  *     BOTH joint AMemberWithAJoinedAccountViewsInvoices
  *     MAKE community Setup
  *     TEST community CronCalculatesTheStatistics
- *     BOTH community AReversedPaymentCountsAsNothing
- *     BOTH community AccountsComeAndGo
- *     TEST community ACommunityHasEnoughAccountsToShowStatisticsFor
  *     MAKE queries Setup
  *     MAKE queries AMemberRunsAQueryAboutCompanyVolumeChange
  *     MAKE showrecurs Setup
@@ -2078,6 +2013,9 @@ function weScripWithSubs($script, $args = []) {
  *     BOTH invest TheInvestmentClubIssuesDividends
  *     BOTH invest MembersRateAProposedLoan
  *     BOTH invest TheClubMakesALoan
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
+ *     TEST partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
+ *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
  *     MAKE relations MemberHasAnEmployeeConfirmed
  *     MAKE relations MemberHasAnEmployeeUnconfirmed
  *     MAKE relations MemberHasARelationWithAContractor
@@ -2097,10 +2035,7 @@ function weScripWithSubs($script, $args = []) {
  *     BOTH txdetail AnAdminSetsALoanCategory
  *     BOTH txdetail AnAdminChangesFromLoanCategoryToADifferentCategory
  *     BOTH txdetail AnAdminChangesATransactionAmountAndDate
- *     MAKE txdetail AnAdminChangesOnlyTheCategory
- *     MAKE txdetail AnAdminChangesTheDescriptionRuleFlagsAndTypeAndTheChangesAreShown
  *     TEST txdetail AnAdminChangesABankTransactionAmountAndDate
- *     BOTH txdetail AnAdminChangesTheAmountOfAPaymentFromANonmember
  *     MAKE demographics Setup
  *     MAKE scancard Setup
  *     MAKE fbo Setup
@@ -2132,13 +2067,8 @@ function weScripWithSubs($script, $args = []) {
  *     BOTH donate AMemberMakesANewRecurringDonationOfZero
  *     TEST donate ACompanyMakesARecurringDonation
  *     TEST donate AMemberDonatesWithInsufficientFunds
- *     BOTH donate AMemberWhoDonatesForPrintedStatementsMakesARecurringDonationToo
  *     MAKE preferences Setup
  *     MAKE preferences AMemberChangesPreferences
- *     TEST preferences AMemberDonatesTheCostOfPrintedStatements
- *     BOTH preferences AMemberGetsPrintedStatementsAtNoChargeWhichEndsTheDonationForThemButNotAnotherGift
- *     BOTH preferences AMemberGoesBackToElectronicStatementsWhichEndsTheDonationForPrintedOnes
- *     MAKE agreement Setup
  *     BOTH pale AMemberMakesATransactionThatTriggersPayingALittleExtra
  *     MAKE changeaccount Setup
  *     MAKE download Setup
@@ -2146,7 +2076,6 @@ function weScripWithSubs($script, $args = []) {
  *     BOTH stepup AMembersRulesComeIntoPlay
  *     BOTH stepup ASurtxAmountRoundsToZero
  *     BOTH stepup CommonGoodGetsAStepupDonation
- *     BOTH stepup StepUpsLeaveTheDonationForPrintedStatementsAlone
  *     MAKE dashboard Setup
  *     MAKE dashboard AMemberClicksTheDashboardTabWithRoundups
  */
@@ -2248,8 +2177,7 @@ function memberIsUnconfirmed($id) {
 /**
  * count (ARG) is (ARG)
  *
- * in: TEST community ACommunityHasEnoughAccountsToShowStatisticsFor
- *     TEST bank Setup
+ * in: TEST bank Setup
  *     TEST bank AMemberDrawsCreditFromTheBankThenCancels
  *     TEST undo AMemberTriesToReverseANonexistentTransaction
  *     TEST boxes Setup
@@ -2268,8 +2196,6 @@ function memberIsUnconfirmed($id) {
  *     TEST fbo AMemberPaysASponsoredOrganization
  *     TEST accredit AMemberTriesToBuyCreditWithCredit
  *     TEST donate AMemberMakesANewRecurringDonationOfZero
- *     TEST preferences AMemberDonatesTheCostOfPrintedStatements
- *     TEST preferences AMemberGetsPrintedStatementsAtNoChargeWhichEndsTheDonationForThemButNotAnotherGift
  *     TEST stepup ASurtxAmountRoundsToZero
  */
 function countIs($what, $count) {return t\count($what, $count);}
@@ -2324,8 +2250,7 @@ function nextRandomPasswordIs($code) {global $nextPass; return $nextPass = $code
 /**
  * member (ARG) password is set to (ARG)
  *
- * in: TEST newpassword AResetLinkSetsThePasswordOfItsOwnAccountOnly
- *     TEST signup AnEmailVerificationLinkSetsThePasswordOfItsOwnAccountOnly
+ * in: 
  */
 function memberPasswordIsSetTo($id, $pass) {
   global $testOnly; if (!$testOnly) return FALSE;
@@ -2347,9 +2272,12 @@ function stepsLeft($left) {global $mya; return memberStepsLeft($mya->id, $left);
  *     TEST signupco ACompanyVerifiesEmailWhileSignedIn
  *     TEST signupco ACompanySetUpFirstGoesOnToItsManagersOwnStepsAfterItsLastStep
  *     TEST signupco ACompanySuppliesCompanyInformation
+ *     TEST signupco ACompanySuppliesCrumbsChoices
  *     TEST signupco AnUnverifiedCompanyAgentCompletesACompanyAccount
- *     TEST signupco ACompanyVerifiesEmailAsItsLastStepWhileSignedOut
- *     TEST signupco ACompanyWhoseManagerIsNotApprovedVerifiesEmailAsItsLastStepWhileSignedOut
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndOptsOutOfCommonGood
+ *     TEST partnersignup ANewbieVisitsTheRegistrationPageSentByAPartnerAndChoosesCommonGood
+ *     TEST partnersignup AMemberVisitsTheRegistrationPageSentByAPartner
+ *     TEST partnersignup ACompanyVisitsTheRegistrationPageSentByAPartner
  *     TEST signup AMemberSignsUp
  *     TEST signup AMemberVerifiesIDWhereTheNodeAppIsOff
  *     TEST signup AMembersPhotoPageIsOnTheNodeApp
@@ -2362,12 +2290,8 @@ function stepsLeft($left) {global $mya; return memberStepsLeft($mya->id, $left);
  *     TEST signup AMemberSetsCalling
  *     TEST signup AMemberInvites
  *     TEST signup AMemberChoosesProxies
- *     BOTH signup AnAccountBegunAsAPartnerSignupSkipsThePartnerStepsWhichAreGone
- *     MAKE signup AMembersSSNPageIsOnTheNodeApp
- *     MAKE signup AMemberConfirmsSocialSecurityNumberWhereTheNodeAppIsOff
- *     MAKE signup AMemberCorrectsTheNameOrSSNTheIRSCouldNotMatchWhereTheNodeAppIsOff
+ *     MAKE signup AMemberConfirmsSocialSecurityNumber
  *     TEST preferences ANewMemberDoesThePreferencesStepWhereTheNodeAppIsOff
- *     TEST agreement AMemberSignsTheAgreementOnPHPsPage
  */
 function memberStepsLeft($id, $left0) { return t\stepsLeft($id, $left0); }
 
@@ -2380,11 +2304,9 @@ function memberStepsLeft($id, $left0) { return t\stepsLeft($id, $left0); }
  *     MAKE connect AMemberWithNoBankAndNoTargetSeesNoTarget
  *     MAKE signupco ACompanyVerifiesEmailWhileSignedIn
  *     MAKE signupco ACompanySetUpFirstGoesOnToItsManagersOwnStepsAfterItsLastStep
- *     MAKE signupco ACompanysInformationPageDuringSetupIsOnTheNodeApp
  *     MAKE signupco ACompanySuppliesCompanyInformation
+ *     MAKE signupco ACompanySuppliesCrumbsChoices
  *     MAKE signupco AnUnverifiedCompanyAgentCompletesACompanyAccount
- *     MAKE signupco ACompanyVerifiesEmailAsItsLastStepWhileSignedOut
- *     MAKE signupco ACompanyWhoseManagerIsNotApprovedVerifiesEmailAsItsLastStepWhileSignedOut
  *     MAKE showqr ACardMemberDisplaysTheirQR
  *     MAKE invest Setup
  *     MAKE demographics Setup
@@ -2394,20 +2316,13 @@ function memberStepsLeft($id, $left0) { return t\stepsLeft($id, $left0); }
  *     MAKE signup AMemberGivesContactInfoWhereTheNodeAppIsOff
  *     MAKE signup AMemberDonates
  *     MAKE signup AMemberConnectsABankAccountWhereTheNodeAppIsOff
- *     MAKE signup AnEmailVerificationLinkSetsThePasswordOfItsOwnAccountOnly
  *     MAKE signup AMemberVerifiesEmail
- *     MAKE signup AMemberWithAVerifiedIdentityVerifiesEmailAsTheLastStep
  *     MAKE signup AMemberClicksGetAVote
  *     MAKE signup AMemberSetsBacking
  *     MAKE signup AMemberSetsCalling
  *     MAKE signup AMemberInvites
  *     MAKE signup AMemberChoosesProxies
- *     MAKE signup AnAccountBegunAsAPartnerSignupSkipsThePartnerStepsWhichAreGone
- *     MAKE preferences ANewMemberSeesNoLinkToCloseTheAccountDuringSetup
- *     MAKE preferences ACompanyAgentVisitsThePreferencesPage
  *     MAKE preferences ANewMemberDoesThePreferencesStepWhereTheNodeAppIsOff
- *     MAKE preferences ANewMemberMustChooseBeforeSavingAndThenSeesThatChoice
- *     MAKE agreement Setup
  */
 function memberHasStepsDone($id, $task, $steps) {return t\hasStepsDone($id, $task, $steps);}
 
@@ -2424,24 +2339,12 @@ function stepDone($step) {global $mya; return t\doneStep($mya->id, $step);}
 /**
  * we redirect offsite to (ARG)
  *
- * in: TEST joint AMemberAsksToCreateAJointAccountWithSomeoneNew
- *     TEST backing TheBackingPageIsOnTheNodeApp
- *     TEST signupco TheCompanyFormIsOnTheNodeApp
- *     TEST signupco AMemberOpensTheCompanyFormOnTheNodeApp
+ * in: TEST signupco ACompanySignsUp
  *     TEST signupco ACompanySetUpFirstGoesOnToItsManagersOwnStepsAfterItsLastStep
- *     TEST signupco ACompanysInformationPageDuringSetupIsOnTheNodeApp
- *     TEST signupco TheCrumbsPageIsOnTheNodeApp
- *     TEST signup ANewbieVisitsTheIndividualSignupPage
- *     TEST signup ANewbieFollowsAnInvitationLink
- *     TEST signup ANewbieFollowsALinkThatFillsInTheSignupForm
+ *     TEST signup AMemberSignsUp
  *     TEST signup AMembersIdentityPageIsOnTheNodeApp
  *     TEST signup AMembersPhotoPageIsOnTheNodeApp
  *     TEST signup AMemberDonates
- *     TEST signup AMemberClicksGetAVote
- *     TEST signup AMemberInvites
- *     TEST signup AMembersSSNPageIsOnTheNodeApp
- *     TEST agreement TheAgreementStepIsOnTheNodeApp
- *     TEST agreement TheEmailCheckStepIsOnTheNodeApp
  *     TEST changeaccount AMemberChangesAccountToGoToADifferentPage
  */
 function weRedirectOffsiteTo($content) {
@@ -2469,10 +2372,6 @@ function companyFlags($flags) {return t\companyFlags($flags);}
  *     MAKE posts SomeoneRepliesToAnOffer
  *     MAKE posts SomeoneEntersPersonalDataAfterReplyingToAnOffer
  *     MAKE posts SomeoneVisitsACommunitysPostsPage
- *     MAKE community SomeoneNotSignedInAsksForACommunitysChart
- *     MAKE community SomeoneLooksAtAChart
- *     MAKE community SomeoneAsksForAChartThatDoesNotExist
- *     MAKE community AHelpPageIncludesAChart
  *     MAKE unsubscribe AMemberClicksAnUnsubscribeLink
  *     MAKE unsubscribe SomeoneChangesTheAccountInTheirOwnUnsubscribeLink
  *     MAKE updatecard ADonorOpensACardupdateLink
@@ -2561,7 +2460,6 @@ function memberHasStepupRules($id, $count) {
  *
  * in: MAKE stepup AMemberChoosesAPertransactionStepUp
  *     MAKE stepup AMemberChoosesRecurringAndPertransactionDonations
- *     MAKE stepup StepUpsLeaveTheDonationForPrintedStatementsAlone
  */
 function memberStepsUpWith($id, $rows) {
   global $testOnly; if ($testOnly) return FALSE;
@@ -2734,9 +2632,7 @@ function memberAjaxWith($id, $op, $ray) {
 /**
  * member (ARG) visits (ARG)
  *
- * in: MAKE printcard AMemberWithoutAPhotoIsSentToAddOne
- *     MAKE printcard ACompanyManagerWithoutAPhotoIsToldToAddOne
- *     MAKE joint AMemberAsksToCreateAJointAccountByClickingALinkOnTheDashboardPage
+ * in: MAKE joint AMemberAsksToCreateAJointAccountByClickingALinkOnTheDashboardPage
  *     MAKE joint AMemberWithAJoinedAccountViewsInvoices
  *     MAKE sponsor ANonmemberAppliesForFiscalSponsorship
  *     MAKE sponsor ASignedinIndividualMemberAppliesForFiscalSponsorship
@@ -2772,7 +2668,6 @@ function memberAjaxWith($id, $op, $ray) {
  *     MAKE ccpay ANonmemberClicksALinkToPayACcOkOrganizationByStripe
  *     MAKE txdetail AnAdminAsksToViewOrEditATransaction
  *     MAKE txdetail AnAdminAsksToViewOrEditACommunityTransaction
- *     MAKE txdetail AnAdminChangesTheDescriptionRuleFlagsAndTypeAndTheChangesAreShown
  *     MAKE fbo ANonmemberDonatesToASponsoredMemberByCheck
  *     MAKE fbo ANonmemberDonatesToCommonGood
  *     MAKE fbo ASponsoredMemberPaysANonmember
@@ -2837,7 +2732,6 @@ function nextCaptchaIs($ca) {
  *
  * in: MAKE joint AMemberAsksToJoinAnExistingAccount
  *     MAKE joint AMemberAsksToJoinToSelf
- *     MAKE joint AMemberAsksToCreateAJointAccountWithSomeoneNew
  *     MAKE sponsor ANonmemberAppliesForFiscalSponsorship
  *     MAKE sponsor ASignedinIndividualMemberAppliesForFiscalSponsorship
  *     MAKE sponsor ASignedinCompanyAppliesForFiscalSponsorship
@@ -2852,10 +2746,7 @@ function nextCaptchaIs($ca) {
  *     MAKE txdetail AnAdminSetsALoanCategory
  *     MAKE txdetail AnAdminChangesFromLoanCategoryToADifferentCategory
  *     MAKE txdetail AnAdminChangesATransactionAmountAndDate
- *     MAKE txdetail AnAdminChangesOnlyTheCategory
- *     MAKE txdetail AnAdminChangesTheDescriptionRuleFlagsAndTypeAndTheChangesAreShown
  *     MAKE txdetail AnAdminChangesABankTransactionAmountAndDate
- *     MAKE txdetail AnAdminChangesTheAmountOfAPaymentFromANonmember
  *     MAKE txdetail AnAdminChangesADepositedBankTransactionAmount
  *     MAKE fbo ANonmemberDonatesToASponsoredMemberByCheck
  *     MAKE fbo ANonmemberDonatesToASponsoredMemberByDirectACH
@@ -3055,10 +2946,7 @@ function weShowJSONRay($ray) {
  * in: MAKE txdetail AnAdminSetsALoanCategory
  *     MAKE txdetail AnAdminChangesFromLoanCategoryToADifferentCategory
  *     MAKE txdetail AnAdminChangesATransactionAmountAndDate
- *     MAKE txdetail AnAdminChangesOnlyTheCategory
- *     MAKE txdetail AnAdminChangesTheDescriptionRuleFlagsAndTypeAndTheChangesAreShown
  *     MAKE txdetail AnAdminChangesABankTransactionAmountAndDate
- *     MAKE txdetail AnAdminChangesTheAmountOfAPaymentFromANonmember
  *     MAKE txdetail AnAdminChangesADepositedBankTransactionAmount
  */
 function varIsRay($var, $ray) {
@@ -3106,53 +2994,19 @@ function floodControlIsOn() {return t\floodOn();}
 /**
  * the node app is off
  *
- * in: MAKE printcard AMemberWithoutAPhotoIsSentToAddOne
- *     MAKE printcard ACompanyManagerWithoutAPhotoIsToldToAddOne
- *     MAKE company Setup
- *     MAKE joint AJoinedAccountSlaveMemberConnectsABankAccount
+ * in: MAKE joint AJoinedAccountSlaveMemberConnectsABankAccount
  *     MAKE joint AJoinedAccountSlaveMemberRequestsANewMinimum
  *     MAKE connect Setup
- *     MAKE backing AMemberVisitsTheBackingPage
- *     MAKE backing AMemberIncreasesBackingAmount
- *     MAKE backing AMemberDecreasesBackingAmountThenRaisesIt
- *     MAKE signupco ACompanyTriesToSignUpDirectly
- *     MAKE signupco AVisitorDescribesACompanyBeforeOpeningAPersonalAccount
- *     MAKE signupco SomeoneWantsToOpenACompanyAccount
- *     MAKE signupco ACompanySignsUp
- *     MAKE signupco ACompanySuppliesCompanyInformation
- *     MAKE signupco AnActiveCompanySuppliesCrumbsChoices
  *     MAKE contact Setup
- *     MAKE signup ANewbieVisitsTheIndividualSignupPageWhereTheNodeAppIsOff
- *     MAKE signup AMemberSignsUp
- *     MAKE signup AMemberWithAnAccentedNameSignsUp
  *     MAKE signup AMemberVerifiesIDWhereTheNodeAppIsOff
  *     MAKE signup AMemberGivesContactInfoWhereTheNodeAppIsOff
  *     MAKE signup AMemberConnectsABankAccountWhereTheNodeAppIsOff
- *     MAKE signup AMemberSetsBacking
- *     MAKE signup AMemberChoosesProxies
- *     MAKE signup AMemberConfirmsSocialSecurityNumberWhereTheNodeAppIsOff
- *     MAKE signup AMemberCorrectsTheNameOrSSNTheIRSCouldNotMatchWhereTheNodeAppIsOff
- *     MAKE signup ANewbieRegistersWithNoCase
- *     MAKE signup AMemberRegistersBadEmail
- *     MAKE signup AMemberRegistersBadName
- *     MAKE signup AMemberRegistersBadZip
- *     MAKE signup AMemberRegistersAgain
- *     MAKE signup AMemberRegistersWithCriminalName
  *     MAKE donate Setup
  *     MAKE preferences AMemberVisitsThePreferencesPage
- *     MAKE preferences AMemberFindsTheLinkToCloseTheAccountOnThePreferencesPage
- *     MAKE preferences ANewMemberSeesNoLinkToCloseTheAccountDuringSetup
  *     MAKE preferences ACompanyAgentVisitsThePreferencesPage
  *     MAKE preferences ACompanyAgentSavesPreferencesWhereTheNodeAppIsOff
  *     MAKE preferences AMemberChangesPreferences
  *     MAKE preferences ANewMemberDoesThePreferencesStepWhereTheNodeAppIsOff
- *     MAKE preferences ANewMemberMustChooseBeforeSavingAndThenSeesThatChoice
- *     MAKE preferences AMemberDonatesTheCostOfPrintedStatements
- *     MAKE preferences AMemberGetsPrintedStatementsAtNoChargeWhichEndsTheDonationForThemButNotAnotherGift
- *     MAKE preferences AMemberGoesBackToElectronicStatementsWhichEndsTheDonationForPrintedOnes
- *     MAKE agreement AMemberSignsTheAgreementOnPHPsPage
- *     MAKE agreement ACompanyCorrectsItsAddressOnPHPsPage
- *     MAKE agreement AMemberWithNoEmailCheckLeftGoesToTheContactPage
  */
 function theNodeAppIsOff() {return t\nodeOff();}
 
@@ -3209,14 +3063,14 @@ function weDoNotTellAdmin($topic) {return !t\staffEmails($topic);}
 /**
  * the IRS said (ARG) for member (ARG)
  *
- * in: MAKE signup AMemberCorrectsTheNameOrSSNTheIRSCouldNotMatchWhereTheNodeAppIsOff
+ * in: 
  */
 function theIRSSaidForMember($code, $id) {return t\irsSaid($code, $id);}
 
 /**
  * member (ARG) has no (ARG) risk
  *
- * in: TEST signup AMemberCorrectsTheNameOrSSNTheIRSCouldNotMatchWhereTheNodeAppIsOff
+ * in: 
  */
 function memberHasNoRisk($id, $risk) {return t\hasRisk($id, $risk, FALSE);}
 
@@ -3230,7 +3084,7 @@ function memberHasTheRisk($id, $risk) {return t\hasRisk($id, $risk);}
 /**
  * the node app gets a TIN check for member (ARG) with SSN (ARG) and name (ARG)
  *
- * in: TEST signup AMemberCorrectsTheNameOrSSNTheIRSCouldNotMatchWhereTheNodeAppIsOff
+ * in: 
  */
 function theNodeAppGetsATINCheckForMemberWithSSNAndName($id, $ssn, $name) {return t\nodeGotTin($id, $ssn, $name);}
 
@@ -3333,9 +3187,7 @@ function justTheseChangesAreRecordedForTransaction($xid, $list) {
 /**
  * we exit with a page that has: (ARG)
  *
- * in: TEST community ACommunityHasEnoughAccountsToShowStatisticsFor
- *     TEST community SomeoneNotSignedInAsksForACommunitysChart
- *     TEST community SomeoneLooksAtAChart
+ * in: TEST community SomeoneLooksAtAChart
  *     TEST community SomeoneAsksForAChartThatDoesNotExist
  */
 function weExitWithAPageThatHas($list) {

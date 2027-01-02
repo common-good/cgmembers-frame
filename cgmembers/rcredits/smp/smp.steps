@@ -41,9 +41,9 @@ function extraSetup() {
  *
  * in: MAKE generateInvoices Setup
  *     MAKE getInvoiceStatus Setup
- *     MAKE validateUserIds Setup
- *     MAKE signUpUsers Setup
  *     MAKE makePayments Setup
+ *     MAKE signUpUsers Setup
+ *     MAKE validateUserIds Setup
  */
 function members($list) {return t\members($list);}
 
@@ -107,16 +107,16 @@ function weRespondWith($args) {
  *     MAKE getInvoiceStatus MemberWantsToInvoiceAnotherMemberAndTheInvoiceIsAutopaidThenGetsInvoiceStatus
  *     MAKE getInvoiceStatus MemberWantsToGetInvoiceStatusAndFailsBecauseTheyDontOwnIt
  *     MAKE getInvoiceStatus MemberWantsToGetInvoiceStatusForANonexistentInvoice
- *     MAKE validateUserIds MemberWantsToValidateAnotherMemberAccountAndSucceeds
- *     MAKE validateUserIds UserWantsToValidateAnotherCustomerAccountAndFails
- *     MAKE validateUserIds UserWantsToValidateSeveralCustomerAccountsSomeOfWhichSucceed
- *     MAKE validateUserIds UserWantsToValidateAnotherAccountWithWrongPassword
- *     MAKE signUpUsers MemberWantsToSignUpAnotherMemberAndSucceeds
- *     MAKE signUpUsers MemberWantsToSignUpSeveralMembersAllOfWhichSucceed
  *     MAKE makePayments MemberWantsToPayAnotherMemberAndSucceeds
  *     MAKE makePayments MemberWantsToPayAnotherMemberButDoesNotHaveEnoughMoney
  *     MAKE makePayments MemberWantsToPayAnotherMemberAndFails
  *     MAKE makePayments AMemberPaysAnotherMemberTwiceForTheSameThingAndItWasDoneTheFirstTime
+ *     MAKE signUpUsers MemberWantsToSignUpAnotherMemberAndSucceeds
+ *     MAKE signUpUsers MemberWantsToSignUpSeveralMembersAllOfWhichSucceed
+ *     MAKE validateUserIds MemberWantsToValidateAnotherMemberAccountAndSucceeds
+ *     MAKE validateUserIds UserWantsToValidateAnotherCustomerAccountAndFails
+ *     MAKE validateUserIds UserWantsToValidateSeveralCustomerAccountsSomeOfWhichSucceed
+ *     MAKE validateUserIds UserWantsToValidateAnotherAccountWithWrongPassword
  */
 function memberWithPasswordSendsRequests($member, $password, $op, $requests) {
   global $testOnly;
@@ -137,15 +137,15 @@ function memberWithPasswordSendsRequests($member, $password, $op, $requests) {
  *     TEST getInvoiceStatus MemberWantsToInvoiceAnotherMemberAndTheInvoiceIsAutopaidThenGetsInvoiceStatus
  *     TEST getInvoiceStatus MemberWantsToGetInvoiceStatusAndFailsBecauseTheyDontOwnIt
  *     TEST getInvoiceStatus MemberWantsToGetInvoiceStatusForANonexistentInvoice
- *     TEST validateUserIds MemberWantsToValidateAnotherMemberAccountAndSucceeds
- *     TEST validateUserIds UserWantsToValidateAnotherCustomerAccountAndFails
- *     TEST validateUserIds UserWantsToValidateSeveralCustomerAccountsSomeOfWhichSucceed
- *     TEST signUpUsers MemberWantsToSignUpAnotherMemberAndSucceeds
- *     TEST signUpUsers MemberWantsToSignUpSeveralMembersAllOfWhichSucceed
  *     TEST makePayments MemberWantsToPayAnotherMemberAndSucceeds
  *     TEST makePayments MemberWantsToPayAnotherMemberButDoesNotHaveEnoughMoney
  *     TEST makePayments MemberWantsToPayAnotherMemberAndFails
  *     TEST makePayments AMemberPaysAnotherMemberTwiceForTheSameThingAndItWasDoneTheFirstTime
+ *     TEST signUpUsers MemberWantsToSignUpAnotherMemberAndSucceeds
+ *     TEST signUpUsers MemberWantsToSignUpSeveralMembersAllOfWhichSucceed
+ *     TEST validateUserIds MemberWantsToValidateAnotherMemberAccountAndSucceeds
+ *     TEST validateUserIds UserWantsToValidateAnotherCustomerAccountAndFails
+ *     TEST validateUserIds UserWantsToValidateSeveralCustomerAccountsSomeOfWhichSucceed
  */
 function theResponseOpIsAndTheStatusIsAndThereAreResponsesAndTheyAre($op, $status, $num, $wants) {
   global $testOnly; if (!$testOnly) return FALSE;
