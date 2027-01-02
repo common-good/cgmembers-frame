@@ -490,6 +490,29 @@ Scenario: A cash register acts only for its company
   | bad-actor |
   And count "txs" is 0
 
+# Rule: A card that was cancelled, or whose holder no longer manages the company, does not unlock.
+
+Scenario: A manager's lost card is cancelled
+  Given cgpay posts "lock" with:
+  | token  | account |*
+  | %token | .ZPC    |
+  And var "old" is the "real" card of ".ZPB"
+  And member ".ZPB" card is cancelled
+  And var "new" is the "real" card of ".ZPB"
+  When cgpay posts "unlock" with:
+  | token  | qr   |*
+  | %token | %old |
+  Then we reply "unauth" with JSON values:
+  | error    |*1
+  | bad-card |
+
+  When cgpay posts "unlock" with:
+  | token  | qr   |*
+  | %token | %new |
+  Then we reply "ok" with JSON values:
+  | ok | unlockedBy |*1
+  | 1  | .ZPB       |
+
 # Rule: A new password signs its member out of the store app everywhere, but a cash register goes on, locked.
 
 Scenario: A manager resets the password while the company's cash register is in use

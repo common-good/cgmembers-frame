@@ -2016,3 +2016,14 @@ function abesPasswordIsNot($pass) {
   global $testOnly; if (!$testOnly) return FALSE;
   return !abesPasswordIs($pass);
 }
+
+/**
+ * member (ARG) card is cancelled
+ *
+ * in: MAKE appregister AManagersLostCardIsCancelled
+ */
+function memberCardIsCancelled($who) {
+  global $testOnly; if ($testOnly) return FALSE;
+  r\acct(t\uid($who))->makeCardCode(); // as the Admin Panel's Cancel CG Card (print-rcard/1) does
+  return TRUE;
+}
