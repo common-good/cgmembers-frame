@@ -16,7 +16,7 @@ use CG\Testing as t;
  */
 
 const ANON_EMPTY = 'app_codes app_migrations app_tokens cache cache_bootstrap cache_form cache_menu changes cu_folders cu_lists cu_members cu_spaces '
-  . 'cu_tasks cu_times device_trust flood messages queue r_bad r_boxes r_do r_honors r_invites r_ips r_near r_notices r_tous reset_codes semaphore '
+  . 'cu_tasks cu_times device_trust flood messages queue r_bad r_boxes r_do r_honors r_invites r_ips r_near r_notices r_sealed_ballots r_tous reset_codes semaphore '
   . 'sessions signin_codes staff_alerts test tin_checks tin_log tx_bads u_photo u_track x_company x_photo x_relations x_shout x_txs2 x_users '
   . 'legacy_r_coupated legacy_r_coupons legacy_r_recurs legacy_r_txs legacy_signup legacy_x_invoices legacy_x_txs'; // tables to empty (so is any table in no list)
 const ANON_SAFE = 'block menu_links menu_router ofac phinxlog post_cats r_areas r_banks r_countries r_criteria r_industries r_regions r_states r_stats '
