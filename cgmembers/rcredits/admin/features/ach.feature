@@ -125,10 +125,7 @@ Scenario: a transfer from the bank already credited is split
   | .ZZA | %(%T_MAX_DAILY_ACH_IN+1000) |
 
 Scenario: the rest of a split transfer keeps its category
-  Given these "tx_cats":
-  | id    | category | nick   | show |*
-  | 50000 | Gifts    | D-ONCE | 1    |
-  And these "txs":
+  Given these "txs":
   | eid | xid | created | amount                     | payer     | payee | purpose | type | cat2   |*
   | 951 |  95 | %now-1d | %(%T_MAX_DAILY_ACH_IN+500) | %UID_BANK | .ZZC  | grant   | bank | D-ONCE |
   And these "txs2":
