@@ -252,6 +252,107 @@ function testAcctLine($key, $info) { // used only by makeTestAccounts() - DO NOT
 /**/  echo "'$key': { " . join(', ', $ray) . " },<br>\n";
 }
 
+const MOCK_MARK = '(Made up for testing.)'; // ends the description of every made-up event; the node app looks for it too (mock-ballots.ts)
+
+/**
+ * Make a small history of democratic events for the standard test accounts (see makeTestAccounts), to try out the results and the vote
+ * managers' pages: three past votes with every type of question, proxies, vetoes and comments, a call for proposals, a meeting, and a vote
+ * that is open now. The node app seals the ballots and counts the past votes, as it does real ones, so its URL must be in the config.
+ * Safe to run again: it replaces only the events it made itself. It finishes the accounts' steps to being voting members, and gives a
+ * proxy only to those who have none.
+ * Ballots: for each voter, one entry per option: a grade 0 (E) to 13 (A+), tenths of a percent, a "low-high" range, 1 or 0 for yes or no, or "-" for none;
+ * v before it means a veto. Comments (and the reasons for vetoes) are by voter and option number.
+ */
+function mockupDemocracyHistory() {
+  if (isPRODUCTION) return w\say(t('Make up a voting history only on staging, testing, demo, or dev'), 'err');
+  foreach (str_split('abdefhi') as $k) {
+    if (!$a = a(TEST_QID_HD . $k) or $a->community != DEMO_CTTY) return w\say(t('Make the test accounts first.'), 'err');
+    foreach (ray(S_VOTE) as $step) if (!$a->vote) $a->stepDone($step);
+    $uids[$k] = $a->id;
+  }
+  foreach (['d' => 'be', 'h' => 'fa', 'i' => 'hb'] as $k => $choices) { // proxy and alternate
+    if (!db\exists('r_proxies', 'person=:uid', ['uid' => $uids[$k]])) foreach (str_split($choices) as $i => $to) db\insert('r_proxies', ['person' => $uids[$k], 'proxy' => $uids[$to], 'priority' => $i + 1]);
+  }
+
+  $events = [ // type, name, description, first day and last day (from today), questions: type, text, detail, options (text, minimum, maximum, mandatory), ballots, comments, more
+    ['V', 'Spring Priorities Vote', 'What should our community work on first?', -300, -287, [
+      ['M', 'What should we work on first?', 'Grade each idea. The best liked one starts this spring.', [['A tool library'], ['A community garden'], ['A repair cafe'], ['A bigger parking lot']],
+        ['a' => '11 9 10 2', 'b' => '9 13 8 v', 'd' => '12 8 - 4', 'e' => '6 12 11 v', 'f' => '13 7 9 5'],
+        ['b4' => 'It would pave over the garden site.', 'e4' => 'We need fewer cars, not more.', 'b2' => 'I can lend a tiller.', 'f1' => 'I would use it every week.']],
+      ['Y', 'Shall we meet every month?', '', [['']], ['a' => '1', 'b' => '1', 'd' => '0', 'e' => '1', 'f' => '1'], ['d1' => 'Every two months is enough for me.']],
+      ['E', 'What did we forget to ask about?', '', [['']], ['a' => '-', 'e' => '-', 'f' => '-'],
+        ['a1' => 'Rides for people who no longer drive.', 'e1' => 'A way for teenagers to take part.', 'f1' => 'Nothing. Thank you for doing this.']],
+    ]],
+    ['P', 'Call for Proposals', 'Send in your ideas for the community fund.', -210, -181, []],
+    ['V', 'Community Fund Vote', 'How shall we divide this year\'s community fund?', -170, -157, [
+      ['B', 'How shall we divide the $10,000 community fund?', 'Give each project a part of the fund.',
+        [['Food pantry freezer', 1500, 4000, 1], ['Youth music lessons', 1000, 5000], ['Trail bridge', 2500, 6000], ['Solar panels for the library', 4000, 8000], ['Fireworks', 500, 3000]],
+        ['a' => '300 200 300 200 0', 'b' => '400 300 200 100 v', 'd' => '250 250 400 0 100', 'e' => '350 250 300 100 0', 'f' => '300 400 200 50 50', 'h' => '200 300 400 100 0'],
+        ['b5' => 'They frighten the animals and the veterans.', 'a1' => 'The old freezer is failing.', 'h3' => 'The stream is not safe to cross in spring.'], ['budget' => 10000]],
+      ['R', 'How much should the fund set aside for emergencies?', 'Give the lowest and highest amounts you could accept, in dollars.', [['', 0, 5000]],
+        ['a' => '500-1500', 'b' => '1000-2000', 'd' => '0-1000', 'e' => '1000-3000', 'f' => 'v750-1250', 'h' => '500-2500'],
+        ['f1' => 'More than that should go to projects now.', 'e1' => 'Last winter cost us almost 2,000.']],
+    ]],
+    ['I', 'Annual Meeting', 'A potluck, then reports on the funded projects.', -75, -75, []],
+    ['V', 'Meeting Place Vote', 'Where shall we meet from now on?', -40, -27, [
+      ['M', 'Where shall we meet?', '', [['The library'], ['The town hall'], ['The cafe'], ['Online only']],
+        ['a' => '12 9 7 3', 'b' => '10 11 8 v', 'e' => '9 6 12 4', 'h' => '8 12 5 7'], ['b4' => 'Some of us have no good connection.', 'h2' => 'It has a ramp and parking.'], ['optOrder' => 'N']],
+      ['Y', 'Shall we share the cost of child care at meetings?', '', [['']], ['a' => '1', 'b' => '1', 'e' => '1', 'h' => '0'], ['h1' => 'Parents could take turns.']],
+    ]],
+    ['V', 'Plans for Next Year', 'Help choose what we do next year.', -3, 11, [
+      ['M', 'Which event shall we hold next summer?', '', [['A street fair'], ['A swimming day'], ['A barn dance']], ['b' => '9 12 6', 'e' => '11 5 v'], ['e3' => 'It is too loud for the neighbors.']],
+      ['B', 'How shall we divide $2,400 for events?', '', [['Spring picnic', 300, 1000], ['Summer event', 600, 1800, 1], ['Harvest supper', 300, 1200]], ['b' => '300 450 250', 'e' => '200 600 200'], [], ['budget' => 2400]],
+      ['R', 'How many hours a month could a volunteer give?', '', [['', 0, 20]], ['b' => '2-6', 'e' => '4-10'], []],
+      ['Y', 'Shall we print a newsletter?', '', [['']], ['b' => '0', 'e' => '1'], ['b1' => 'Email is enough, and it saves paper.']],
+    ]],
+  ];
+
+  delMockHistory();
+  $today = today(now());
+  foreach ($events as [$type, $event, $details, $from, $to, $questions]) {
+    $start = strtotime("$from days", $today);
+    $eid = db\insert('r_events', ['ctty' => DEMO_CTTY, 'details' => "$details " . MOCK_MARK, 'end' => strtotime(($to + 1) . ' days', $today) - 1] + compact(ray('type event start')));
+    foreach ($questions as $qu) {
+      [$type, $text, $detail, $options, $votes, $said] = $qu;
+      $minVeto = in($type, 'B R') ? .05 : NULL;
+      $question = db\insert('r_questions', ($qu[6] ?? []) + ['event' => $eid, 'optOrder' => 'S', 'created' => $start] + compact(ray('type text detail minVeto')));
+      $ids = [];
+      foreach ($options as $i => $o) {
+        [$text, $minimum, $maximum, $mandatory] = $o + ['', 0, 0, 0];
+        $ids[] = db\insert('r_options', ['displayOrder' => $i, 'created' => $start, 'modified' => $start] + compact(ray('question text minimum maximum mandatory')));
+      }
+      foreach ($votes as $k => $grades) $ballots[] = ['question' => $question, 'voter' => $uids[$k], 'created' => $start + 3600 * (9 + ord($k) - ord('a')), 'votes' => mockVotes($ids, $grades, $k, $said)];
+    }
+  }
+
+  if (!$res = r\nodePost('/api/democracy/mock', compact('ballots')) and !test()) {
+    delMockHistory();
+    return w\say(t('The node app did not take the ballots, so there is no made-up history.'), 'err');
+  }
+  w\say(t('Done! The made-up history has %n events.', ['n' => \count($events)]));
+}
+
+/** Return one made-up ballot as the node app wants it. See mockupDemocracyHistory(). */
+function mockVotes($ids, $grades, $k, $said) {
+  foreach (explode(' ', $grades) as $i => $g) {
+    $veto = ($g[0] == 'v');
+    [$grade, $gradeMax] = array_map(fn($v) => $v === '' ? -1 : (int) $v, explode('-', trim($g, 'v') . '-')); // -1 is a blank
+    $res[] = ['option' => $ids[$i], 'text' => $said[$k . ($i + 1)] ?? ''] + compact(ray('grade gradeMax veto'));
+  }
+  return $res;
+}
+
+/** Delete what mockupDemocracyHistory() made, except the proxies. */
+function delMockHistory() {
+  foreach (db\col('id', 'r_events', 'ctty=:DEMO_CTTY AND details LIKE :mark', ['mark' => '%' . MOCK_MARK]) as $eid) {
+    foreach (db\col('id', 'r_questions', 'event=:eid', compact('eid')) as $question) {
+      foreach (ray('r_options r_ballots r_sealed_ballots') as $tnm) db\del($tnm, 'question=:question', compact('question'));
+    }
+    db\del('r_questions', 'event=:eid', compact('eid'));
+    db\del('r_events', 'id=:eid', compact('eid'));
+  }
+}
+
 /**
  * Return every table:field holding an account ID, with :D if its rows may be deleted with the account (see changeUid).
  */

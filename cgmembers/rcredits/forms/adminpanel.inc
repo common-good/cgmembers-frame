@@ -65,6 +65,7 @@ function formAdminPanel($form, &$sta, $args = '') {
     $sendTxs = submi(t('Send to QBO'));
   }
   if (isDEV) $makeTestAccts = submi(t('Make Test Accounts'));
+  if (isDEV) $mockHistory = submi(t('Make Up Voting History'), '', 'xs', ['data-testid' => 'btn-mock-history']);
   if ($mya->admDeleteAcct) $mergeAccts = submi(t('Merge Accounts'));
   if ($mya->admRegion and $mya->admSeeAccts) $ourAccts = submi(t('Sponsored Accounts'));
   if ($mya->admNonmemberTx) $fsGrants = submi(t('Grants Expected'));
@@ -97,7 +98,7 @@ function formAdminPanel($form, &$sta, $args = '') {
   }
 
   $do = []; foreach (ray($tables) as $one) $do[$one] = submi($one);
-  $ks = ray('toSMT reAuthQBO setCats ieReport sendTxs inviteeStatus signupCos do1099ktest do1099k reconcile byState special stop start stopCtty startCtty makeTestAccts mergeAccts ourAccts fsGrants');
+  $ks = ray('toSMT reAuthQBO setCats ieReport sendTxs inviteeStatus signupCos do1099ktest do1099k reconcile byState special stop start stopCtty startCtty makeTestAccts mockHistory mergeAccts ourAccts fsGrants');
   foreach ($ks as $k) if (isset($$k)) $do[$k] = $$k;
   $do = fieldSet('do', $do, BARE);
   
@@ -206,6 +207,7 @@ function formAdminPanel_submit($form, &$sta) {
     case 'sendTxs': return w\go('qbo/op=txs');
     case 'inviteeStatus': return w\go('/community/invite/invited-whom');
     case 'makeTestAccts': return a\makeTestAccounts();
+    case 'mockHistory': return a\mockupDemocracyHistory();
     case 'mergeAccts': return w\go('/sadmin/merge-accounts');
     case 'ourAccts': return w\go('/sadmin/our-accounts');
     case 'fsGrants': return w\go('/co/fsgrants');
