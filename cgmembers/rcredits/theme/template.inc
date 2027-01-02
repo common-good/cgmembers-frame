@@ -386,7 +386,7 @@ function rcredits_radio($variables) {
 }
 
 function rcredits_submit($variables) {
-  $special = 'title class tickle tabindex disabled field_suffix';
+  $special = 'title class tickle tabindex disabled field_suffix data-testid';
   extract(cgElement($variables, 'bare value id size style parents ' . $special));
 
   $id2 = 'edit-' . (isset($parents) ? nni($parents, 0) : u\randomString(8, 'word')); // even if no id is set (assures mixed case when appropriate
