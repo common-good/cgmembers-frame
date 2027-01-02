@@ -434,11 +434,6 @@ a.buttino {font-size:70%; display:inline-block; background-color:lightgray; bord
 /* Notice Preferences */
 #frm-noticeprefs .k-type {font-weight:bold; font-size:14px;}
 
-/* Print Cards */
-#frm-printcards .form-item-list>div {display:table-row; width:100%;}
-#frm-printcards .form-item-list>div div {display:table-cell; padding:10px 20px; min-width:130px;}
-#frm-printcards .form-item-list>div div.card-btn {width:350px;}
-
 /* IEReport */
 #frm-iereport .indent {display:inline-block; width:20px;}
 #frm-iereport .form-item-title,
@@ -662,10 +657,6 @@ a.buttino {font-size:70%; display:inline-block; background-color:lightgray; bord
 #frm-notifications .header .vertical {font-weight:bold; margin:35px 0 20px -10px;}
 
 /* Ctty Funds */
-#frm-cttyfunds .usd {background-color:darkgreen;}
-#frm-cttyfunds .reward {background-color:darkred;}
-#frm-cttyfunds .ctty {background-color:darkblue;}
-#frm-cttyfunds label {display:none;}
 
 /* Admin Followup Calls */
 #frm-followup label {display:none;}

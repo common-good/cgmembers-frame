@@ -10,6 +10,7 @@ define('SHARED_DIR', R_ROOT . '/../..'); // for logs and other protected info, p
 
 global $db_name, $cryHows;
 global $configRay; // the configuration array currently being examined -- used only in this file
+global $configFlnm; // the main configuration file (see setting())
 
 const PW_MIN_SCORE = 5.14; // minimum password score for a member (u\pwScore): 8 characters with capital, lower case, digit and punctuation
 const PW_COMMON = 'password passw0rd p4ssword passwd pass1234 letmein welcome admin administrator login root toor guest '
@@ -26,8 +27,7 @@ const PW_COMMON = 'password passw0rd p4ssword passwd pass1234 letmein welcome ad
   . 'arsenal chelsea barcelona madrid samsung google january february april june july august september october '
   . 'november december summer winter spring autumn commongood common cgpay cgmembers rcredits rcredit'; // words that count as one character inside a password (see u\pwScore)
 const PW_MIN_SCORE_ADMIN = 5.42; // for an administrator: 10 characters with all four kinds (or 17 with three kinds)
-const TEST_ANON = FALSE; // set this to TRUE (in development) to test a\anonymize() -- then start by recreating the db
-$configFlnm = TEST_ANON ? (R_ROOT . '/misc/config-models/config-anon.json') : (SHARED_DIR . '/config/config.json');
+$configFlnm = SHARED_DIR . '/config/config.json';
 /**/ if (is_string($configRay = configRead($configFlnm, SHARED_DIR . '/config-local.json'))) die($configRay);
 
 /**/ if (!$stage = config('stage')) die('There is no valid config file ' . $configFlnm);
@@ -89,11 +89,13 @@ define('POSTMARK_KEY', config('postmarkKey'));
 define('STRIPE_PUBLIC', config('stripePublic'));
 define('STRIPE_SECRET', config('stripeSecret'));
 define('QBO_CREDS', config('qboCreds'));
-define('CLICKUP_CREDS', config('clickupCreds'));
 define('CGPAY_SSO_SECRET', config('cgpaySsoSecret', '')); // shared secret for the SvelteKit cgpay POC /cgpay/sso handoff; empty disables the endpoint
 define('CGPAY_URL', rtrim(config('cgpayUrl', ''), '/')); // SvelteKit POC dashboard URL — if set, /dashboard redirects there so the new dashboard becomes the canonical landing place
 define('TURNSTILE_SECRET', config('turnstileSecret', '')); // Cloudflare Turnstile server-side secret used by /cgpay-signup to verify the captcha token; empty disables verification (fail-open for dev)
 define('TURNSTILE_SITEKEY', config('turnstileSitekey', '')); // Cloudflare Turnstile client-side sitekey; informational on PHP since the widget runs on node, but kept with the secret so both live in one place
+
+define('TEST_ADMIN_PASS', config('testAdminPass', '')); // the standard test administrator's own password and card code on this server (see a\makeTestAccounts)
+define('TEST_ADMIN_CARD_CODE', config('testAdminCardCode', ''));
 
 $configRay = (array) config('db'); // now look at just the database config array
 foreach (explode(' ', 'name driver host port user pass salt word encryption') as $k) ${"db_$k"} = config($k);
@@ -159,6 +161,7 @@ define('YEAR_SECS', round(12 * MONTH_SECS));    // 220,898,120
 const FLOOR_DECAY_MOS = 20; // how many months to take to reduce to zero the credit line of an account with a negative balance
 const FLOOR_DAYS = 183; // how many days to consider for credit line calculation
 const RECENT_DAYS = 60; // back how long is "recent" (don't change this without recreating r_stats data)
+const CTTY_MIN = 20; // how many accounts a community needs before we show statistics for it
 const RECENT_SECS = RECENT_DAYS * DAY_SECS;
 const COOK_NO_EXPIRE = 2147483647; // maximum cookie expiration date (Unixtime - January 2038) 
 const QUICKBOOKS_API_TIMEOUT = 30; // give QB API more time to do its thing
@@ -252,7 +255,7 @@ const R_MAX_TASK_TIME = 1*60; // what's the longest a queued cron task might tak
 const NOLOG_FLDS = SECURE_FLDS . ' ' . VSECURE_FLDS . ' data secure vsecure secret oneTimeLoginUrl password pass pass1 pass2 codePw vKeyE newPass pw external_input form_build_id bad args'; // don't log these (external_input may contain passwords and is duplicated as individual fields)
 const NOLOG_FORMS = 'Admin Test Handy footer accounts history settings settings/icon community Dashboard Summary Php'; // don't log visits to these forms
 const NOLOG_MSGS = 'co code timeout,foobar'; // don't log saying these messages
-const R_ANON_FORMS = NOLOG_FORMS . ' Signup Signin PageNotFound Sinx Pass Empty TestRecovery ChangePassword Help Community Democracy Agreement CttyFunds Reports Flags Game Menu I ResetPassword Profile Accept Buy HandleInvoice FindCo'; // no login required
+const R_ANON_FORMS = NOLOG_FORMS . ' Signup Signin PageNotFound Sinx Pass Empty TestRecovery ChangePassword Help Community Democracy Agreement Reports Flags Game Menu I ResetPassword Profile Accept Buy HandleInvoice FindCo'; // no login required
 const SSN_ERR_INDEX = 'CGerror'; // where to put/find error messages in ssnData
 const BY_CASH = '(cash)'; // app includes this in description, for a purchase of CG credit by cash
 const BY_CHECK = '(check)'; // app includes this in description, for a purchase of CG credit by check
@@ -279,6 +282,10 @@ const EXTERNAL_UIDS = [UID_OUTER, UID_BANK]; // omit these when totaling balance
 const PARTNER_PROJECT = "name IN ('cooperativeenergyfutures')"; // for Project Totals By Category query
 const CANONIC = 'BETWEEN 0 AND ' . UID_CANON9; // see definition of BUCKET_UIDS in bootstrap.inc
 define('STEPUP_PURPOSE', t('donation'));
+const STATEMENT_GIFT = 'donation for printed statements'; // purpose of the monthly gift that covers an account's paper statements: tells it from the member's other gifts to CG, so not translated
+const PAPER_DONATE = 2; // printed statements, with a monthly donation for the cost (not 1: older copies of the preferences form send that for printed)
+const PAPER_FREE = 3; // printed statements at no charge
+const PAPER_NOT = 4; // electronic statements (not 0: the form shows an option 0 as selected when nothing is)
 define('STORE_CREDIT', t('store credit'));
 
 const R_TEMP_NAME_PREFIX = 'unknown ';
@@ -619,7 +626,6 @@ const B_NONEG = 5; // temporary ban on accounts going negative (set automaticall
 const B_CTTY_BITS = 'cgc up co invites rewardy noneg';
 const B_ADMIN_BITS = 'member:cgc,confirmed:up,co:co,u3:invites,ided:rewardy,refill:noneg';
 
-const R_CTTY_BENE = 'cttyBuys+signups+rebates+bonuss+inflations+givebacks+grants+loans+invests+fines+tradeOut'; // benefit (ever) to the community (fines and givebacks are negative)
 
 // Relationship flags
 const B_EMPLOYEE = 0; // other is employed by main account
@@ -927,6 +933,15 @@ function configRead($flnm, $localFlnm = '') {
   if (!is_object($local = $read($localFlnm))) return 'The local config file is not valid JSON: ' . $localFlnm;
   if (property_exists($local, 'stage')) return 'The local config file may not change the stage: ' . $localFlnm;
   return array_replace($res, (array) $local);
+}
+
+/**
+ * Return a top-level config setting at any time, read afresh from the config files (config() works only while this file loads).
+ */
+function setting($k, $default = NULL) {
+  global $configFlnm, $testLocalConfig;
+  $ray = configRead($configFlnm, $testLocalConfig ?: SHARED_DIR . '/config-local.json');
+  return is_array($ray) ? ($ray[$k] ?? $default) : $default;
 }
 
 /**

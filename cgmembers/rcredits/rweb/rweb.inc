@@ -47,9 +47,7 @@ function formProx($form, &$sta, $args) {
  * Print a JSON array of communities
  */
 function cttyList() {
-  $cttys = r\cttyList();
-//  $cttys[1] = trim(str_replace(PROJECT, '', r\regionField('fullName'))); // should go just before the seedpack (which is last)
-  return exitJust(u\jsonize($cttys));
+  return exitJust(u\jsonize(chartCttys()));
 }
 
 /**
@@ -387,16 +385,76 @@ function formI($form, &$sta, $who = '') {
 }
 
 /**
+ * Show one chart as a page of its own, for display in an iframe (see chartFrame).
+ * Google Charts draws it, so this page alone may use Google's scripts and styles.
+ * @param string $args: URL query string with
+ *   ctty        community account ID (0 for all)
+ *   chart       which chart to show first (see charts.js)
+ *   selectable  <let the user choose a different chart>
+ */
+function showChart($args = '') {
+  global $rUrl, $base_url;
+  extract(just('ctty chart selectable', $args, ''));
+  $charts = ray('members:Membership, funds:Dollar Pool, growth:Growth, banking:Bank Transfers, volume:Transaction Volume, velocity:Circulation Velocity');
+  $periods = ray('d:Days, w:Weeks, m:Months, q:Quarters, y:Years');
+  $cttys = chartCttys();
+  $selectable = (int) (bool) $selectable;
+  if (!isset($charts[$chart])) $chart = 'members';
+  if (!isset($cttys[$ctty])) $ctty = 0;
+  $data = showAllCharts($ctty);
+  $select = function ($id, $list, $dft) {
+    $res = ''; foreach ($list as $k => $v) $res .= tr('<option value="%k"%sel>%v</option>', '_k _sel _v', $k, $k == $dft ? ' selected' : '', htmlspecialchars($v));
+    return "<select id=\"$id\" class=\"form-control\">$res</select>";
+  };
+  
+  $controls = $select('ctty', $cttys, $ctty) . ' ' . $select('atom', $periods, 'w') . '<br>';
+  $help = '';
+  if ($selectable) {
+    $controls .= $select('chart', $charts, $chart) . w\lnk("/community/graphs/ctty=$ctty&download=1", t('Download by Month'), 'download');
+    $help = t('More information');
+  }
+
+  if (!test()) { // Google Charts needs inline styles
+    header('X-Frame-Options: SAMEORIGIN');
+    header("Content-Security-Policy: base-uri 'self';default-src 'self';object-src 'none';script-src 'self' https://www.gstatic.com/charts/;"
+      . "style-src 'self' 'unsafe-inline' https://www.gstatic.com/charts/;img-src 'self' data:;form-action 'self';frame-ancestors 'self';");
+  }
+
+  return exitJust(<<< X
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base target="_parent">
+  <title>Charts</title>
+  <link rel="stylesheet" href="$rUrl/css/x/bootstrap.min.css">
+  <link rel="stylesheet" href="$rUrl/css/charts.css">
+</head>
+<body>
+$controls
+<div id="onechart"></div>
+<div id="help-line"><a href="$base_url/help/$chart">$help</a></div>
+<script id="chart-data" type="application/json" data-ctty="$ctty" data-chart="$chart" data-selectable="$selectable" data-base="$base_url">$data</script>
+<script src="$rUrl/js/x/jquery-3.3.1.min.js"></script>
+<script src="https://www.gstatic.com/charts/loader.js"></script>
+<script src="$rUrl/js/charts.js"></script>
+</body>
+</html>
+X
+  );
+}
+
+/**
  * Show raw data for charting.
- * This data is typical requested by cg4.us/charts.php for display in an iframe on the community/graphs page (etc)
  * @param string $args: URL query string with
  *   ctty    community to provide data for
  * @return: does not return. Prints the data (json-encoded) and exits.
  */
 function chartData($args = '') {
-  extract(just('ctty', $args));
+  extract(just('ctty', $args, 0));
   
-  $data = showAllCharts(nn($ctty, 0));
+  $data = showAllCharts(isset(chartCttys()[$ctty]) ? $ctty : 0);
 /**/  if (!nn($data)) die(t('No such chart data.')); // die not u\FAIL or u\EXPECT
   return exitJust($data);
 }

@@ -15,7 +15,11 @@ when "dev"
 when "staging"
   ask :branch, "main"
 when "main", "beta", "demo"
-  ask :branch, "main"   # ask temporarily while getting set up
+  if ENV["CAP_MAIN"] # set by cap3.sh, which deploys main only
+    set :branch, "main"
+  else
+    ask :branch, "main"   # ask temporarily while getting set up
+  end
 end
 
 # The SSH port comes from your ~/.ssh/config (Host *.commongood.earth); ask William for it.

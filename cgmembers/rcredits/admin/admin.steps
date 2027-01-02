@@ -21,12 +21,14 @@ use CG\Testing as t;
 use CG\Util as u;
 use CG\Backend as be;
 use CG\Admin as a;
+use QuickBooksOnline\API\Data as qbData;
 
 require_once __DIR__ . '/../defs.inc';
 
 if (basename($_SERVER['SCRIPT_FILENAME']) != 'compile.php') {
   require_once __DIR__ . '/../cg.inc';
   require_once __DIR__ . '/../cg-testing.inc';
+  require_once __DIR__ . '/../classes/qb.class';
 }
 
 /**
@@ -56,6 +58,7 @@ function extraSetup() {
  *     TEST changeUid AdminMergesTwoCompanyAccounts
  *     TEST changeUid VotingDuplicationPreventsMergingAccounts
  *     MAKE deletion Setup
+ *     MAKE deletion ACompanyIsDeletedRecoveredAndDeletedAgain
  *     MAKE rules Setup
  *     MAKE cats Setup
  *     MAKE staffalerts Setup
@@ -189,11 +192,16 @@ function with($content) {return t\weShow($content);}
  *     TEST deletion ADeletedbyviewRecordIsDeleted
  *     TEST deletion ATrackdeletedRecordIsDeleted
  *     TEST deletion AMemberRecordIsDeleted
+ *     BOTH deletion ACompanyIsDeletedRecoveredAndDeletedAgain
  *     MAKE deletion ARecordIsDeletedFromAnUntrackedTable
  *     MAKE rules Setup
  *     BOTH rules AdminSeesAndClearsAPausedCardDonation
  *     MAKE cats Setup
  *     BOTH cats AdminSetsMostCategoriesAndSendsToQBO
+ *     BOTH cats RecurringPaymentsFollowTheirSeries
+ *     BOTH cats PaymentsForTheSamePurposeGetTheSameCategory
+ *     BOTH cats ACategorySetByHandStays
+ *     BOTH cats CommonGoodPaysASponsoredProject
  *     MAKE cats TheRegionMakesAnInvestment
  *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
  *     BOTH cats QBORejectsATransaction
@@ -241,6 +249,7 @@ function weMessageToMemberWithSubs($index, $id, $subs) {return t\weMessage($inde
  *     TEST newServer OnADevelopersMachineTheBasicAccountsAreMadeFromScratch
  *     TEST newServer ANewOnlineServerGetsTheSameAccountsButNoTestAccountsAndItsAdminPasswordByEmail
  *     TEST newServer ADevelopersNewDatabaseGetsTheTestAccountsToo
+ *     MAKE cats CommonGoodPaysASponsoredProject
  *     MAKE changes AMemberChangesSomeSettings
  */
 function membersHave($list) {return t\membersHave($list);}
@@ -296,6 +305,7 @@ function weDownloadWithRecords($flnm, $fileType, $rows) {
  *     TEST deletion ADeletedbyviewRecordIsDeleted
  *     TEST deletion ATrackdeletedRecordIsDeleted
  *     TEST deletion AMemberRecordIsDeleted
+ *     TEST deletion ACompanyIsDeletedRecoveredAndDeletedAgain
  *     TEST deletion ARecordIsDeletedFromAnUntrackedTable
  *     TEST staffalerts StaffDismissAnAlert
  */
@@ -307,6 +317,7 @@ function countIs($what, $count) {return t\count($what, $count);}
  * in: MAKE deletion ADeletedbyviewRecordIsDeleted
  *     MAKE deletion ATrackdeletedRecordIsDeleted
  *     MAKE deletion AMemberRecordIsDeleted
+ *     MAKE deletion ACompanyIsDeletedRecoveredAndDeletedAgain
  *     MAKE deletion ARecordIsDeletedFromAnUntrackedTable
  */
 function weDeleteTableRecord($tnm, $record) {
@@ -392,6 +403,9 @@ function weSayWith($type, $index, $subs) {return t\weSayWithSubs($type, $index, 
  *     MAKE changeUid AdminMergesTwoCompanyAccounts
  *     MAKE changeUid VotingDuplicationPreventsMergingAccounts
  *     MAKE cats AdminSetsMostCategoriesAndSendsToQBO
+ *     MAKE cats RecurringPaymentsFollowTheirSeries
+ *     MAKE cats PaymentsForTheSamePurposeGetTheSameCategory
+ *     MAKE cats ACategorySetByHandStays
  *     MAKE cats TheRegionMakesAnInvestment
  *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
  *     MAKE cats QBORejectsATransaction
@@ -408,6 +422,8 @@ function memberSubmitsWith($id, $page, $values) {return t\completeForm($id, $pag
  *     TEST irsTin AnAdminQueuesTheMembersNotYetCheckedForTheIRSAPI
  *     TEST changeUid VotingDuplicationPreventsMergingAccounts
  *     TEST cats AdminSetsMostCategoriesAndSendsToQBO
+ *     TEST cats RecurringPaymentsFollowTheirSeries
+ *     TEST cats PaymentsForTheSamePurposeGetTheSameCategory
  *     TEST staffalerts StaffDismissAnAlert
  */
 function weSay($type, $index) {return t\weSayWithSubs($type, $index, array());}
@@ -538,7 +554,8 @@ function bankData($list) {
 /**
  * cron runs (ARG)
  *
- * in: MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
+ * in: MAKE cats CommonGoodPaysASponsoredProject
+ *     MAKE cats ANonmemberMakesARecurringACHDonationToASponsoredProject
  */
 function cronRuns($op) {return t\cronRuns($op);}
 
@@ -861,5 +878,378 @@ function theDatabaseMayBeWipedAsFollows($rows) {
     $server = ['REMOTE_ADDR' => $row['ip'], 'HTTP_HOST' => $row['host'], 'HTTP_X_FORWARDED_FOR' => $row['proxied']];
     if (!t\eq('wipe with ' . json_encode($row), $row['wipe'], \localDb($row['stage'], (string) $row['folder'], $server) ? 'yes' : 'no')) return FALSE;
   }
+  return TRUE;
+}
+
+/**
+ * we recover account (ARG)
+ *
+ * in: MAKE deletion ACompanyIsDeletedRecoveredAndDeletedAgain
+ */
+function weRecoverAccount($id) {
+  global $testOnly; if ($testOnly) return FALSE;
+  f('a.unDeleteUid', $uid = t\uid($id));
+  return db\exists('users', compact('uid'));
+}
+
+/**
+ * Call showJE, editJE, newJE or delJE in the QB class, with changes given as rows like: 2 amount | 15 or 3 | delete or add | debit 7 POOL
+ */
+function doQbo($func, $id, $rows, $dry, $mismatch = FALSE) {
+  global $testOnly; if ($testOnly) return FALSE;
+  $info = [];
+  foreach ($rows as $row) {
+    extract(just('field value', $row));
+    list ($k, $fld) = explode(' ', "$field ");
+    if ($k == 'add') $info['add'][] = array_combine(ray('type amount account'), explode(' ', $value, 3));
+    elseif (!is_numeric($k)) $info[$k] = $value;
+    elseif ($value == 'delete') $info[$k] = FALSE;
+    else $info[$k][$fld] = $value;
+  }
+
+  $args = ray('showJE editJE newJE delJE', [$id], [$id, $info, $dry, $mismatch], [$info, $dry, $mismatch], [$id, $dry, $mismatch])[$func];
+  (new \QB(QBO_CREDS, FALSE))->$func(...$args);
+  return TRUE;
+}
+
+/**
+ * QBO has these entries: (ARG)
+ *
+ * in: MAKE qboedit Setup
+ *     TEST qboedit WeTryOutAChange
+ *     TEST qboedit WeChangeAJournalEntry
+ *     TEST qboedit WeTryToSendABadChange
+ *     TEST qboedit QBORejectsAChange
+ *     TEST qboedit WeCreateAJournalEntry
+ */
+function qBOHasTheseEntries($rows) {
+  global $testOnly, $testQbTxs;
+  if (!$testOnly) $testQbTxs = [];
+
+  foreach ($rows as $row) {
+    extract(just('id doc date memo', $row));
+    $lines = array_values(array_filter(just('line1 line2 line3', $row)));
+    foreach ($lines as $i => $line) $lines[$i] = [$type, $amt, $acct] = explode(' ', $line); // for example: Debit 25 POOL
+    if ($testOnly) {
+      if (!$tx = nni(array_column($testQbTxs, NULL, 'Id'), $id, NULL)) return t\output(t('QBO has no entry %id', compact('id')));
+      if (t\badEq("entry $id", "$doc $date $memo " . count($lines), "$tx->DocNumber $tx->TxnDate $tx->PrivateNote " . count($tx->Line))) return FALSE;
+    } else $tx = $testQbTxs[] = new qbData\IPPJournalEntry(ray('Id SyncToken DocNumber TxnDate PrivateNote TotalAmt', $id, 0, $doc, $date, $memo, 99));
+
+    foreach ($lines as $i => list ($type, $amt, $acct)) {
+      $want = ray('PostingType AccountRef', $type, is_numeric($acct) ? $acct : r\qbCat($acct));
+      if ($testOnly) {
+        $got = $tx->Line[$i];
+        if (t\badEq("entry $id line $i", join(' ', $want) . ' ' . $amt * 100, join(' ', just('PostingType AccountRef', $got->JournalEntryLineDetail)) . ' ' . $got->Amount * 100)) return FALSE;
+      } else $tx->Line[] = new qbData\IPPLine(ray('Description Amount JournalEntryLineDetail', 'old', $amt, new qbData\IPPJournalEntryLineDetail($want)));
+    }
+  }
+  return TRUE;
+}
+
+/**
+ * we do (ARG) to QBO entry (ARG)
+ *
+ * in: MAKE qboedit WeShowAJournalEntry
+ *     MAKE qboedit WeDeleteOneOfTwoEntriesWithTheSameNumber
+ */
+function weDoToQBOEntry($func, $id) {
+  return doQbo($func, $id, [], FALSE);
+}
+
+/**
+ * QBO output includes (ARG)
+ *
+ * in: TEST qboedit WeShowAJournalEntry
+ *     TEST qboedit WeTryOutAChange
+ *     TEST qboedit WeChangeAJournalEntry
+ *     TEST qboedit WeTryToSendABadChange
+ *     TEST qboedit QBORejectsAChange
+ *     TEST qboedit WeCreateAJournalEntry
+ *     TEST qboedit WeDeleteOneOfTwoEntriesWithTheSameNumber
+ */
+function qBOOutputIncludes($text) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  $all = htmlspecialchars_decode(strip_tags(join("\n", db\col('value', 'test', 'type IN (:types) AND test=:test', ray('types test', ray('status error'), \sceneId())))), ENT_QUOTES);
+  return strhas($all, $text) ?: t\output(t('"%text" is not in: ', compact('text')) . $all);
+}
+
+/**
+ * we try (ARG) to QBO entry (ARG) with: (ARG)
+ *
+ * in: MAKE qboedit WeTryOutAChange
+ *     MAKE qboedit WeCreateAJournalEntry
+ */
+function weTryToQBOEntryWith($func, $id, $rows) {
+  return doQbo($func, $id, $rows, TRUE);
+}
+
+/**
+ * we do (ARG) to QBO entry (ARG) with: (ARG)
+ *
+ * in: MAKE qboedit WeChangeAJournalEntry
+ *     MAKE qboedit WeTryToSendABadChange
+ *     MAKE qboedit QBORejectsAChange
+ *     MAKE qboedit WeCreateAJournalEntry
+ */
+function weDoToQBOEntryWith($func, $id, $rows) {
+  return doQbo($func, $id, $rows, FALSE);
+}
+
+/**
+ * QBO rejects entry (ARG)
+ *
+ * in: MAKE qboedit QBORejectsAChange
+ */
+function qBORejectsEntry($doc) {
+  global $testOnly; if ($testOnly) return FALSE;
+  global $testQbReject; $testQbReject = $doc; // leaves $testQbTxs alone, unlike qBORejectsTx()
+  return TRUE;
+}
+
+/**
+ * QBO has (ARG) entries
+ *
+ * in: TEST qboedit WeCreateAJournalEntry
+ *     TEST qboedit WeDeleteOneOfTwoEntriesWithTheSameNumber
+ */
+function qBOHasEntries($cnt) {
+  global $testQbTxs; return t\eq('QBO entries', $cnt, count($testQbTxs));
+}
+
+/**
+ * we try (ARG) to QBO entry (ARG)
+ *
+ * in: MAKE qboedit WeDeleteOneOfTwoEntriesWithTheSameNumber
+ */
+function weTryToQBOEntry($func, $id) {
+  return doQbo($func, $id, [], TRUE);
+}
+
+/**
+ * we insist on (ARG) to QBO entry (ARG) with: (ARG)
+ *
+ * in: MAKE qboedit WeChangeAnEntryThatCameFromCg
+ */
+function weInsistOnToQBOEntryWith($func, $id, $rows) {
+  return doQbo($func, $id, $rows, FALSE, TRUE);
+}
+
+/**
+ * member (ARG) has (ARG) steps done: (ARG)
+ *
+ * in: MAKE adminpages Setup
+ */
+function memberHasStepsDone($id, $task, $steps) {return t\hasStepsDone($id, $task, $steps);}
+
+/**
+ * without: (ARG)
+ *
+ * in: TEST adminpages AnAdminLooksAtTheHandyMenuOnAnOnlineServer
+ *     TEST adminpages AnAdminLooksAtTheAdminActionPage
+ */
+function without($content) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  foreach ((array) $content as $one) if (t\weShow([$one], FALSE)) return FALSE;
+  return TRUE;
+}
+
+/**
+ * the database is anonymized
+ *
+ * in: MAKE anonymize ACopyOfTheProductionDatabaseIsAnonymized
+ *     MAKE anonymize WhatMakesTheCopyUsefulIsKept
+ *     MAKE anonymize StaffSignInToTheCopy
+ *     MAKE anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
+ *     MAKE anonymize StagingHasNoPrivatePasswordForAdministrators
+ *     MAKE anonymize TheDatabaseHasATableAndAFieldNobodyListed
+ *     MAKE anonymize SomeoneTriesToAnonymizeAnOnlineServer
+ *     MAKE anonymize TheCheckFindsPersonalDataThatWasLeft
+ */
+function theDatabaseIsAnonymized() {
+  global $testOnly, $anonErrs; if ($testOnly) return FALSE;
+  require_once __DIR__ . '/anonymize.inc';
+  $anonErrs = a\anonymize();
+  return TRUE;
+}
+
+/**
+ * no problems are found
+ *
+ * in: TEST anonymize ACopyOfTheProductionDatabaseIsAnonymized
+ *     TEST anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
+ *     TEST anonymize TheDatabaseHasATableAndAFieldNobodyListed
+ */
+function noProblemsAreFound() {
+  global $anonErrs;
+  return t\eq('problems', '', join('; ', $anonErrs));
+}
+
+/**
+ * no text in the database contains any of: (ARG)
+ *
+ * in: TEST anonymize ACopyOfTheProductionDatabaseIsAnonymized
+ */
+function noTextInTheDatabaseContainsAnyOf($rows) {
+  foreach (a\anonTextFlds() as $tnm => $flds) {
+    if (!in($tnm, a\anonTables()) or in($tnm, a\ANON_SAFE)) continue; // a view, the test results or reference data
+    foreach ($rows as $row) foreach ($flds as $k => $zot) {
+      if (!t\eq("$row[text] in $tnm.$k", 0, db\count("`$tnm`", "INSTR(`$k`, :text)", ['text' => $row['text']]))) return FALSE;
+    }
+  }
+  return TRUE;
+}
+
+/**
+ * account secrets are all made up
+ *
+ * in: TEST anonymize ACopyOfTheProductionDatabaseIsAnonymized
+ */
+function accountSecretsAreAllMadeUp() {
+  global $mya; $mya = r\acct(UID_SUPER); // only an admin with the key can read the very secure fields
+  r\setCryptCook('vKeyPw', u\b64decode(t\setDevVKey()));
+  foreach (ray('A B C') as $i) {
+    $a = r\acct(t\uid(".ZZ$i"));
+    if (preg_match('/^12345678/', (string) $a->federalId)) return t\eq('federalId', 'made up', $a->federalId);
+    if (!preg_match('/@example\.com$/', $a->email)) return t\eq('email', 'made up', $a->email);
+    if ($a->phone and !u\starts($a->phone, '+1700')) return t\eq('phone', 'made up', $a->phone);
+    if (!$a->co and in(date('Y-m-d', $a->dob), '1980-02-01 1980-01-02 1981-03-01 1981-01-03')) return t\eq('dob', 'made up', date('Y-m-d', $a->dob));
+  }
+  return u\starts((string) r\acct(t\uid('.ZZA'))->bankAccount, a\ANON_ACCT);
+}
+
+/**
+ * member (ARG) has a zip code that starts with (ARG)
+ *
+ * in: TEST anonymize WhatMakesTheCopyUsefulIsKept
+ */
+function memberHasAZipCodeThatStartsWith($id, $start) {
+  return t\eq('zip', $start, substr((string) r\acct(t\uid($id))->zip, 0, strlen($start)));
+}
+
+/**
+ * member (ARG) has admin permission (ARG)
+ *
+ * in: TEST anonymize StaffSignInToTheCopy
+ *     TEST anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
+ */
+function memberHasAdminPermission($id, $perm) {
+  return r\acct(t\uid($id))->adminCan($perm);
+}
+
+/**
+ * count of admins with a key is (ARG)
+ *
+ * in: TEST anonymize StaffSignInToTheCopy
+ */
+function countOfAdminsWithAKeyIs($count) {
+  return t\eq('admins with a key', $count, db\count('admins', 'vKeyE IS NOT NULL'));
+}
+
+/**
+ * member (ARG) can sign in with password (ARG)
+ *
+ * in: TEST anonymize StaffSignInToTheCopy
+ *     TEST anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
+ */
+function memberCanSignInWithPassword($id, $pass) {
+  return r\passOk($pass, db\get('pass', 'users', ['uid' => t\uid($id)]));
+}
+
+/**
+ * member (ARG) needs no code to sign in
+ *
+ * in: TEST anonymize StaffSignInToTheCopy
+ */
+function memberNeedsNoCodeToSignIn($id) {
+  return !u\getBit(db\get('flags', 'users', ['uid' => t\uid($id)]), 'mfa');
+}
+
+/**
+ * every text field in the database is in an anonymizing list
+ *
+ * in: TEST anonymize EveryTableAndTextFieldIsInAList
+ */
+function everyTextFieldInTheDatabaseIsInAnAnonymizingList() {
+  require_once __DIR__ . '/anonymize.inc';
+  return t\eq('unlisted (say how to treat them in anonymize.inc)', '', join(' ', a\anonUnlisted()));
+}
+
+/**
+ * a table and a field nobody listed, holding (ARG)
+ *
+ * in: MAKE anonymize TheDatabaseHasATableAndAFieldNobodyListed
+ */
+function aTableAndAFieldNobodyListedHolding($text) {
+  global $testOnly; if ($testOnly) return FALSE;
+  db\q('DROP TABLE IF EXISTS zz_new');
+  db\q('ALTER TABLE u_groups DROP COLUMN IF EXISTS zzNew');
+  db\q('CREATE TABLE zz_new (id INT, note TEXT)');
+  db\q('ALTER TABLE u_groups ADD COLUMN zzNew TEXT');
+  db\q('INSERT INTO zz_new VALUES (1, :text)', compact('text'));
+  db\q("INSERT INTO u_groups (id, name, zzNew) VALUES (1, 'x', :text)", compact('text'));
+  return TRUE;
+}
+
+/**
+ * the table and field nobody listed are empty
+ *
+ * in: TEST anonymize TheDatabaseHasATableAndAFieldNobodyListed
+ */
+function theTableAndFieldNobodyListedAreEmpty() {
+  $n = [db\count('zz_new'), db\count('u_groups', 'zzNew IS NOT NULL')];
+  db\q('DROP TABLE zz_new');
+  db\q('ALTER TABLE u_groups DROP COLUMN zzNew');
+  return t\eq('rows with text', [0, 0], array_map('intval', $n));
+}
+
+/**
+ * the only problem is (ARG)
+ *
+ * in: TEST anonymize StagingHasNoPrivatePasswordForAdministrators
+ *     TEST anonymize SomeoneTriesToAnonymizeAnOnlineServer
+ */
+function theOnlyProblemIs($problem) {
+  global $anonErrs;
+  return t\eq('problems', $problem, join('; ', $anonErrs));
+}
+
+/**
+ * person (ARG) is named (ARG)
+ *
+ * in: MAKE anonymize TheCheckFindsPersonalDataThatWasLeft
+ */
+function personIsNamed($pid, $fullName) {
+  global $testOnly; if ($testOnly) return FALSE;
+  return db\update('people', compact('pid', 'fullName'), 'pid');
+}
+
+/**
+ * checking for (ARG) finds: (ARG)
+ *
+ * in: TEST anonymize TheCheckFindsPersonalDataThatWasLeft
+ */
+function checkingForFinds($name, $problem) {
+  return t\eq('problems', $problem, join('; ', a\anonProblems([$name])));
+}
+
+/**
+ * this server is staging
+ *
+ * in: MAKE anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
+ *     MAKE anonymize StagingHasNoPrivatePasswordForAdministrators
+ */
+function thisServerIsStaging() {
+  global $testOnly, $testOnline; if ($testOnly) return FALSE;
+  return $testOnline = 'staging';
+}
+
+/**
+ * the config gives administrators password (ARG)
+ *
+ * in: MAKE anonymize AdministratorsOnStagingGetThePrivatePasswordInItsConfig
+ */
+function theConfigGivesAdministratorsPassword($pass) {
+  global $testOnly, $testAdminLogin; if ($testOnly) return FALSE;
+  $testAdminLogin = [$pass, ''];
   return TRUE;
 }

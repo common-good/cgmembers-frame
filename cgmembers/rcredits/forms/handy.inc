@@ -5,6 +5,9 @@ use CG as r;
 use CG\Backend as be;
 use CG\Util as u;
 use CG\Db as db;
+use CG\Admin as a;
+
+include_once R_ROOT . '/admin/admin.inc';
 
 function formHandy($form, &$sta) {
   global $base_path, $base_url, $base_root;
@@ -19,6 +22,8 @@ function formHandy($form, &$sta) {
     'sadmin/variables|Edit and delete site variables.|Variables|copy',
     'rcredits/misc/mirror.php|Mirror a Gherkin array|Mirror|refresh',
   ];
+
+  if (!a\mayReset()) $links = preg_grep('~^sadmin/util/remove-test-data~', $links, PREG_GREP_INVERT);
 
   foreach ($links as $link) {
     list ($url, $detail, $label, $icon) = u\padRay(explode('|', $link), 4);

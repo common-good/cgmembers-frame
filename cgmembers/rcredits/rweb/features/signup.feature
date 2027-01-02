@@ -367,7 +367,7 @@ Scenario: A member registers bad email
   Given the node app is off
   When member "?" confirms form "signup" with values:
   | fullName | phone        | email     | zip   | acctType     | cq | ca |*
-  | Eve Five | 413-253-0000 | %whatever | 01001 | %CO_PERSONAL | 37 | 74 |
+  | Eve Five | 413-253-0000 | e.example | 01001 | %CO_PERSONAL | 37 | 74 |
   Then we say "error": "bad email"
 
 Scenario: A member registers bad name

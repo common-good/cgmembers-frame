@@ -157,7 +157,7 @@ function fixData(&$info, $direct = FALSE) {
   foreach (ray('error') as $k) if (isset($$k)) $$k = tr($$k); // convert embedded message references to actual text
   foreach (['rewards'] as $k) if (isset($$k)) $$k += 0; // make sure numeric fields are numeric.
   if (nn($notices) and !strhas($notices, ':')) $notices = array_search($notices, ray('daily weekly monthly'), TRUE);
-  if (nn($statements)) $statements = array_search($statements, ray('electronic paper'), TRUE);
+  if (nn($statements)) $statements = ray('electronic donate free', PAPER_NOT, PAPER_DONATE, PAPER_FREE)[$statements];
   if (nn($email)) $info['email'] = $email = t\fixEmail($email);
 
   if (!empty($phone)) {
@@ -345,7 +345,7 @@ function doThing($info, $thing, $key = 'id') {
 
   $table = $thing = strtolower($thing);
 //  if (!in($thing, 'people txs2') and !strhas($thing, '_') and substr($thing, -1, 1) != 's') $table .= 's';
-  foreach (ray('u_photo:uid, u_company:uid, u_shout:uid, tx_hdrs:xid, sessions:sid') as $tnm => $k) if ($table == $tnm) $key = $k;
+  foreach (ray('u_photo:uid, u_company:uid, u_shout:uid, x_company:uid, x_shout:uid, x_relations:reid, tx_hdrs:xid, sessions:sid') as $tnm => $k) if ($table == $tnm) $key = $k;
   if ($table == 'ofac') $key = 'nm';
 
   // NO!  if (@$info['id']) {$info['uid'] = $info['id']; unset($info['id']);}
@@ -1168,6 +1168,18 @@ function weTellTech($topic, $subs = []) {return weTellAdmin($topic, $subs, TECH_
 function weTellPromo($topic, $subs = []) { return weTellAdmin($topic, $subs, 'info@' . CG_DOMAIN); }
 
 /**
+ * Create a community (besides the region) and put the given members in it.
+ * @param int $ctty: uid of the new community
+ * @param string $uids: space-delimited list of members
+ */
+function makeCommunity($ctty, $uids) {
+  $region = db\row('users', 'uid=:uid', ray('uid', r\serverUid()));
+  db\insert('users', ray('uid community name fullName email', $ctty, $ctty, "ctty$ctty", "Common Good Test$ctty", "ctty$ctty@" . EMAILX) + just('created activated flags', $region), 'uid');
+  foreach (ray($uids) as $uid) db\update('users', ray('uid community', t\uid($uid), $ctty), 'uid');
+  return TRUE;
+}
+
+/**
  * Return the staff alert emails sent so far with the given topic (or the given field of each).
  */
 function staffEmails($topic, $fld = NULL) {
@@ -1797,9 +1809,13 @@ function SERVER($key, $value = NULL) {
 function configFlnm($name) {return sys_get_temp_dir() . "/cg-test-config-$name.json";}
 
 /**
- * Set a config.json value for the rest of the scenario (clear() puts the file's values back).
+ * Set a config value for the rest of the scenario, in a local config file, so the code has to read it from there (see setting()).
  */
-function configIs($k, $v) {global $configRay; $configRay[$k] = $v; return TRUE;}
+function configIs($k, $v) {
+  global $testOnly, $testLocalConfig; if ($testOnly) return FALSE;
+  $ray = $testLocalConfig ? json_decode(file_get_contents($testLocalConfig), TRUE) : [];
+  return file_put_contents($testLocalConfig = configFlnm('setting'), json_encode([$k => $v] + $ray)) !== FALSE;
+}
 
 /**
  * Fake $_POST params for testing
@@ -1827,9 +1843,8 @@ function clear($ch = 0) {
   global $newThresholds; unset($newThresholds);
   global $testRewardStep; $testRewardStep = 500;
   global $T_POST; $T_POST = $_POST = []; // setting $_GET=[] makes things go kaflooey
-  global $configRay; static $config0; $configRay = $config0 ??= $configRay; // undo a scenario's config changes (see configIs)
 
-  $vars = 'lastGo formOut formArray formSta testOp testConfirmation testLink tChecked tRadios testEmails rAPIResult testWho nextCode testSeq testFirst testThen testQr testVars testRecs boxId testShowAux testDemo testOnline testNoMail';
+  $vars = 'lastGo formOut formArray formSta testOp testConfirmation testLink tChecked tRadios testEmails rAPIResult testWho nextCode testSeq testFirst testThen testQr testVars testRecs boxId testShowAux testDemo testOnline testNoMail testLocalConfig testAdminLogin';
   foreach (ray($vars) as $k) { global $$k; $$k = NULL; }
 
   $formOut['text'] = '';
@@ -2310,6 +2325,33 @@ function hasPic($id, $picture) {
 function logRec($type, $value) {
   $info = ray('type value test', $type, is_array($value) ? serialize($value) : $value, \sceneId());
   return db\insert('test', $info);
+}
+
+/**
+ * Say whether the latest exit message (which may have many lines) contains every given text.
+ */
+function exitHas($list) {
+  $got = db\get('value', 'test', "type='exit' ORDER BY id DESC");
+  foreach ($list as $one) if (!strhas($got, $what = current((array) $one))) return output('exit lacks: ' . htmlspecialchars("$what in $got"));
+  return TRUE;
+}
+
+/**
+ * Say whether the changes recorded for a transaction are exactly the given ones, in order.
+ */
+function txChangesAre($xid, $list) {
+  $got = $want = [];
+  foreach (db\rows('*', 'changes', "`table`='txs' AND rid=:xid ORDER BY id", compact('xid')) as $row) $got[] = "$row->field:$row->oldValue:$row->newValue";
+  foreach ($list as $one) {
+    if (in($one['field'], 'cat1 cat2')) foreach (ray('oldValue newValue') as $k) if ($one[$k]) $one[$k] = r\nick2cat($one[$k]);
+    $want[] = "$one[field]:$one[oldValue]:$one[newValue]";
+  }
+  return eq('changes', join('|', $want), join('|', $got));
+}
+
+function chartShown($chart) {
+  global $formOut, $base_url;
+  return strhas(nni($formOut, 'html'), "<iframe src=\"$base_url/community/chart/ctty=0&amp;chart=$chart&") ?: output("No chart $chart shown");
 }
 
 /**

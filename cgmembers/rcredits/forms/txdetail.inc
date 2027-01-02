@@ -134,15 +134,35 @@ function formTxDetail_validate($form, &$sta) {
 }
 
 /**
+ * Return the fields of a transaction that an admin can change (from the base tables, because the views leave out odd entry types).
+ * @param int $xid: transaction ID
+ * @param int $eid: ID of the payee's entry (the payer's has the opposite sign)
+ */
+function txFields($xid, $eid) {
+  $sql = <<< X
+    SELECT e2.amount AS amt, created, e2.entryType AS type, e1.cat AS cat1, e2.cat AS cat2,
+      e1.description AS for1, e2.description AS for2, e2.rule, recursId, reversesXid, flags
+    FROM tx_hdrs_all h JOIN tx_entries_all e2 USING(xid) JOIN tx_entries_all e1 ON e1.id=-e2.id
+    WHERE h.xid=:xid AND e2.id=:eid
+X;
+  return db\q($sql, compact(ray('xid eid')))->fetchAssoc() ?: u\FAIL('no such tx entry');
+}
+
+/**
  * Handle changes to the transaction.
- * A change in amount gets logged in the "changes" table.
- * If we ever allow changing uid1 or uid2, that should be logged similarly.
+ * Every changed field gets logged in the "changes" table, by comparing the transaction before and after.
+ * The form shows the date without seconds, so the original date is kept unless the minute changed.
  */
 function formTxDetail_submit($form, &$sta) {
   global $mya;
   $input = $sta['input'];
   extract(just('amount toMe forSame eid return cat orig created xid rule', $input, ''));
   list ($eidMe, $eidYou) = u\order($toMe, $eid, -$eid);
+  $old = txFields($xid, $eid);
+  if (date('YmdHi', $created) == date('YmdHi', $old['created'])) $input['created'] = $created = $old['created'];
+  $amt = $toMe ? $amount : -$amount;
+  $bankAmt = function() use ($eid) {return db\get('amount', 'tx_entries_all', 'id=:id', ray('id', abs($eid)));}; // always the toMe amount
+  $oldAmt = $bankAmt();
 
   $DBTX = \db_transaction();
   if ($hInfo = just('xid created recursId reversesXid flags', $input)) db\update('tx_hdrs_all', $hInfo, 'xid');
@@ -163,7 +183,7 @@ function formTxDetail_submit($form, &$sta) {
   
   extract(just('cat1 cat2 uid1 uid2 flags created type amt', $orig, NULL), EXTR_PREFIX_ALL, 'o');
   if ($mya->admEditTx and u\getBit($o_flags, B_QBOK) 
-    and ($cat != ($toMe ? $o_cat2 : $o_cat1) or $created != $o_created or $amount != $o_amt)
+    and ($cat != ($toMe ? $o_cat2 : $o_cat1) or $created != $o_created or $amt != $o_amt)
     and (r\hasCats($o_uid1) or r\hasCats($o_uid2))) { // cat changed, re-export to QBO
     require_once(R_ROOT . '/classes/qb.class');
     db\setFlag('tx_hdrs_all', $xid, B_QBOK, FALSE); // resend this xid to QBO (do this before delQbTx)
@@ -172,21 +192,23 @@ function formTxDetail_submit($form, &$sta) {
     setV(VAR_SETCAT_DT0, min(today($created), getV(VAR_SETCAT_DT0, now()))); // tell setCats when to start
   }
 
-  $amt = $toMe ? $amount : -$amount; // txs2 amount always matches the toMe amount
-  if (-$o_amt != -$amt and $o_type == 'bank' and -$o_amt == -db\get('amount', 'txs2', compact('xid'))) {
-    db\update('txs2', ray('xid created amount', $xid, $created, $amt), 'xid');
-  }
-  
-  foreach (ray('amt created') as $k) if (${"o_$k"} != $$k) {
-    db\insert('changes', ray('table rid field oldValue newValue changedBy', 'txs', $xid, $k, ${"o_$k"}, $$k, $mya->agentId)); // changing uid1 AND uid2 is not allowed; other fields don't matter
-    db\setFlag('tx_hdrs_all', $xid, B_CHANGED, TRUE);
-  }
-
   $info['id'] = -$eidMe;
   $info['amount'] = -$amount;
   unset($info['cat']);
   if (!$forSame) unset($info['description']); // don't change the other description if there was a difference already
   db\update('tx_entries_all', $info, 'id');
+
+  $newAmt = $bankAmt();
+  if (in($old['type'], [E_BANK, E_OUTER]) and $newAmt != $oldAmt and db\exists('txs2', ray('xid amount', $xid, $oldAmt))) {
+    db\update('txs2', ray('xid created amount', $xid, $created, $newAmt), 'xid'); // keep the bank transfer the same as the ledger
+  }
+
+  $new = txFields($xid, $eid);
+  if (isset($input['flags'])) $new['flags'] = $input['flags']; // what the admin chose (we may have changed B_QBOK)
+  foreach ($old as $k => $v) if ("$v" !== "$new[$k]") {
+    db\insert('changes', ray('table rid field oldValue newValue changedBy', 'txs', $xid, $k, $v, $new[$k], $mya->agentId)); // changing uid1 AND uid2 is not allowed
+    if (in($k, 'amt created')) db\setFlag('tx_hdrs_all', $xid, B_CHANGED, TRUE);
+  }
 
   unset($DBTX);
   

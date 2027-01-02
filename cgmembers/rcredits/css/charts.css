@@ -1,0 +1,7 @@
+/* The chart page (showChart in rweb.inc) */
+.form-control {width:auto; margin-left:30px;}
+#download {display:block; margin:5px 0 0 30px;}
+#ctty, #atom {display:inline-block;}
+#chart {font-size:200%; font-weight:bold; height:auto; margin-top:10px; color:darkgreen;}
+#onechart {margin-left:-50px;}
+#help-line {margin-left:190px;}

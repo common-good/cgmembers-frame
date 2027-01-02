@@ -60,6 +60,8 @@ function achBatch($args) {
   }
 
   $date = (int) $date; // prevent SQL injection
+  if ($date) $maxDailyAchIn = $maxDailyAchOut = $maxDailyAchTotal = PHP_INT_MAX; // a repeat of an earlier file must have the same transfers (no limits, no splits)
+  [$maxDailyAchIn, $maxDailyAchOut] = [max(0, round($maxDailyAchIn, 2)), max(0, round($maxDailyAchOut, 2))];
 
   $where = "deposit=$date AND created<=:NOW" . $crit; // <=:NOW lets us verify with $0 transfers before a scheduled real one
   if (!$date) $date = now();
@@ -106,7 +108,7 @@ X;
 
   $DBTX = \db_transaction();
   while ($row = $q->fetchAssoc()) {
-    maybeSplitRow($row);
+    if (!maybeSplitRow($row, $mark)) continue;
     $amount = $row['amount'];
     if ($credits + $debits + abs($amount) > $maxDailyAchTotal) continue;
     if ($amount < 0 ? ($credits - $amount > $maxDailyAchOut) : ($debits + $amount > $maxDailyAchIn)) continue;
@@ -168,19 +170,26 @@ X;
 }
 
 /**
- * Split the transfer request if it's for more than the daily limit.
+ * Split the transfer request if it's for more than what is left of the daily limit (just limit the amount, if not marking).
+ * The two parts together leave the account's balance, its history and any fees just as they were.
+ * @return FALSE if too little is left to be worth a transfer (so the whole request waits for another day)
  */
-function maybeSplitRow(&$row) {
+function maybeSplitRow(&$row, $mark) {
   extract(just('xid payee amount limit', $row));
-  if (abs($amount) <= abs($limit)) return;
+  if (abs($amount) <= abs($limit)) return TRUE;
+  if (abs($limit) < R_ACHMIN) return FALSE;
+  $row['amount'] = $limit;
+  if (!$mark) return TRUE;
   
   // split the transfer request into (a) the limit and (b) the remainder for another day
-  $extra = db\get('recursId,flags,cat2,for2 AS purpose', 'txs', compact('xid'));
+  $extra = db\get('recursId,flags,cat2 AS cat,for2 AS purpose', 'txs', compact('xid'));
   $DBTX = \db_transaction();
+  $extra += db\get('created,completed', 'txs2', compact('xid')) + ['noFees' => TRUE]; // the original request keeps all the fees
   db\update('txs2', ray('xid amount', $xid, $limit), 'xid');
-  $row['amount'] = $limit;
-  be\createUsdTransfer(r\acct($payee), $amount - $limit, just('pid bankAccount', $row) + $extra);
+  db\q('UPDATE tx_entries SET amount=SIGN(amount)*:amt WHERE xid=:xid AND entryType IN (:E_BANK, :E_OUTER)', ray('amt xid', abs($limit), $xid)); // still zero if not completed
+  be\createUsdTransfer(r\acct($payee), round($amount - $limit, 2), just('pid bankAccount', $row) + $extra);
   unset($DBTX);
+  return TRUE;
 }
 
 /**

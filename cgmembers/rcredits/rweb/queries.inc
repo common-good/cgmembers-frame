@@ -218,8 +218,6 @@ if ($mya and $mya->admin) {
             SUM(IF(:IS_CO, 1, 0)) AS companies
       FROM users u WHERE activated BETWEEN $qtrDt1 AND $qtrDt2",
       
-  1 . t('CEF Billing') => 'cef-billing',
-  
   1 . t('App Users') =>
     "SELECT u.fullName, MAX(b.version) AS version, FROM_UNIXTIME(MAX(h.created)) AS lastTx, IF(u.:IS_CO, 'co', '') AS isCo
      FROM users u JOIN tx_hdrs h ON h.actorId=u.uid
@@ -324,7 +322,7 @@ X
       SUM((SELECT SUM(1) FROM r_invites i WHERE i.inviter=u.uid))
         / SUM(IF(u.:IS_OK, 1, 0)) AS eachInvited
     FROM users u
-    LEFT JOIN tx_timed tm ON tm.from=u.uid AND tm.to=:CGID AND tm.end IS NULL
+    LEFT JOIN tx_timed tm ON tm.from=u.uid AND tm.to=:CGID AND tm.end IS NULL AND tm.purpose<>':STATEMENT_GIFT'
     LEFT JOIN (SELECT uid AS helper,fullName AS helperName FROM users) h USING(helper)
     WHERE u.uid>0 AND u.uid NOT :CANONIC
     GROUP BY origin

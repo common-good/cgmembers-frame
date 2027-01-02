@@ -519,11 +519,12 @@ function tellStaff($tech, $index, $subs, $uid, $attachment) {
 /**
  * Record a staff alert and say whether to email it: only the first time, or again once it has gone unseen
  * for STAFF_ALERT_GONE. Repeats are counted, and listed once a day by alertDigest().
+ * An alert that differs only in the current time (such as :NOW in a failed query) is a repeat.
  * Uses qTry, so a failure neither aborts the caller's transaction nor hides the alert (it is then emailed).
  */
 function newAlert($email, $message, $body) {
-  $hash = md5("$email\n$body");
   $now = now();
+  $hash = md5("$email\n" . preg_replace_callback('/\b\d{10}\b/', fn($m) => abs($m[0] - $now) < DAY_SECS ? 'now' : $m[0], $body));
   if (!$q = db\qTry('SELECT id,last FROM staff_alerts WHERE hash=:hash', compact('hash'))) return TRUE;
   if ($row = $q->fetchAssoc()) {
     extract($row);
@@ -1004,50 +1005,41 @@ function companies($ctty, $email = FALSE) {
   return $res;
 }
 
+function cttyPaidEver($ctty = 0) {return max(0, -db\sum('balance', 'users', $ctty ? 'uid=' . (int) $ctty : 'uid<0'));} // total the community ever paid out
+
 /**
- * Return the amount the community has ever paid out
+ * Return the communities we keep separate statistics for (besides 0, for all of them together): 
+ * the ones with at least CTTY_MIN accounts, not counting the region ("no community yet").
+ * In a smaller community, totals would come close to showing individual balances.
  */
-function cttyPaidEver($ctty = 0) {
-  u\EXPECT(u\myInt($ctty), 'bad ctty');
-  return max(0, -db\sum('balance', 'users', $ctty ? "uid=$ctty" : 'uid<0'));
-  $dt = db\max('created', 'r_stats', 'ctty=:ctty', compact('ctty')) ?: 0;
-  return db\get(R_CTTY_BENE, 'r_stats', 'ctty=:ctty AND created=:dt', compact('ctty', 'dt'));
+function statCttys() {
+  $sql = 'SELECT community FROM users WHERE uid>:UID_CANON9 AND community<0 AND community<>:region GROUP BY community HAVING COUNT(*)>=:min';
+  return db\q($sql, ray('region min', r\serverUid(), test() ? 2 : CTTY_MIN))->fetchCol();
 }
 
 /**
  * Return system-wide or community-wide statistics.
- * @param int $ctty: uid of community or region -- 0 means ALL, 1 means the server's region (for example, qids starting "NEW")
- * @param int $when: latest statistics date to return (or the exact date if $redo is not NULL)
- *   if NULL, calculate statics for today
- * @param ray $redo: list of names of calculations to redo (ALL for all, NULL for none)
+ * @param int $ctty: uid of community -- 0 means ALL
+ * @param int $when: the date (its first moment) -- NULL for today
+ * @param bool $redo: <recalculate, even if there is a record for that date>
  * @return assoc of named statistics for one community on one date (see r_stats table def)
  */
-function stats($ctty = 0, $when = NULL, $redo = '') {
+function stats($ctty = 0, $when = NULL, $redo = FALSE) {
   u\setDft($when, today());
-
-  if ($ctty == 1) { // for the server's region overall (omitting distant communities hosted here)
-    list ($start, $end) = r\regionRange();
-    $cttyCrit = "uid BETWEEN $start AND $end";
-    $cttyStart = db\min('created', 'users', "$cttyCrit AND uid>:UID_CANON9");
-  } else { // for one community or all
-    $cttyCrit = $ctty ? "community=$ctty" : 'community<>0';
-    $cttyStart = db\min('created', 'users', "$cttyCrit AND uid<0");
-  }
+  $cttyCrit = $ctty ? 'community=' . (int) $ctty : 'community<>0';
+  $cttyStart = db\min('created', 'users', "$cttyCrit AND uid<0");
 
   if (!$cttyStart or $when < max($cttyStart, R_LAUNCH)) {
     $info = db\cols('r_stats', 'id');
     $info = ['created' => $when] + array_combine($info, array_fill(0, count($info), 0));
   } else {
-    $sql = "SELECT * FROM r_stats WHERE created=:when AND ctty=:ctty ORDER BY created LIMIT 1";
-    $info = db\q($sql, compact('ctty', 'when'))->fetchAssoc();
-    $do = 'accts bals usd txs aAccts conx conxLocal payees basket patronage invites topN botN'; // normal
-    if ($redo) $do = $redo == 'ALL' ? str_replace('bals', 'bals bals2', $do) : $redo;
-    if (!$info or $redo) $info = r\getStats($ctty, $when, $cttyCrit, $do); // create stats if none for this date OR redoing
-    if ($redo) return $info;
+    $info = db\q('SELECT * FROM r_stats WHERE created=:when AND ctty=:ctty', compact('ctty', 'when'))->fetchAssoc();
+    if (!$info or $redo) $info = r\getStats($ctty, $when, $cttyCrit, $info ?: []);
   }
   // add composite calculated fields to info  
   extract($info);
   $info['bals'] = $bals = $balsPos + $balsNeg;
+  $info['active'] = $aAccts + $aCos;
   
   foreach (ray('cg usd') as $z) {
     $info[$z] = ${$z . 'In'} + ${$z . 'Out'};
@@ -1067,223 +1059,168 @@ function stats($ctty = 0, $when = NULL, $redo = '') {
 }
 
 /**
- * Calculate and record statistics for the given community. The following fields omit the community itself:
- *   balsPos, balsNeg (and corresponding counts), floors, topN, botN
- * @param int $ctty: uid of community or region -- 0 means ALL, 1 means the server's region (for example, qids starting "NEW")
+ * Calculate and record statistics for the given community, as of the first moment of the given day.
+ * Everything about money comes from the ledger, the same way for any day, so recalculating a day gives the same result
+ * (unless its transactions were changed). A payment reversed before that moment counts as nothing.
+ * The ledger does not know the number of accounts, which are sponsored, or the credit limits, so those are figured only for today
+ * and otherwise kept.
+ * The following fields omit the communities' own accounts: aAccts, aCos, bAccts, bals*, floors, topN, botN, payees, basket
+ * @param int $ctty: uid of community -- 0 means ALL
  * @param int $created: date for which to create (or update) and return statistics
- * @param string $cttyCrit: MySQO criteria to select records for the given community
- * @param string $do: space-delimited list of names of calculations to do
+ * @param string $cttyCrit: MySQL criteria to select records for the given community
+ * @param assoc $old: the existing record for that community and date, if any
  * @return the created record
  * See the "// get" lines to see what statistics are collected and returned.
  * Called ONLY from stats()
  */
-function getStats($ctty, $created, $cttyCrit, $do = NULL) {
+function getStats($ctty, $created, $cttyCrit, $old = []) {
   u\EXPECT($created >= R_LAUNCH, 'getStats old date');
-  $created0 = $created;
-  $creCrit = 'created<=:created';
-  $subs = compact('created');
-  $cttysCrit = $ctty ? "(u.$cttyCrit OR u2.$cttyCrit)" : '1';
-  $nonCtty = $ctty < 0 ? 'uid>:UID_CANON9' : 'uid=0'; // nonCtty does not apply to overall, nor to the region
-  $accounts = "(SELECT uid,jid,community,flags FROM users)";
+  $since = $created - RECENT_SECS;
+  $monthAgo = $created - 30 * DAY_SECS;
+  $yearAgo = strtotime('-1 year', $created);
+  $gifts = [UID_REGULARS, UID_ROUNDUPS, UID_CRUMBS, UID_STEPUPS];
+  $subs = compact(ray('created since gifts monthAgo yearAgo'));
+  $nonCtty = 'u.uid>:UID_CANON9'; // omit the communities' own accounts
   $isMaster = '(jid=0 OR uid<jid)';
-  
-  // get account counts (can't be combined with financial data query because of joint accounts
+  $live = 't.created<:created AND t.reversesXid IS NULL AND NOT EXISTS (SELECT 1 FROM tx_hdrs r WHERE r.reversesXid=t.xid AND r.created<:created)';
+  $recent = "$live AND t.created>=:since"; // not n months (keep length of time consistent)
+  $pays = <<< X
+    (SELECT t.xid, t.created, t.goods, t.flags, e1.uid AS uid1, e2.uid AS uid2, e2.amount AS amt
+     FROM tx_hdrs t JOIN tx_entries e1 ON e1.xid=t.xid AND e1.entryType=:E_PRIME AND e1.id<0 JOIN tx_entries e2 ON e2.id=-e1.id
+     WHERE %crit) t
+X;
+  $payJoin = 'JOIN users u ON u.uid=uid1 JOIN users u2 ON u2.uid=uid2';
+  $allPays = tr($pays, '_crit', $live) . " $payJoin";
+  $recentPays = tr($pays, '_crit', $recent) . " $payJoin";
+  $either = $ctty ? "(u.$cttyCrit OR u2.$cttyCrit)" : '1';
+
+  // get account counts and credit limits
   $sqls['accts'] = <<< X
-    SELECT SUM(IF(:IS_OK AND activated<=:created AND activated<>0 AND NOT :IS_CO, 1, 0)) AS pAccts, 
-      SUM(IF(:IS_OK AND activated<=:created AND activated<>0 AND :IS_CO, 1, 0)) AS bAccts,
-      SUM(IF(NOT activated OR activated>:created, 1, 0)) AS newbs
-    FROM users u
-    WHERE $cttyCrit AND $creCrit  
+    SELECT SUM(:IS_OK AND activated<>0 AND activated<:created AND NOT :IS_CO) AS pAccts, 
+      SUM(:IS_OK AND activated<>0 AND activated<:created AND :IS_CO) AS bAccts,
+      SUM(created>=:yearAgo AND (activated=0 OR activated>=:created)) AS newbs,
+      SUM(activated<>0 AND activated<:created AND NOT :IS_OK) AS closed,
+      SUM(IF(:IS_OK AND $isMaster, floor, 0)) AS floors
+    FROM users u WHERE $nonCtty AND $cttyCrit AND created<:created
 X;
 
-  // get users table financial data (must happen before topN/botN)
-  $sqls['bals'] = <<< X
-    SELECT 
-    SUM(IF(balance>0, balance, 0)) AS balsPos,
-    SUM(IF(balance<0, balance, 0)) AS balsNeg,
-    SUM(IF(balance>0, 1, 0)) AS balsPosCount,
-    SUM(IF(balance<0, 1, 0)) AS balsNegCount,
-    SUM(IF(:IS_OK, floor, 0)) AS floors
-    FROM users u
-    WHERE $nonCtty AND $isMaster AND $cttyCrit AND $creCrit
+  // get accounts opened in the past 30 days, and how many opened in the 30 days before that paid or got paid within 30 days
+  $sqls['joined'] = <<< X
+    SELECT SUM(activated>=:monthAgo) AS joined, 
+      SUM(activated<:monthAgo AND EXISTS (
+        SELECT 1 FROM tx_entries e JOIN tx_hdrs t USING (xid) 
+        WHERE e.uid=u.uid AND e.entryType=:E_PRIME AND $live AND t.created BETWEEN activated AND activated+30*:DAY_SECS
+      )) AS started
+    FROM users u WHERE $nonCtty AND $cttyCrit AND activated>=:monthAgo-30*:DAY_SECS AND activated<:created
 X;
 
-  // get bank transfer data (including with non-members)
-  $in = 'amount>0 AND xid<=0';
-  
-  $thisIn = "t.amount > 0";
+  // get dollars in and out, through the banks (including to and from non-members)
   $sqls['usd'] = <<< X
-    SELECT
-    SUM(IF(amount>0, amount, 0)) AS usdIn,
-    SUM(IF(amount<0, amount, 0)) AS usdOut,
-    SUM(IF(amount>0, 1, 0)) AS usdInCount,
-    SUM(IF(amount<0, 1, 0)) AS usdOutCount
-    FROM txs2 t LEFT JOIN users u ON (u.uid=t.payee AND uid NOT IN (:UID_BANK, :UID_OUTER))
-    WHERE $cttyCrit AND t.completed IS NOT NULL AND t.completed<=:created AND t.amount<>0
+    SELECT SUM(GREATEST(amount, 0)) AS usdIn, SUM(LEAST(amount, 0)) AS usdOut, SUM(amount>0) AS usdInCount, SUM(amount<0) AS usdOutCount
+    FROM tx_hdrs t JOIN tx_entries e USING (xid) JOIN users u USING (uid)
+    WHERE e.entryType IN (:E_BANK, :E_OUTER) AND e.uid NOT IN :EXTERNAL_UIDS AND $cttyCrit AND $live
 X;
 
-// get transaction table data
-  $sql = '';
-  list ($cgIn, $cgOut) = $ctty == 0 // make cgIn and cgOut selectors
-  ? ['SUM(IF(u.community=u2.community, amt, 0))',
-     'SUM(IF(u.community=u2.community, 0, amt))']
-  : ["SUM(IF(NOT (u.$cttyCrit) AND u2.$cttyCrit, amt, 0))\n",
-     "SUM(IF(u.$cttyCrit AND NOT (u2.$cttyCrit), -amt, 0))\n"];
-  foreach (ray('cgIn cgOut') as $k) $sql .= "{${$k}} AS $k,\n";
-  
-  foreach (ray('p2b:01,b2b:11,b2p:10,p2p:00') as $k => $v) { // make x2x selectors
-    foreach ([0, 1] as $i) ${'not' . $i} = $v[$i] ? '' : 'NOT';
-    $sql .= "SUM(IF(goods<>:FOR_USD AND $not0 u.:IS_CO AND $not1 u2.:IS_CO, ABS(amt), 0)) AS $k,\n";
+  // get payment totals
+  list ($cgIn, $cgOut) = $ctty // make cgIn and cgOut selectors
+  ? ["IF(NOT (u.$cttyCrit) AND u2.$cttyCrit, amt, 0)", "IF(u.$cttyCrit AND NOT (u2.$cttyCrit), -amt, 0)"]
+  : ['IF(u.community=u2.community, amt, 0)', 'IF(u.community=u2.community, 0, amt)']; // for all: within and between communities
+  $sums = compact(ray('cgIn cgOut')) + ray('cashs', 'IF(goods=:FOR_USD, ABS(amt), 0)');
+  foreach (ray('p2b:01,b2b:11,b2p:10,p2p:00') as $k => $v) {
+    foreach ([0, 1] as $i) ${"not$i"} = $v[$i] ? '' : 'NOT';
+    $sums[$k] = "IF(goods<>:FOR_USD AND $not0 u.:IS_CO AND $not1 u2.:IS_CO, ABS(amt), 0)";
   }
-  $sql .= "SUM(IF(goods=:FOR_USD, ABS(amt), 0)) AS cashs,\n";
-  $sql .= strtr($sql, ['-amt' => '1', 'amt' => '1', ",\n" => "Count,\n"]); // add counts
-  $sql = str_replace(",\n!", '', $sql . '!'); // remove final comma in field list
+  $flds = [];
+  foreach ($sums as $k => $v) array_push($flds, "SUM($v) AS $k", "SUM(($v)<>0) AS {$k}Count");
+  $flds = join(",\n", $flds);
+  $sqls['txs'] = "SELECT $flds FROM $allPays WHERE $either";
 
-  $sqls['txs'] = <<< X
-    SELECT $sql
-    FROM txs_prime t 
-    LEFT JOIN $accounts u ON u.uid=uid1 
-    LEFT JOIN $accounts u2 ON u2.uid=uid2
-    WHERE $cttysCrit AND $creCrit
-X;
+  // get number of accounts that made or received a payment recently, and what percentage of those active a year ago are still active
+  $active = 'uid IN (SELECT e.uid FROM tx_hdrs t JOIN tx_entries e USING (xid) WHERE e.entryType=:E_PRIME AND %when)';
+  $now = tr($active, '_when', $recent);
+  $then = tr($active, '_when', 't.reversesXid IS NULL AND t.created<:yearAgo AND t.created>=:yearAgo-:RECENT_SECS');
+  $sqls['active'] = "SELECT SUM(NOT :IS_CO) AS aAccts, SUM(:IS_CO) AS aCos FROM users u WHERE $nonCtty AND $cttyCrit AND $now";
+  $sqls['kept'] = "SELECT 100*AVG($now) AS kept FROM users u WHERE $nonCtty AND $cttyCrit AND $then";
 
-  // get aAccts
-  $recent = 'created BETWEEN :created-' . (RECENT_SECS-1) . ' AND :created'; // not n months (keep length of time consistent)
-
-  $sqls['aAccts'] = <<< X
-    SELECT COUNT(DISTINCT uid1) as aAccts FROM txs_prime  t
-    JOIN $accounts u ON u.uid=uid1
-    WHERE $cttyCrit AND t.$recent
-X;
-
-//    WHERE NOT u.:IS_CO AND $cttyCrit AND $creCrit AND $recent
-
-  // get conx, conxLocal
-  foreach (ray('conx conxLocal', 1, "u2.$cttyCrit") as $k => $crit) {
-    if (!$ctty) $crit = 1; // avoid local query when doing stats for ALL cttys
-    $sqls[$k] = <<< X
-      SELECT AVG(conx) as $k FROM (
-        SELECT me, COUNT(DISTINCT other) AS conx, SUM(isRecentPayer) AS recentPays, u2.community
-        FROM (
-          SELECT u0.uid AS me, 
-            IF(u0.uid=uid1 OR u0.jid=uid1, 1, 0) as isRecentPayer,
-            IF(u0.uid=uid1 OR u0.jid=uid1, uid2, uid1) AS other 
-          FROM txs_prime t0
-          JOIN users u0 ON u0.uid IN (t0.uid1, t0.uid2) OR u0.jid IN (t0.uid1, t0.uid2) AND $isMaster
-          WHERE t0.$recent AND NOT u0.:IS_CO AND u0.$cttyCrit
-        ) t LEFT JOIN users u2 ON u2.uid=other WHERE $crit
-        GROUP BY t.me
-      ) u3 WHERE recentPays>0        
-X;
-  }
-  
-//    for median: SELECT MEDIAN(payees0) OVER () AS payees,
-
-  // get recent payees (avg payees per "active" account), roundups, and crumbs (total per month)
-  $monthFactor = MONTH_SECS / RECENT_SECS;
-
+  // get payees (average number of different accounts paid recently, by each account that paid any)
   $sqls['payees'] = <<< X
-    SELECT AVG(payees0) AS payees,
-      SUM(roundups0) * $monthFactor AS roundups,
-      SUM(crumbs0) * $monthFactor AS crumbs
-    FROM (
-      SELECT uid, COUNT(DISTINCT uid2) AS payees0,
-        SUM(IF(uid2=:UID_ROUNDUPS, amt, 0)) AS roundups0,
-        SUM(IF(uid2=:UID_CRUMBS, amt, 0)) AS crumbs0
-      FROM txs_prime t JOIN users u ON uid2 IN (u.uid, u.jid)
-      WHERE t.$recent AND $cttyCrit AND $isMaster
-      GROUP BY uid
-    ) x LIMIT 1
+    SELECT AVG(n) AS payees FROM (SELECT COUNT(DISTINCT uid2) AS n FROM $recentPays WHERE $nonCtty AND u.$cttyCrit GROUP BY uid1) x
 X;
     
-  // get basket (avg transaction size recently) -- this omits structural transactions (roundups, etc.)
-  $sqls['basket']  = <<< X
-    SELECT AVG(ABS(amt)) AS basket
-    FROM txs_prime t JOIN users u ON u.uid=uid1 JOIN users u2 ON u2.uid=uid2
-    WHERE t.$recent AND $cttysCrit
+  // get basket (the middle amount of recent purchases by people from companies, not counting gifts)
+  $isBuy = "goods=:FOR_GOODS AND NOT t.:IS_GIFT AND amt>0 AND NOT u.:IS_CO AND u2.:IS_CO AND uid2>:UID_CANON9 AND uid2<>:CGID";
+  $sqls['basket'] = "SELECT MEDIAN(amt) OVER () AS basket FROM $recentPays WHERE $isBuy AND $nonCtty AND u.$cttyCrit LIMIT 1";
+
+  // get gifts (total received by Common Good in the past 30 days, including roundups, crumbs, and step-ups)
+  $sqls['gifts'] = <<< X
+    SELECT SUM(e2.amount) AS gifts
+    FROM tx_hdrs t JOIN tx_entries e2 USING (xid) JOIN tx_entries e1 ON e1.id=-e2.id JOIN users u ON u.uid=e1.uid
+    WHERE $live AND t.created>=:monthAgo AND e2.id>0 AND $nonCtty AND u.uid<>:CGID AND u.$cttyCrit
+    AND (e2.uid IN (:gifts) OR (e2.uid=:CGID AND e2.entryType=:E_PRIME AND t.:IS_GIFT))
 X;
 
-  // get patronage (total recurring gifts expected per month)
-  $sqls['patronage'] = <<< X
-    SELECT SUM(amount * perYear(tm.period, tm.periods) / 12) AS patronage
-    FROM tx_timed tm JOIN users u ON u.uid=tm.from
-    WHERE tm.action=:ACT_PAY AND tm.to=:CGID AND tm.start<:created AND (tm.end IS NULL OR tm.end>:created-:YEAR_SECS) AND u.$cttyCrit
-X;
-   
   // get invites ever
   $sqls['invites'] = <<< X
     SELECT COUNT(*) AS invites FROM r_invites i JOIN users u ON u.uid=i.inviter WHERE i.invited<:created AND u.$cttyCrit
 X;
 
-/// *********************************    
-  
-  if (nn($created0) and $created < today()) { // redoing stats for the past, so figure bals, floors, and topN the hard way
-    $recently = strtotime(-FLOOR_DAYS . ' days', $created); // six months ago
-    $isPayer = '(uid1 IN (uid, jid))';
-    $isPayee = '(uid2 IN (uid, jid))';
-    
-    $pastTxs = <<< X
-      (SELECT uid,
-         SUM(amt) AS amts,
-         SUM(IF($isPayee AND created>$recently, amt, 0)) AS amtsIn,
-         SUM(IF($isPayer AND created>$recently, amt, 0)) AS amtsOut
-       FROM $accounts u LEFT JOIN txs t ON ($isPayer OR $isPayee)
-       WHERE amt IS NOT NULL AND $isMaster AND $cttyCrit AND t.$creCrit
-       GROUP BY uid)
-X;
-
-    // get OLD balsPos, balsNeg, floors
-    $sqls['bals2'] = <<< X
-      SELECT 
-      SUM(IF(amts>0, amts, 0)) AS balsPos,
-      SUM(IF(amts<0, amts, 0)) AS balsNeg,
-      SUM(IF(amts>0, 1, 0)) AS balsPosCount,
-      SUM(IF(amts<0, 1, 0)) AS balsNegCount,
-      -SUM(GREATEST(amtsOut,amtsIn))/6 AS floors
-      FROM $pastTxs t WHERE $nonCtty
-X;
-   
-    // get OLD topN
-    $sqls['topN'] = <<< X
-      SELECT SUM(amts) AS topN FROM 
-      (SELECT DISTINCT uid, amts FROM $pastTxs u1 
-       WHERE $nonCtty AND amts IS NOT NULL ORDER BY amts DESC LIMIT %topnSQL) u
-X;
-
-  } else {
-    // get regular topN
-    $sqls['topN'] = <<< X
-      SELECT SUM(bal) AS topN FROM 
-      (SELECT balance AS bal FROM users u
-       WHERE $nonCtty AND $isMaster AND $cttyCrit AND $creCrit GROUP BY uid
-       ORDER BY balance DESC LIMIT %topnSQL) u
-X;
-  }
-
-  $sqls['botN'] = strtr($sqls['topN'], ray('topN DESC', 'botN', ''));
-
   $res = [];
-  foreach (ray($do) as $k) {
-    if (!$sql = nni($sqls, $k)) continue; // don't do bals2 if bal was good enough
-    if ($k == 'topN' or $k == 'botN') $sql = tr($sql, '_topnSQL', topN($res));
-    $res = (db\q($sql, $subs)->fetchAssoc() ?: []) + $res; // +$res so OLD takes precedence for bals2
-///   if ($created == today() and $k == 'accts') debug(compact(ray('res sql subs')));    
-  }
+  foreach ($sqls as $sql) $res += db\q($sql, array_filter($subs, fn($k) => strhas($sql, ":$k"), ARRAY_FILTER_USE_KEY))->fetchAssoc() ?: [];
+  $res += ['basket' => 0]; // no purchases
+  if ($created < today()) $res = just('pAccts bAccts newbs closed floors orgs orgBals', $old) + $res;
 
-  foreach ($res as $k => $v) {if (is_null($v)) $res[$k] = 0;}
-  $hdr = compact('created', 'ctty');
-  $info = $hdr + $res;
-  $id = db\get('id', 'r_stats', $hdr);
-  if ($id) db\update('r_stats', compact('id') + $info, 'id'); else db\insert('r_stats', $info);
-  return $info;
+  // get balances, highest first (a joint account has just one)
+  $bals = db\q(<<< X
+    SELECT IF(u.jid=0, u.uid, LEAST(u.uid, u.jid)) AS acct, SUM(e.amount) AS bal
+    FROM tx_hdrs t JOIN tx_entries e USING (xid) JOIN users u USING (uid)
+    WHERE $nonCtty AND $cttyCrit AND t.created<:created
+    GROUP BY acct ORDER BY bal DESC
+X
+  , compact('created'))->fetchAllKeyed();
+  $orgs = db\col('uid', 'users u JOIN u_company c USING (uid)', "$nonCtty AND $cttyCrit AND u.:IS_OK AND c.:COIS_SPONSORED");
+  $res += ray('orgs orgBals top10', count($orgs), array_sum(just($orgs, $bals)), array_sum(array_slice($bals, 0, 10)));
+  foreach (ray('Pos Neg', 1, -1) as $k => $sign) {
+    $some = array_filter($bals, function ($v) use ($sign) {return $v * $sign > 0;});
+    $res += ["bals$k" => array_sum($some), "bals{$k}Count" => count($some)];
+  }
+  $n = r\topN($res);
+  $res += ray('topN botN', array_sum(array_slice($bals, 0, $n)), array_sum(array_slice($bals, -$n)));
+
+  foreach ($res as $k => $v) if (is_null($v)) $res[$k] = 0;
+  $info = compact('created', 'ctty') + $res;
+  if ($id = nni($old, 'id')) db\update('r_stats', compact('id') + $info, 'id'); else $id = db\insert('r_stats', $info);
+  return (array) db\row('r_stats', 'id=:id', compact('id')); // reread, so values are rounded the same as later
 }
 
 /**
- * Return N or N% the number of active (or business) accounts, whichever is greater.
- * Do not change the default N without recreating all statistics (with a\fixStats)
+ * Return N or N% of the number of active accounts, whichever is greater.
+ * Do not change the default N without recreating all statistics
  */
-function topN($res, $n = 3) {return max($n, round($n * array_sum(just('bAccts aAccts', $res)) / 100));}
+function topN($res, $n = 3) {return max($n, round($n * ($res['aAccts'] + $res['aCos']) / 100));}
 
+/**
+ * Tell tech if today's overall statistics look wrong: a number is suddenly zero or changed much more than one day can explain,
+ * or the bank transfer table (txs2) and the ledger drifted apart (or together) since the last check.
+ * Wrong statistics went unnoticed for years, because nothing looked at them.
+ * @param assoc $now: today's record
+ */
+function checkStats($now) {
+  $was = (array) db\row('r_stats', 'ctty=0 AND created=:dt', ray('dt', strtotime('-1 day', $now['created'])));
+  $odd = [];
+  if ($was) foreach (ray('pAccts:5,bAccts:5,aAccts:20,aCos:20,kept:20,balsPos:20,balsNeg:40,floors:40,payees:20,basket:40') as $k => $pct) {
+    $old = $was[$k] + 0; $new = $now[$k] + 0;
+    $least = nni(ray('payees balsNeg', 0, 10000), $k, 5); // smaller changes are normal
+    if ($old and (!$new or abs($new - $old) > max($least, abs($old) * $pct / 100))) $odd[] = "$k: $old to $new";
+  }
+  if ($odd) r\tellTech('statistics look wrong', ray('odd', join('; ', $odd)));
+
+  $bank = db\sum('amount', 'txs2', 'completed>0');
+  $ledger = db\sum('amount', 'tx_entries', 'entryType IN (:E_BANK, :E_OUTER) AND uid NOT IN :EXTERNAL_UIDS');
+  $gap = round($bank - $ledger, 2);
+  $gap0 = getV('usdGap');
+  if (!is_null($gap0) and abs($gap - $gap0) >= .01) r\tellTech('bank transfers drifted from the ledger', ray('was now', $gap0, $gap));
+  if (is_null($gap0) or $gap != $gap0) setV('usdGap', $gap);
+}
 
 /**
  * Return the average balance, average credit reserve, and minimum balance for the given account (possibly joint) and period.

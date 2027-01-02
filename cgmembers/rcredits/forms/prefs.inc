@@ -27,11 +27,12 @@ function formPrefs($form, &$sta) {
   $backingEnd = $mya->backing > 0 ? t(' until ') . fmtDt($mya->backingDate + YEAR_SECS) : '';
 //  $backing = item($backing0, t('Backing:'), t('Backing allows you and your community to make investments. For the next 12 months, if there is a cash crunch, you agree to buy this much more %PROJECT credit. If the system fails utterly in that time, your %backing0 credit becomes a contribution.', compact('backing0')), suffix(" $backingEnd <small>[$backingLink]</small>"));
   
-  $mediumRadios = array(
-    t('I will accept electronic statements**.'), 
-    t('I choose to receive printed statements by mail. <div>I agree to pay $%R_STATEMENT_COST per month to cover the postage and handling costs for this service.</div>')
-  );
-  $statements = radiosFld(t('Statements:'), '', dft((int) $mya->paper), $mediumRadios);
+  $way = $mya->paper ? ($mya->statementRule() ? PAPER_DONATE : PAPER_FREE) : ($mya->stepIsDone('preferences') ? PAPER_NOT : NULL); // NULL: not chosen yet (no default)
+  $statements = radiosFld(t('Statements**:'), '', dft($way) + ['attributes' => ray('required', 'required')], [
+    PAPER_NOT => t('I will accept electronic statements'),
+    PAPER_DONATE => t('I choose to receive printed statements by mail and will donate $%R_STATEMENT_COST per month to cover the postage and handling costs for this service and agree to have this amount be drawn from my bank account.'),
+    PAPER_FREE => t('I choose to receive printed statements by mail and decline to make a donation for this service, despite the financial and labor cost that must then be covered by donations from my friends and neighbors.')
+  ]);
 
   $showAdvancet = item(t('<a>Show advanced options</a>'), NBSP); // different name from showAdvanced (for CSS)
 
@@ -50,13 +51,14 @@ function formPrefs($form, &$sta) {
   $debtOk = $mya->underage ? NULL : boolFld(t('Debt Okay:'), $desc, $mya->can(B_DEBT), NULL, $extra);
   $balFirst = boolFld(t('Balance 1st:'), t('When making a payment, use your %PROJECT balance as much as possible, pulling as little as possible from your bank account.'), $mya->balFirst);
   
+  $close = ($mya->depends or $mya->stepCount()) ? '' : '<p><small>' . lnk('/settings/close', t('Close this account')) . '</small></p>'; // not during setup
   $posttext = item(t(<<<EOF
 <h4>** Disclaimers required by the IRS:</h4>
 <p>Your choice of how to receive statements applies to all statements you receive from now on. You can change your preference at any time by returning to this Preferences page (on the Settings menu) or by notifying the Regional Administrator by mail: %regName, %regAddr. Any change will be confirmed in writing (electronically if you accept electronic statements, otherwise by US Mail). You may also ask the Regional Administrator for a paper copy without changing your preference for electronic statements in the future.</p>
 <p>To view your electronic statements, you need a typical computer or mobile device connected to the internet, including an email program and a web browser. To print the statements, you need a printer.</p>
 <p>Your annual tax statements will be accessible online from January through December.</p>
 EOF
-  , ray('regName regAddr', r\regionfield('legalName'), r\regionfield('postalAddr'))));
+  , ray('regName regAddr', r\regionfield('legalName'), r\regionfield('postalAddr'))) . $close);
 
   $advancedFields = 'achMin secretBal nosearch debtOk balFirst';
   
@@ -69,7 +71,7 @@ EOF
 }
 
 function formPrefs_validate($form, &$sta) {
-
+  if (!nni($sta['input'], 'statements')) err('choose statements', [], 'statements');
 }
 
 function formPrefs_submit($form, $sta) {
@@ -78,13 +80,16 @@ function formPrefs_submit($form, $sta) {
 
   extract(just('snap roundup statements nosearch debtOk balFirst secretBal', $sta['input'], NULL));
   $fields = 'snap';
+  $paper = in($statements, [PAPER_DONATE, PAPER_FREE]);
+  [$ok, $msg] = $mya->statementGift($statements == PAPER_DONATE);
+  if (!$ok) return softErr($msg);
 
   foreach (ray($fields) as $k) $old["_old $k"] = $mya->$k;
   $old += ['_old flags' => u\bits($mya->flags)];
-  $bits = ray('roundup paper secret debt balFirst nosearch', $roundup, $statements, $secretBal, $debtOk, $balFirst, $nosearch);
+  $bits = ray('roundup paper secret debt balFirst nosearch', $roundup, (int) $paper, $secretBal, $debtOk, $balFirst, $nosearch);
   $info = compact(ray($fields)) + $bits;
 
-  if ($statements) r\tellAdmin(t('%who wants paper statements', 'who', $mya->fullName), ['topic' => t('paper')]);
+  if ($paper) r\tellAdmin(t('%who wants paper statements', 'who', $mya->fullName), ['topic' => t('paper')]);
   if ($snap) r\tellAdmin(t('%who has SNAP', 'who', $mya->fullName), ['topic' => t('SNAP')]);
   
   $mya->update($info);

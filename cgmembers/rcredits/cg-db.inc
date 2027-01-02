@@ -364,11 +364,13 @@ function undel($tnm, $where, $subs = [], $override = FALSE) {
   } elseif ($isTxs2 = u\starts($tnm, 'txs2') or in($tnm, TRACK_DELETED)) {
     $xtnm = in($tnm, 'users') ? "x_$tnm" : ($isTxs2 ? 'x_txs2' : preg_replace('/^._/', 'x_', $tnm));
     $cols = '`' . join('`,`', cols($tnm)) . '`';
-    $q = db\q("INSERT INTO $tnm SELECT $cols FROM $xtnm WHERE $where", $subs);
+    $idnm = $isTxs2 ? 'txid' : ($tnm == 'u_relations' ? 'reid' : 'uid');
+    $latest = "($where) AND ($idnm,deleted) IN (SELECT * FROM (SELECT $idnm, MAX(deleted) FROM $xtnm GROUP BY $idnm) z)"; // a record may have been deleted more than once
+    $q = db\q("INSERT INTO $tnm SELECT $cols FROM $xtnm WHERE $latest", $subs);
     if ($q->rowCount() > 0 and $isTxs2) { // need to delete related txs records as well as txs2 records
       if ($xids = db\col('xid', $tnm, $where, $subs)) $ok = db\undel('txs', 'xid IN (:xids)', compact('xids'));
     }
-    if ($ok) db\q("DELETE FROM $xtnm WHERE $where ORDER BY DELETED DESC LIMIT 1", $subs);
+    if ($ok) db\q("DELETE FROM $xtnm WHERE $latest", $subs);
     
   } elseif ($tnm == 'txs' or u\starts($tnm, 'txs_')) {
     if ($xids = db\col('xid', 'txs_all', $where, $subs)) foreach (ray('tx_entries tx_hdrs') as $allTnm) {

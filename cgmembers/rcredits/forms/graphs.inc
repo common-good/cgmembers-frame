@@ -14,10 +14,11 @@ function formGraphs($form, &$sta, $args) {
   extract(just('ctty download chart', $args, NULL));
   $a = w\eLinkAcct($sta, $args, 'any'); // may be called with ctty=<communityUid>
   u\setDft($ctty, $a ? $a->community : 0);
+  if (!isset(w\chartCttys()[$ctty])) $ctty = 0;
 
   if ($download) { // download a spreadsheet with the chart data
     $dt = fmtDt(now(), 'Ymd');
-    u\setDft($chart, 'success');
+    u\setDft($chart, 'members');
     $cttyName = $ctty ? r\acct($ctty)->name : t('region');
     u\startDown("$chart-$cttyName-$dt");
     $header[] = ''; // column for data descriptor
@@ -36,7 +37,7 @@ function formGraphs($form, &$sta, $args) {
     $title = t('Community Statistics');
     $subtext = t('This page helps us keep an eye on our economy so we can manage it effectively together. Choose a chart. <%b>Hover</b> over a graph for the numbers.', '_b', 'class="loud"');
     
-    $charts = item(w\chartFrame('success', TRUE, $ctty));
+    $charts = item(w\chartFrame('members', TRUE));
     if (test()) $charts = item(w\showAllCharts($ctty));
     
     return cgform(compact(ray('title subtext charts')));

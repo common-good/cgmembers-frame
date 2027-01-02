@@ -65,22 +65,38 @@ function run() {
   
   while (now() < $end and $row = $q->fetchAssoc()) {
     extract($row);
-    $item = unserialize($item);
-    try {
-      $DBTX = \db_transaction(); // this is crucial! otherwise we may partially do something several times (like add a bank transfer request to the queue)
-      cr\doTask($item);
-      db\del('queue', compact('id'));
-      unset($DBTX);
-    } catch (\Exception $e) {
-      if (isset($DBTX)) $DBTX->rollback(); // if(isset) required (dunno why)
-      u\log('cron task failed'); // In case of exception log it and leave the item in the queue to be processed again later.
-      r\tellTech('cron task failed id=' . $id . pr($e), $item);
-    }
+    cr\runTask($id, unserialize($item));
   }
   // Restore the user.
   $GLOBALS['user'] = $original_user;
   \drupal_save_session($original_session_saving);
   \lock_release('cron');
+}
+
+/**
+ * Do a queued task and take it off the queue, all in one transaction. If it fails, leave it in the queue to be tried again later.
+ * No task may use TRUNCATE (or ALTER, etc.): MySQL would commit at once, so a failure could not be undone and the commit here would fail.
+ */
+function runTask($id, $item) {
+  try {
+    $DBTX = \db_transaction(); // this is crucial! otherwise we may partially do something several times (like add a bank transfer request to the queue)
+    cr\doTask($item);
+    db\del('queue', compact('id'));
+    unset($DBTX);
+  } catch (\Exception $e) {
+    if (isset($DBTX)) $DBTX->rollback(); // if(isset) required (dunno why)
+    cr\taskFailed($id, $item, $e);
+  }
+}
+
+/**
+ * Log a failed task and tell the tech team. The queue ID and the trace go only in the log, so a task that keeps failing
+ * makes the same alert every time and is emailed just once (see r\newAlert).
+ */
+function taskFailed($id, $item, $e) {
+  u\log('cron task failed', 'state', compact('id'));
+/**/flog($e->getTraceAsString());
+  r\tellTech('cron task failed: ' . nni($item, 'op'), $item + ['err' => $e->getMessage()]);
 }
 
 /**
@@ -147,23 +163,6 @@ function everyHour() { // stuff to do every hour
     if (!is_numeric($flnm)) continue;
     if ($flnm + 0 < now()) u\deleteFile(MSG_DIR . "/$flnm"); else break;
   }
-  
-  clickup();
-}
-
-/**
- * Bring our local clickup data up to date.
- */
-function clickup() {
-  if (test()) return; // no tests for this yet
-  require_once R_ROOT . '/classes/clickup.class';
-  $cu = new \Clickup();
-  $start = strtotime('-14 days'); // nobody should be adding or editing any times before that
-  $end = strtotime('-2 hours'); // give people time to edit or delete mistakes
-  $cu->updateMost();
-  $cu->updateTimes($start, $end);
-  $cu->updateTasks($start, NOW); // no harm in adding all possible tasks
-  $cu->updateTasks('SELECT DISTINCT parent AS task FROM cu_tasks WHERE parent IS NOT NULL'); // add parent tasks
 }
 
 function geocode($item) {
@@ -962,7 +961,7 @@ function cgc($item) {
  * Analyze anew how each member relates to other members.
  */
 function setNear() {
-  db\q('TRUNCATE r_near'); // start from scratch
+  db\q('DELETE FROM r_near'); // start from scratch
   $queries = join(' UNION ', [
     'SELECT DISTINCT inviter AS id1, invitee AS id2, 1 AS w FROM r_invites WHERE invitee',
     'SELECT DISTINCT person AS id1, proxy AS id2, 1 AS w FROM r_proxies',
@@ -1033,22 +1032,20 @@ X;
 /**
  * Update system-wide and community-wide stats
  * @param int $dt1: date to start (-1 means pick up where we left off)
- * @param string $redo: space-delimited list of statistics to recalculate (ALL for all, '' for none) -- used by admin only
+ * @param bool $redo: <recalculate existing records> -- used by admin only
  */
-function cttyStats($dt1 = 0, $redo = '') {
+function cttyStats($dt1 = 0, $redo = FALSE) {
   if (!$dt1) { // normally this is called without a date
     cttyStats1(['ctty' => 0]); // for all our communities total
-    cttyStats1(['ctty' => 1]); // for all communities in the server's region
-    queueEach('cttyStats1', 'SELECT DISTINCT uid AS ctty FROM users WHERE uid<0'); // and one at a time
+    foreach (r\statCttys() as $ctty) cttyStats1(compact('ctty')); // and one at a time
     queueNext();
   } else { // recreate stats data from the beginning of time (called only manually)
 /*      SELECT community AS ctty, MIN(t.created) AS start
       FROM users u LEFT JOIN r_txs t ON t.payee=u.uid 
       WHERE uid>:UID_CANON9 AND (t.created>=:R_LAUNCH OR t.created IS NULL) GROUP BY community ORDER BY -community
       */
-    $sql = 'SELECT uid AS ctty, created FROM users WHERE uid<0 ORDER BY -community';
-    $cttys = db\q($sql)->fetchAllKeyed();
-    u\preray([0 => min($cttys), 1 => min($cttys)], $cttys); // show all dates overall
+    $cttys = db\keyed('uid,created', 'users', 'uid IN (:cttys)', ray('cttys', r\statCttys() ?: [0]));
+    $cttys = [0 => db\min('created', 'users', 'uid<0')] + $cttys; // show all dates overall
 
     if ($dt1 < 0) $dt1 = db\max('created', 'r_stats'); // repeat last date to catch missing cttys
     if (!$dt1) $dt1 = nni($cttys, 0, 0) ?: now();
@@ -1070,7 +1067,8 @@ function cttyStats1($item) {
   extract(just('ctty dt redo', $item));
   u\setDft($dt, $today = today());
 
-  $stats = r\stats($ctty, $dt, nn($redo)); // calculate stats for one community on the regional server, for the given date
+  $stats = r\stats($ctty, $dt, nn($redo)); // calculate stats for one community, for the given date
+  if ($dt == $today and !$ctty) r\checkStats($stats);
   
   // see if we need to set or turn off a "credit ban"
   if ($dt == $today and $ctty) {
@@ -1230,7 +1228,7 @@ function getFunds1($item) {
   $uids = $a->uids;
 
   $requests = db\sum('amount', 'tx_requests', 'payer IN (:uids) AND status=:TX_APPROVED', compact('uids'));
-  $pendingIn = db\sum('amount', 'txs2', 'payee IN (:uids) AND completed=0', compact('uids')); // uids (not uid) in case joint account formed recently
+  $pendingIn = db\sum('amount', 'txs2', 'payee IN (:uids) AND completed=0 AND amount>0', compact('uids')); // uids (not uid) in case joint account formed recently
   $need = $requests - $pendingIn;
 
   if ($need > 0) {
@@ -1452,7 +1450,7 @@ X;
 function END() {
   global $mya; $mya = NULL; // don't tell Admin the last current member
 
-  if ($cnt = db\count('queue') - 1 and $cnt > 0) r\tellTech(t('queue has %cnt dingleberries', compact('cnt'))); else db\q('TRUNCATE queue'); // reset autoincr
+  if ($cnt = db\count('queue') - 1 and $cnt > 0) r\tellTech(t('queue has %cnt dingleberries', compact('cnt')));
   $lastCron = getV('last_cron_end', []);
   $lastCron['end'] = now();
   setV('last_cron_end', $lastCron);

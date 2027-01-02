@@ -686,7 +686,7 @@ function crud($tnm, $args, $idFld, $flds, $order = NULL, $callback = NULL) {
   $btns = crudBtns();
 
   $id = $$idFld;
-  $title = ucwords(strtr($tnm, ray('u_ tx_ cu_', 'Account ', 'Tx ', 'Clickup ')));
+  $title = ucwords(strtr($tnm, ray('u_ tx_', 'Account ', 'Tx ')));
   if ($id != 'add') $title .= $btns->add;
   if ($id) $title .= $btns->lst; 
   if (is_numeric($id)) $title .= $btns->del;
@@ -2033,17 +2033,22 @@ define('DATA_POINTS', 18); // how many x-axis data points to show for each granu
 /**
  * Return an iframe containing a chart
  * @param string $chart: the chart name
- * @param int $ctty: community account ID
  * @param bool $selectable: <show the account and community selectors> (default FALSE)
  */
-function chartFrame($chart, $selectable = FALSE, $ctty = NULL) {
-  global $base_url, $mya;
-  u\setDft($ctty, $mya ? $mya->community : 0);
-  $region = r\acct('!' . R_SERVER_ID)->fullName;
+function chartFrame($chart, $selectable = FALSE) {
+  global $base_url;
   list ($w, $h) = $selectable ? [600, 600]: [480, 365];
-//  $url = isDEV ? "$base_url/rcredits/misc/chart.php?site=dev" : ("https://cg4.us/chart.php?site=" . str_replace('https://', '', $base_url));
-  $url = (isDEV ? "$base_url/rcredits/misc" : "https://cg4.us") . "/chart.php?site=$base_url";
-  return w\tag('iframe', '', ray('src width height', "$url&region=$region&ctty=0&chart=$chart&selectable=$selectable&t=" . now(), $w, $h)); // src must be first
+  $args = "ctty=0&chart=$chart&selectable=" . (int) $selectable;
+  return w\tag('iframe', '', ray('src width height', "$base_url/community/chart/$args", $w, $h)); // src must be first
+}
+
+/**
+ * Return the communities (uid => name, 0 for all together) whose statistics the current user may see.
+ * Someone not signed in sees only the overall statistics.
+ */
+function chartCttys() {
+  global $mya;
+  return just($mya ? array_merge([0], r\statCttys()) : [0], r\cttyList(FALSE) + [t('ALL communities')], TRUE);
 }
 
 function firstGraphDt($ctty) {  
@@ -2058,7 +2063,6 @@ function firstGraphDt($ctty) {
  * @param string $period: grain of displayed data (days, weeks, months, or years)
  * @param bool $download: <download month data instead of showing graph>
  * @return: an assoc of chart data for the specified period
- * FOR DEV: http://localhost/cg/cgmembers/rcredits/misc/chart.php?ctty=0&chart=growth&site=dev
  */
 function showCharts($ctty = 0, $period = 'months', $download = FALSE) {
   global $base_url;
@@ -2067,9 +2071,9 @@ function showCharts($ctty = 0, $period = 'months', $download = FALSE) {
   $txTypes = ray('p2p p2b b2b b2p', t('Person-to-person'), t('Person-to-business (mostly by %PROJECT card)'), t('Business-to-business (paying suppliers)'), t('Business-to-person (including payroll)'));
   $today = today();
 
-  $charts = ray('success growth funds velocity banking volume', 'success-metrics', 'growth', 'dollar-pool', 'circulation-velocity', 'bank-transfers', 'transaction-volume');
+  $charts = ray('members growth funds velocity banking volume', 'membership', 'growth', 'dollar-pool', 'circulation-velocity', 'bank-transfers', 'transaction-volume');
   foreach ($charts as $k => $zot) u\setDft(${$k . 'Data'}, []);
-  $downData[] = ray('Companies Members Active Joining P2P P2B B2P B2B PctActive MemsPerCo TxsPerActive PayeesPerActive Basket Gifts Invites');
+  $downData[] = ray('Companies Members Active Joining P2P P2B B2P B2B PctActive MemsPerCo TxsPerActive PayeesPerActive Basket Gifts Invites Closed Joined Started KeptPct Top10 Orgs OrgBalances');
   
   for ($ago = DATA_POINTS; $ago >= 0; $ago--) {
     $dt = strtotime($period == 'quarters' ? (-3*$ago) . ' months' : "-$ago $period", $today);
@@ -2078,22 +2082,18 @@ function showCharts($ctty = 0, $period = 'months', $download = FALSE) {
     extract(just('ctty created', $stats)); // careful with this (don't overwrite local vars)
     $stats30 = r\stats($ctty, strtotime('-30 days', $created));
     extract(w\fundStats($stats, FALSE, $stats30)); // format, originals in {var}0, difs in d_{var}
-    $gifts0 =  max(0, ($patronage0 + $d_roundups0 + $d_crumbs0)) / 5; // normalize (/)
-    $payees0 *= 50; // normalize (*)
-    $success0 = $aAccts0 * $payees0 * $basket0 / 8000; // normalize (/)
-    if (test()) $success0 *= 8000; // invisible when normalized, so don't
     
     if ($download) {
-      $pctActive = $aAccts0 / (($bAccts0 + $pAccts0) ?: 1);
+      $pctActive = $active0 / (($bAccts0 + $pAccts0) ?: 1);
       $memsPerCo = $bAccts0 ? $pAccts0 / $bAccts0 : 0;
-      $txsPerActive = $aAccts0 ? $txsCount0 / $aAccts0 : 0;
-      $downData[] = [$bAccts0, $pAccts0, $aAccts0, $newbs0, $d_p2p0, $d_p2b0, $d_b2p0, $d_b2b0, $pctActive, $memsPerCo, $txsPerActive, $payees0, $basket0, $gifts0, $d_invites0];
+      $txsPerActive = $active0 ? $d_txsCount0 / $active0 : 0;
+      $downData[] = [$bAccts0, $pAccts0, $active0, $newbs0, $d_p2p0, $d_p2b0, $d_b2p0, $d_b2b0, $pctActive, $memsPerCo, $txsPerActive, $payees0, $basket0, $gifts0, $d_invites0, $closed0, $joined0, $started0, $kept0, $top100, $orgs0, $orgBals0];
     } else {
   //    $ray = ray('v f', $pAccts0 + $bAccts0, $bAccts);
-  //    $growthData[] = [$created, vf($bAccts, $pAccts0), $pAccts0, $newbs0, $aAccts0, $conx0, $conxLocal0];  
-      $successData[] = [$created, $success0, $aAccts0, $gifts0, $payees0, $basket0, $d_invites0];
-      $growthData[] = [$created, vf($bAccts, $pAccts0), $pAccts0, $newbs0, $aAccts0];  
-      $fundsData[] = [$created, vf($balsPos), vf($usd), vf(u\fmtAmt($balsPos0 - $d_txs0)), vf($topN), vf($botN), vf($floors), vf($balsNeg)]; // $bals === $usd, so not shown
+  //    $growthData[] = [$created, vf($bAccts, $pAccts0), $pAccts0, $newbs0, $aAccts0];  
+      $membersData[] = [$created, $active0, $kept0, $joined0, $started0, $gifts0 / 10, $payees0 * 50, $basket0];
+      $growthData[] = [$created, vf($bAccts, $pAccts0), $pAccts0, $newbs0, $aAccts0, $aCos0, $closed0];  
+      $fundsData[] = [$created, vf($balsPos), vf($usd), vf($top10), vf($orgBals), vf($topN), vf($botN), vf($floors), vf($balsNeg)]; // $bals === $usd, so not shown
       $velocityData[] = [$created, vf($cgRate, $localRate0), vf($localRate), vf($usdVolRate)];
       $bankingData[] = [$created, vf($d_usdIn), vf($d_usdOut), vf($d_cgIn), vf($d_cgOut)];
 
@@ -2118,7 +2118,7 @@ function showCharts($ctty = 0, $period = 'months', $download = FALSE) {
 
   if ($download) return $downData;
 
-  $success = number_format($success0, 2);
+  $kept = round($kept0) . '%';
   $accts = "$pAccts members + $bAccts companies";
   $funds = $usd;
   $velocity = ($bals0 ? u\fmtAmt($txsRate0, '%') : 0) . t(' per mo.');
@@ -2126,9 +2126,9 @@ function showCharts($ctty = 0, $period = 'months', $download = FALSE) {
 
   $avg = u\fmtAmt($d_txsCount0 ? $d_txs0 / $d_txsCount0 : 0);
   $txs = "$d_txsCount @ $avg avg";
-  $topPct = $aAccts0 >= 100 ? '%' : '';
+  $topPct = $active0 > 100 ? '%' : '';
 
-  $vs = compact(ray('success accts funds velocity usd txs topPct'));
+  $vs = compact(ray('active kept accts funds velocity usd txs topPct'));
 
   foreach ($charts as $k => $help) {
     $one = "<div id=\"onechart\" class=\"onechart ct-chart ct-golden-section\"></div>";
@@ -2154,8 +2154,7 @@ function fundStats($stats, $round = FALSE, $stats30 = NULL) {
     $res['cttyName'] = $ctty == r\serverUid() ? t('Seedpack (Outliers)') : trim(strtr($cttyA->fullName, [t('Region')=>'', PROJECT=>'']));
   } else $res['cttyName'] = t('TOTAL');
 
-  $intStatFlds = ray('pAccts bAccts newbs aAccts conx conxLocal'); // excludes fields ending in 'Count'
-//  $intStatFlds = [ 'pAccts', 'bAccts', 'newbs', 'aAccts', 'conx', 'conxLocal' ]; // excludes fields ending in 'Count'
+  $intStatFlds = ray('pAccts bAccts newbs aAccts aCos active closed joined started orgs'); // excludes fields ending in 'Count'
 
   // calculate monthly velocity with respect to total credit in circulation (balsPos not bals)
   foreach ($rateFlds = ray('cg usdVol txs local') as $z) {

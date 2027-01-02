@@ -11,8 +11,8 @@ Setup:
   | .ZZC | Corner Pub | -300  | corporation | ok,co        | %today-15m |         |
   | .ZZD | Dee Four   | -400  | personal    | ok,admin     | %today-15m |         |
   And these "admins":
-  | uid  | vKeyE     | can                              |*
-  | .ZZD | DEV_VKEYE | seeAccts,seeTxInfo,editTx,region |
+  | uid  | vKeyE     | can                                         |*
+  | .ZZD | DEV_VKEYE | seeAccts,seeTxInfo,editTx,region,seeChanges |
   And these "u_relations":
   | main | agent | permission |*
   | .ZZA | .ZZB  | buy        |
@@ -137,13 +137,72 @@ Scenario: an admin changes a transaction amount and date
   | 501 |  51 | %now0-3d |     52 | .ZZA  | .ZZB  | stuff | new! | gift,changed |      | CG-GRANT-ORG |
   And these "changes":
   | id | table | rid | field   | oldValue | newValue | changedBy |*
-  | 1  | txs   | 51  | amt     | 51       | 52       | .ZZD      |
+  | 1  | txs   | 51  | amt     | 51.00    | 52.00    | .ZZD      |
   | 2  | txs   | 51  | created | %now-5d  | %now0-3d | .ZZD      |
+
+# Rule: every field an admin changes is recorded, and nothing else
+
+Scenario: an admin changes only the category
+  Given these "txs": 
+  | eid | xid | created                | amount | payer | payee | purpose | type  | cat2         |*
+  | 501 |  51 | %(%now0-5d + 36015)    |     51 | .ZZA  | .ZZB  | stuff   | prime | CG-GRANT-ORG |
+  And var "orig" is ray:
+  | created             | cat1  | cat2         | uid1 | uid2 | flags | type  | amt |*
+  | %(%now0-5d + 36015) |       | CG-GRANT-ORG | .ZZA | .ZZB |       | prime | 51  |
+  When member ".ZZD" submits "history/transaction/xid=51" with:
+  | created     | %ymd-5d 10:00 |**
+  | amount      | 51      |
+  | toMe        | 1       |
+  | description | stuff   |
+  | forSame     | 1       |
+  | eid         | 501     |
+  | cat         | CG2CG   |
+  | entryType   | 1       |
+  | orig        | @orig   |
+  | xid         | 51      |
+  Then just these changes are recorded for transaction 51:
+  | field | oldValue     | newValue |*
+  | cat1  |              | CG2CG    |
+  | cat2  | CG-GRANT-ORG | CG2CG    |
+
+Scenario: an admin changes the description, rule, flags and type and the changes are shown
+  Given these "txs": 
+  | eid | xid | created                | amount | payer | payee | purpose | type  |*
+  | 501 |  51 | %(%now0-5d + 36015)    |     51 | .ZZA  | .ZZB  | stuff   | prime |
+  And var "orig" is ray:
+  | created             | cat1  | cat2  | uid1 | uid2 | flags | type  | amt |*
+  | %(%now0-5d + 36015) |       |       | .ZZA | .ZZB |       | prime | 51  |
+  When member ".ZZD" submits "history/transaction/xid=51" with:
+  | created     | %ymd-5d 10:00 |**
+  | amount      | -51     |
+  | toMe        |         |
+  | description | new     |
+  | forSame     |         |
+  | eid         | 501     |
+  | cat         |         |
+  | entryType   | 2       |
+  | rule        | 7       |
+  | flags       | 2048    |
+  | orig        | @orig   |
+  | xid         | 51      |
+  Then just these changes are recorded for transaction 51:
+  | field | oldValue | newValue |*
+  | type  | 1        | 2        |
+  | for1  | stuff    | new      |
+  | rule  |          | 7        |
+  | flags | 0        | 2048     |
+  When member ".ZZD" visits "history/changes/table=txs"
+  Then we show "Transaction Changes" with:
+  | %mdY | 51 | type                | prime | aux  |
+  And with:
+  | %mdY | 51 | description (payer) | stuff | new  |
+  And with:
+  | %mdY | 51 | flags               |       | loan |
 
 Scenario: an admin changes a bank transaction amount and date
   Given var "orig" is ray:
   | created   | cat1  | cat2  | uid1 | uid2 | flags | type  | amt |*
-  | %today-4d |       |       | bank | .ZZA |       | bank  | -22 |
+  | %today-4d |       |       | bank | .ZZA |       | %E_BANK | -22 |
   When member ".ZZD" submits "history/transaction/xid=2" with:
   | created | %mdY-3d      |**
   | amount  | 23           |
@@ -162,8 +221,35 @@ Scenario: an admin changes a bank transaction amount and date
   |   15 |  .ZZA |    -23 | %now0-3d | %now-4d   | 0       |
   And these "changes":
   | id | table | rid | field   | oldValue  | newValue | changedBy |*
-  | 1  | txs   | 5   | amt     | -22       | -23      | .ZZD      |
+  | 1  | txs   | 5   | amt     | -22.00    | -23.00   | .ZZD      |
   | 2  | txs   | 5   | created | %today-4d | %now0-3d | .ZZD      |
+
+Scenario: an admin changes the amount of a payment from a nonmember
+  Given these "people":
+  | pid | fullName | address | city | state | zip   |*
+  |   3 | Cor Bank | 3 C St. | Cton | MA    | 01301 |
+  And these "txs":
+  | eid | xid | created   | amount | payer      | payee | purpose | type  |*
+  |  60 |  60 | %today-4d |     22 | %UID_OUTER | .ZZA  | by ACH  | outer |
+  And these "txs2":
+  | xid | txid | payee | amount | created   | completed | deposit   | pid |*
+  |  60 |   60 |  .ZZA |     22 | %today-4d | %now-4d   | %today-4d |   3 |
+  And var "orig" is ray:
+  | created   | cat1  | cat2  | uid1       | uid2 | flags | type  | amt |*
+  | %today-4d |       |       | %UID_OUTER | .ZZA |       | %E_OUTER | 22 |
+  When member ".ZZD" submits "history/transaction/xid=60" with:
+  | created | %mdY-4d      |**
+  | amount  | -22          |
+  | toMe    | 1            |
+  | description | by ACH   |
+  | forSame | 1            |
+  | eid     | 60           |
+  | cat     |              |
+  | orig    | @orig        |
+  | xid     | 60           |
+  Then these "txs2":
+  | txid | payee | amount |*
+  |   60 |  .ZZA |    -22 |
 
 Scenario: an admin changes a deposited bank transaction amount
   Given var "orig" is ray:

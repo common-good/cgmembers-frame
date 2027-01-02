@@ -179,7 +179,7 @@ function formPay_submit($form, &$sta) {
  * Set up for purchase or donation by a member.
  */
 function memberGift($mya, $oftens) {
-  if ($recurs = db\get('id AS recursId,period AS xPeriod,amount AS xAmount', 'tx_timed tm', 'action=:ACT_PAY AND tm.from=:payer AND tm.to=:CGID AND end IS NULL', ray('payer', $mya->id))) {
+  if ($recurs = db\get('id AS recursId,period AS xPeriod,amount AS xAmount', 'tx_timed tm', 'action=:ACT_PAY AND tm.from=:payer AND tm.to=:CGID AND end IS NULL AND purpose<>\':STATEMENT_GIFT\'', ray('payer', $mya->id))) {
     extract($recurs);
     $replaces = tr('donation replaces', 'period amt', $oftens[$xPeriod], u\fmtAmt($xAmount));
   } else $recursId = NULL;

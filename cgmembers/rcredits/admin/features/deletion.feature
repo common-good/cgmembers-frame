@@ -156,6 +156,73 @@ Scenario: A member record is deleted
   | 10    | .ZZA | msgA    |
   And count "r_notices" is 1
 
+Scenario: A company is deleted, recovered, and deleted again
+  Given members:
+  | uid  | fullName | flags |*
+  | .ZZD | Dee Co   | ok,co |
+  And these "u_company":
+  | uid  | website |*
+  | .ZZD | one.com |
+  And these "u_shout":
+  | uid  | quote |*
+  | .ZZD | yesD! |
+  And these "u_relations":
+  | reid | main | other | permission |*
+  | 21   | .ZZD | .ZZA  | manage     |
+  | 22   | .ZZD | .ZZB  | buy        |
+  When we delete table "users" record "uid:.ZZD"
+  Then count "x_company" is 1
+  And count "x_shout" is 1
+  And count "x_relations" is 2
+
+  When we recover account ".ZZD"
+  Then these "u_company":
+  | uid  | website |*
+  | .ZZD | one.com |
+  And count "x_company" is 0
+  And count "x_shout" is 0
+  And count "x_relations" is 0
+
+  # copies left from an earlier deletion
+  Given these "x_company":
+  | deleted   | uid  | website |*
+  | %now-100d | .ZZD | old.com |
+  And these "x_shout":
+  | deleted   | uid  | quote |*
+  | %now-100d | .ZZD | old   |
+  And these "x_relations":
+  | deleted   | reid | main | other | permission |*
+  | %now-100d | 21   | .ZZD | .ZZA  | 1          |
+  When we delete table "users" record "uid:.ZZD"
+  Then these "x_users":
+  | deleted | uid  | fullName |*
+  | %now    | .ZZD | Dee Co   |
+  And these "x_company":
+  | deleted   | uid  | website |*
+  | %now-100d | .ZZD | old.com |
+  | %now      | .ZZD | one.com |
+  And count "x_company" is 2
+  And count "x_shout" is 2
+  And count "x_relations" is 3
+
+  When we recover account ".ZZD"
+  Then these "u_company":
+  | uid  | website |*
+  | .ZZD | one.com |
+  And these "u_shout":
+  | uid  | quote |*
+  | .ZZD | yesD! |
+  And these "u_relations":
+  | reid | main | other | permission |*
+  | 21   | .ZZD | .ZZA  | manage     |
+  | 22   | .ZZD | .ZZB  | buy        |
+  And these "x_company":
+  | deleted   | uid  | website |*
+  | %now-100d | .ZZD | old.com |
+  And count "x_company" is 1
+  And count "x_shout" is 1
+  And count "x_relations" is 1
+
 Scenario: A record is deleted from an untracked table
   Given these "r_invites":
   | id  | inviter | message |*

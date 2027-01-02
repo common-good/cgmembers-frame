@@ -33,6 +33,16 @@ function formPhp_validate($form, &$sta) {
 }
 
 /**
+ * Return the "use" statements that let typed-in code use our usual namespace aliases (here and in admin/php.php).
+ */
+function phpUses() {
+  $u = 'r:, db:\DB, qr:\QR, be:\Backend, u:\Util, a:\Admin, w:\Web, cr:\Cron, s:\Smart, v:\Vote, k:\Risk';
+  if (!isPRODUCTION) $u .= ', t:\Testing';
+  foreach (ray($u) as $k => $v) $uses[] = "use CG$v as $k;";
+  return join('', $uses);
+}
+
+/**
  * Process PHP execute form submissions.
  * WARNING: ALL ERRORS are suppressed on this page
  */
@@ -40,12 +50,7 @@ function formPhp_submit($form, &$sta) {
   extract(just('code', $sta['input']));
   \setV('code', $code); // remember for next time
 
-  $code = str_replace('<.', '<', $code); // fudge around drupal's sanitizing of all HTML
-
-  $u = 'r:, db:\DB, qr:\QR, be:\Backend, u:\Util, a:\Admin, w:\Web, cr:\Cron, s:\Smart, v:\Vote, k:\Risk';
-  if (!isPRODUCTION) $u .= ', t:\Testing';
-  foreach (ray($u) as $k => $v) $uses[] = "use CG$v as $k;";
-  $code = join('', $uses) . $code;
+  $code = phpUses() . str_replace('<.', '<', $code); // fudge around drupal's sanitizing of all HTML
   
   ob_start();
   try {

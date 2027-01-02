@@ -180,7 +180,7 @@ function getTime($args) {
   extract(just($keys . ' data', $args, NULL));
   $time = now();
   
-  if (config('storeAppLive', 0)) $message = tr('new app'); // set in config.json once the new app is on Google Play (this app's own update link leads nowhere now)
+  if (setting('storeAppLive', 0)) $message = tr('new app'); // set in config.json once the new app is on Google Play (this app's own update link leads nowhere now)
   elseif ($version < RPOS_VERSION) $message = $version < 230 ? tr('old app') : '!update';
   if ($data or !nn($message)) $message = handleAppMsg(@$data);
 

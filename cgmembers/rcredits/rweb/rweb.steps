@@ -1741,7 +1741,8 @@ function radioIs($k, $v) {
   global $testOnly; if (!$testOnly) return FALSE;
   global $tRadios;
 
-  return (mb_strpos(nni($tRadios, $k), $v) !== FALSE);  
+  $now = nni($tRadios, $k, '');
+  return $v == '' ? $now == '' : (mb_strpos($now, $v) !== FALSE); // "" means none is selected
 }
 
 /**
@@ -2467,7 +2468,7 @@ function memberStepsUpWith($id, $rows) {
   foreach ($rows as $row) {
     list ($org, $amt, $when, $max) = $row;
     if (u\starts($org, '~')) continue; // ignore header row
-    if (u\starts($org, '.')) {
+    if (u\starts($org, '.') or $org == 'cgf') {
       $uid = t\uid($org);
       $org = '';
     } else {$uid = $i; $i++;} // not a prepopulated choice
@@ -3170,4 +3171,47 @@ function weShowNoLinkToChangeToAccount($id) {
   if (!$got = t\linksTo('/change-account/acct=' . t\uid($id))) return TRUE;
   t\output("Unexpected link to change to $id: " . pr($got));
   return FALSE;
+}
+
+/**
+ * just these changes are recorded for transaction (ARG): (ARG)
+ *
+ * in: TEST txdetail AnAdminChangesOnlyTheCategory
+ *     TEST txdetail AnAdminChangesTheDescriptionRuleFlagsAndTypeAndTheChangesAreShown
+ */
+function justTheseChangesAreRecordedForTransaction($xid, $list) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return t\txChangesAre($xid, $list);
+}
+
+/**
+ * we exit with a page that has: (ARG)
+ *
+ * in: TEST community SomeoneLooksAtAChart
+ *     TEST community SomeoneAsksForAChartThatDoesNotExist
+ */
+function weExitWithAPageThatHas($list) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return t\exitHas($list);
+}
+
+/**
+ * the page includes the chart (ARG)
+ *
+ * in: TEST community AHelpPageIncludesAChart
+ */
+function thePageIncludesTheChart($chart) {
+  global $testOnly; if (!$testOnly) return FALSE;
+  return t\chartShown($chart);
+}
+
+/**
+ * a community (ARG) with members (ARG)
+ *
+ * in: MAKE community ACommunityHasEnoughAccountsToShowStatisticsFor
+ *     MAKE community SomeoneNotSignedInAsksForACommunitysChart
+ */
+function aCommunityWithMembers($ctty, $uids) {
+  global $testOnly; if ($testOnly) return FALSE;
+  return t\makeCommunity($ctty, $uids);
 }
