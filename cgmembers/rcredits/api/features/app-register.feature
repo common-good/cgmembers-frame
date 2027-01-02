@@ -489,3 +489,91 @@ Scenario: A cash register acts only for its company
   | error     |*1
   | bad-actor |
   And count "txs" is 0
+
+# Rule: A new password signs its member out of the store app everywhere, but a cash register goes on, locked.
+
+Scenario: A manager resets the password while the company's cash register is in use
+  Given cgpay posts "lock" with:
+  | token  | account |*
+  | %token | .ZPC    |
+  And cgpay posts "unlock" with:
+  | token  | password |*
+  | %token | Aa1      |
+  And cgpay posts "signin" with:
+  | identifier | password | label |*
+  | .ZPA       | Aa1      | Own   |
+  And reply "token" is kept as var "own"
+  And these "reset_codes":
+  | id | uid  | codeHash | expires | tries | channel | created | usedAt  |*
+  | 7  | .ZPA | x        | %now+9n | 0     | email   | %now-1n | %now-1n |
+  When cgpay posts "reset-complete" with:
+  | resetId | uid  | newPassword   |*
+  | 7       | .ZPA | Tulip-Rain-42 |
+  Then these "app_tokens":
+  | uid  | label | lockedTo | revoked | unlockedUntil |*
+  | .ZPA | Pixel | .ZPC     |         |               |
+  | .ZPA | Own   |          | %now    |               |
+
+  When cgpay posts "device" with:
+  | token |*
+  | %own  |
+  Then we reply "unauth" with JSON values:
+  | error     |*1
+  | bad-token |
+
+  When cgpay posts "device" with:
+  | token  |*
+  | %token |
+  Then we reply "ok" with JSON values:
+  | uid  | lockedTo |*1
+  | .ZPA | .ZPC     |
+  And reply list "accounts" is:
+  | uid  |*
+  | .ZPC |
+
+  When cgpay posts "tx" with:
+  | token  | amount | actorId  | otherId | description | created | proof                       | offline | pending |*
+  | %token | 12     | L6VMDCC0 | K6VMDCD | stuff       | %now    | L6VMDCC012.00K6VMDCDccD%now | 0       | 0       |
+  Then count "txs" is 1
+
+Scenario: Only the new password unlocks a cash register after a reset
+  Given cgpay posts "lock" with:
+  | token  | account |*
+  | %token | .ZPC    |
+  And these "reset_codes":
+  | id | uid  | codeHash | expires | tries | channel | created | usedAt  |*
+  | 7  | .ZPA | x        | %now+9n | 0     | email   | %now-1n | %now-1n |
+  And cgpay posts "reset-complete" with:
+  | resetId | uid  | newPassword   |*
+  | 7       | .ZPA | Tulip-Rain-42 |
+  When cgpay posts "unlock" with:
+  | token  | password |*
+  | %token | Aa1      |
+  Then we reply "unauth" with JSON values:
+  | error     |*1
+  | bad-login |
+
+  When cgpay posts "unlock" with:
+  | token  | password      |*
+  | %token | Tulip-Rain-42 |
+  Then we reply "ok" with JSON values:
+  | ok | unlockedBy | lockedTo |*1
+  | 1  | .ZPA       | 0        |
+
+Scenario: Another manager's unlock goes on when the token owner resets the password
+  Given cgpay posts "lock" with:
+  | token  | account |*
+  | %token | .ZPC    |
+  And var "card" is the "real" card of ".ZPB"
+  And cgpay posts "unlock" with:
+  | token  | qr    |*
+  | %token | %card |
+  And these "reset_codes":
+  | id | uid  | codeHash | expires | tries | channel | created | usedAt  |*
+  | 7  | .ZPA | x        | %now+9n | 0     | email   | %now-1n | %now-1n |
+  When cgpay posts "reset-complete" with:
+  | resetId | uid  | newPassword   |*
+  | 7       | .ZPA | Tulip-Rain-42 |
+  Then these "app_tokens":
+  | uid  | lockedTo | revoked | unlockedUntil | unlockedBy |*
+  | .ZPA | .ZPC     |         | %now+2n       | .ZPB       |

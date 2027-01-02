@@ -537,7 +537,8 @@ class Acct {
     foreach (ray(PSECURE_FLDS) as $k) if (isset($info[$k])) $info[$k] = u\cry('P', $info[$k]);
     if (isset($info['pass'])) {
       if ($info['pass'] !== '') $info['pass'] = r\passHash($info['pass']);
-      db\q('UPDATE app_tokens SET trusted=0, revoked=IFNULL(revoked, :now) WHERE uid=:uid', ['now' => now(), 'uid' => $a->id]); // a new password signs the store app out everywhere and ends MFA trust
+      // a new password signs the store app out everywhere and ends MFA trust, except on a company's cash registers: those reach only the company and go on, but locked if this member had them unlocked
+      db\q('UPDATE app_tokens SET trusted=0, revoked=IF(lockedTo, revoked, IFNULL(revoked, :now)), unlockedUntil=IF(unlockedBy=uid, NULL, unlockedUntil) WHERE uid=:uid', ['now' => now(), 'uid' => $a->id]);
       db\del('device_trust', 'uid', $a->id); // and ends every browser's trust
     }
     if (isset($info['dob']) and !$a->co) { // use new dob to adjust yob and underage flag

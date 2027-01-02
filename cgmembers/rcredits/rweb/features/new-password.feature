@@ -13,10 +13,18 @@ Scenario: A member changes password
   Given members:
   | uid  | fullName | pass | email | flags  |*
   | .ZZB | Bea Two  | b1   | b@    | member |
+  | .ZZC | Coco Co  |      | c@    | member,co |
   And these "sessions":
   | uid  | sid    | ssid   |*
   | .ZZA | elseA  | elseA  |
   | .ZZB | elseB  | elseB  |
+  And these "app_tokens":
+  | uid  | tokenHash | created | lastUsed | expires |*
+  | .ZZA | own       | %now    | %now     | %now+1d |
+  | .ZZB | other     | %now    | %now     | %now+1d |
+  And these "app_tokens":
+  | uid  | tokenHash | created | lastUsed | expires | lockedTo |*
+  | .ZZA | register  | %now    | %now     | %now+1d | .ZZC     |
   When member ".ZZA" confirms form "settings/security/change-password" with values:
   | pass | pw        |*
   | a1   | Tq8-vRw2#nZp5Lk |
@@ -24,6 +32,11 @@ Scenario: A member changes password
   And these "sessions":
   | uid  | sid    |*
   | .ZZB | elseB  |
+  And these "app_tokens":
+  | uid  | tokenHash | revoked |*
+  | .ZZA | own       | %now    |
+  | .ZZA | register  |         |
+  | .ZZB | other     |         |
 
 Scenario: A member resets password
   Given these "sessions":
